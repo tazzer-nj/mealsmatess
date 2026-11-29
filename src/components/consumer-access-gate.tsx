@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useFlowController } from "@/lib/flow-controller";
+import { isHoldingOnboardingResults, useFlowController } from "@/lib/flow-controller";
 
 const ALLOWED_UNAUTH_PREFIXES = [
   "/auth",
@@ -34,11 +34,14 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const { state, user, access, isAdmin } = useFlowController();
+  const { state, user, access, isAdmin, retryProgress } = useFlowController();
   const isPublic = isPublicPath(pathname);
+  const holdingResults = Boolean(
+    pathname === "/onboarding" && user?.id && isHoldingOnboardingResults(user.id),
+  );
 
   useEffect(() => {
-    if (state === "loading" || !online) return;
+    if (state === "loading" || state === "error" || !online) return;
 
     if (state === "unauthenticated") {
       if (!isPublic) {
@@ -54,14 +57,17 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
       }
     } else if (state === "paywall_required") {
       void import("@/lib/billing-client").then((m) => m.preloadBillingSdk()).catch(() => undefined);
+      if (holdingResults) return;
       if (pathname !== "/premium" && pathname !== "/premium/complete" && !isPublic) {
         void navigate({ to: "/premium", replace: true });
       }
     } else if (state === "app_tour_required") {
+      if (holdingResults) return;
       if (pathname !== "/welcome" && !isPublic) {
         void navigate({ to: "/welcome", replace: true });
       }
     } else if (state === "application_ready") {
+      if (holdingResults) return;
       if (
         pathname === "/auth" ||
         pathname === "/onboarding" ||
@@ -71,7 +77,7 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
         void navigate({ to: "/", replace: true });
       }
     }
-  }, [state, pathname, isPublic, isAdmin, online, navigate]);
+  }, [state, pathname, isPublic, isAdmin, online, holdingResults, navigate]);
 
   if (isPublic) return <>{children}</>;
 
@@ -82,6 +88,26 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
         <p className="text-sm text-muted-foreground">
           Connect to verify your subscription and continue.
         </p>
+      </main>
+    );
+  }
+
+  if (state === "error") {
+    return (
+      <main className="premium-gate" role="alert">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Could not verify your account setup
+        </h1>
+        <p className="mt-2 max-w-sm text-center text-sm text-muted-foreground">
+          Your saved progress is safe. Check your connection and try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => void retryProgress()}
+          className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+        >
+          Try again
+        </button>
       </main>
     );
   }
@@ -98,7 +124,7 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
     user &&
     !isAdmin &&
     pathname === "/onboarding" &&
-    (state === "onboarding_required" || state === "loading" || Boolean(access.error))
+    (state === "onboarding_required" || state === "loading" || holdingResults)
   ) {
     return <>{children}</>;
   }

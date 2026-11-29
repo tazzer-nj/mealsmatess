@@ -35,6 +35,8 @@ export type PersonalisationProfile = {
   generated_at: string;
 };
 
+export type OnboardingStatus = "not_started" | "in_progress" | "completed";
+
 export type FoodPreferences = {
   goal: string | null;
   goals?: string[];
@@ -70,6 +72,9 @@ export type FoodPreferences = {
   identity_habit?: string | null;
   weekly_cooking_goal?: number | null;
   onboarding_completed: boolean;
+  onboarding_status?: OnboardingStatus;
+  onboarding_completed_at?: string | null;
+  onboarding_restarted_at?: string | null;
   updated_at: string | null;
 };
 
@@ -108,12 +113,64 @@ export const EMPTY_PREFERENCES: FoodPreferences = {
   identity_habit: null,
   weekly_cooking_goal: 4,
   onboarding_completed: false,
+  onboarding_status: "not_started",
+  onboarding_completed_at: null,
+  onboarding_restarted_at: null,
   updated_at: null,
 };
 
 const KEY = "mealmate.preferences.v1";
+const USER_KEY_PREFIX = "mealmate.preferences.v1:";
 const SEEN_KEY = "mealmate.onboarding-seen.v1";
 export const PREFERENCES_EVENT = "mealmate:preferences";
+
+export function resolveOnboardingStatus(input: {
+  onboarding_completed?: boolean | null;
+  onboarding_status?: string | null;
+  onboarding_step?: number | null;
+  onboarding_restarted_at?: string | null;
+  onboarding_completed_at?: string | null;
+  goal?: string | null;
+  goals?: string[] | null;
+  preferred_name?: string | null;
+  favorite_foods?: string[] | null;
+  dietary_restrictions?: string[] | null;
+  allergies?: string[] | null;
+  challenges?: string[] | null;
+  health_goals?: string[] | null;
+}): OnboardingStatus {
+  const completedAt = input.onboarding_completed_at ? Date.parse(input.onboarding_completed_at) : 0;
+  const restartedAt = input.onboarding_restarted_at ? Date.parse(input.onboarding_restarted_at) : 0;
+  if (
+    restartedAt &&
+    (!completedAt || restartedAt > completedAt) &&
+    input.onboarding_completed !== true
+  ) {
+    return typeof input.onboarding_step === "number" && input.onboarding_step > 0
+      ? "in_progress"
+      : "not_started";
+  }
+  if (input.onboarding_completed === true || input.onboarding_status === "completed") {
+    return "completed";
+  }
+  if (
+    input.onboarding_status === "in_progress" ||
+    (typeof input.onboarding_step === "number" && input.onboarding_step > 0) ||
+    Boolean(
+      input.goal ||
+      input.goals?.length ||
+      input.preferred_name ||
+      input.favorite_foods?.length ||
+      input.dietary_restrictions?.length ||
+      input.allergies?.length ||
+      input.challenges?.length ||
+      input.health_goals?.length,
+    )
+  ) {
+    return "in_progress";
+  }
+  return "not_started";
+}
 
 function asStringArray(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
@@ -235,14 +292,46 @@ export function normalizePreferences(raw: unknown): FoodPreferences {
       o["weekly_cooking_goal"] <= 21
         ? o["weekly_cooking_goal"]
         : 4,
-    onboarding_completed: o["onboarding_completed"] === true,
+    onboarding_completed:
+      o["onboarding_completed"] === true || o["onboarding_status"] === "completed",
+    onboarding_completed_at: asString(o["onboarding_completed_at"]),
+    onboarding_restarted_at: asString(o["onboarding_restarted_at"]),
+    onboarding_status: resolveOnboardingStatus({
+      onboarding_completed:
+        o["onboarding_completed"] === true || o["onboarding_status"] === "completed",
+      onboarding_status: asString(o["onboarding_status"]),
+      onboarding_step: asStepNumber(o["onboarding_step"]),
+      onboarding_completed_at: asString(o["onboarding_completed_at"]),
+      onboarding_restarted_at: asString(o["onboarding_restarted_at"]),
+      goal: singleGoal,
+      goals: goals.length > 0 ? goals : singleGoal ? [singleGoal] : [],
+      preferred_name: asString(o["preferred_name"]),
+      favorite_foods: favoriteFoods,
+      dietary_restrictions: asStringArray(o["dietary_restrictions"]),
+      allergies: asStringArray(o["allergies"]),
+      challenges: asStringArray(o["challenges"]),
+      health_goals: asStringArray(o["health_goals"]),
+    }),
     updated_at: asString(o["updated_at"]),
   };
 }
 
-export function readLocalPreferences(): FoodPreferences | null {
+export function readLocalPreferences(userId?: string | null): FoodPreferences | null {
   if (typeof window === "undefined") return null;
   try {
+    if (userId) {
+      const scopedRaw = window.localStorage.getItem(`${USER_KEY_PREFIX}${userId}`);
+      if (scopedRaw) {
+        return normalizePreferences(JSON.parse(scopedRaw));
+      }
+      const legacyRaw = window.localStorage.getItem(KEY);
+      if (!legacyRaw) return null;
+      const parsed = JSON.parse(legacyRaw) as Record<string, unknown>;
+      if (parsed && parsed["_userId"] && parsed["_userId"] !== userId) {
+        return null;
+      }
+      return parsed && parsed["_userId"] === userId ? normalizePreferences(parsed) : null;
+    }
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return null;
     return normalizePreferences(JSON.parse(raw));
@@ -251,10 +340,20 @@ export function readLocalPreferences(): FoodPreferences | null {
   }
 }
 
-export function writeLocalPreferences(prefs: FoodPreferences): void {
+export function writeLocalPreferences(prefs: FoodPreferences, userId?: string | null): void {
   if (typeof window === "undefined") return;
-  const next = { ...prefs, updated_at: new Date().toISOString() };
+  const status = resolveOnboardingStatus(prefs);
+  const next = {
+    ...prefs,
+    onboarding_completed: Boolean(prefs.onboarding_completed || status === "completed"),
+    onboarding_status: status,
+    updated_at: prefs.updated_at ?? new Date().toISOString(),
+    ...(userId ? { _userId: userId } : {}),
+  };
   try {
+    if (userId) {
+      window.localStorage.setItem(`${USER_KEY_PREFIX}${userId}`, JSON.stringify(next));
+    }
     window.localStorage.setItem(KEY, JSON.stringify(next));
     window.localStorage.setItem(SEEN_KEY, "1");
   } catch {
@@ -263,9 +362,12 @@ export function writeLocalPreferences(prefs: FoodPreferences): void {
   window.dispatchEvent(new CustomEvent(PREFERENCES_EVENT));
 }
 
-export function clearLocalPreferences(): void {
+export function clearLocalPreferences(userId?: string | null): void {
   if (typeof window === "undefined") return;
   try {
+    if (userId) {
+      window.localStorage.removeItem(`${USER_KEY_PREFIX}${userId}`);
+    }
     window.localStorage.removeItem(KEY);
     window.localStorage.removeItem(SEEN_KEY);
   } catch {
@@ -664,17 +766,28 @@ export function preferenceSummary(prefs: FoodPreferences): string {
 }
 
 const TOUR_KEY = "mealmate.tour-seen.v1";
-/** Welcome + app tour shown once per device before sign-up. */
-export function hasSeenTour(): boolean {
+const TOUR_USER_PREFIX = "mealmate.tour-seen.v1:";
+/** Welcome + app tour shown once per account/device. */
+export function hasSeenTour(userId?: string | null): boolean {
   if (typeof window === "undefined") return true;
   try {
+    if (userId) {
+      const scoped = window.localStorage.getItem(`${TOUR_USER_PREFIX}${userId}`);
+      if (scoped === "1") return true;
+      if (scoped === "0") return false;
+      return false;
+    }
     return window.localStorage.getItem(TOUR_KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
-export function markTourSeen(): void {
+export function markTourSeen(userId?: string | null): void {
+  if (typeof window === "undefined") return;
   try {
+    if (userId) {
+      window.localStorage.setItem(`${TOUR_USER_PREFIX}${userId}`, "1");
+    }
     window.localStorage.setItem(TOUR_KEY, "1");
   } catch {
     /* ignore */

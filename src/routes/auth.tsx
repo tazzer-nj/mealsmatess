@@ -21,6 +21,12 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { sendEmailVerification } from "firebase/auth";
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { adminIsAdmin } from "@/lib/premium.functions";
+import { getMyPreferences } from "@/lib/preferences.functions";
+import { readClientProfilePreferences } from "@/lib/client-profile-prefs";
+import { getIntroCompletion, verifyMyPremium } from "@/lib/billing.functions";
+import { hasSeenTour } from "@/lib/preferences";
+import { readLocalFreeMode } from "@/lib/freemium";
+import { readFlowProgressCache } from "@/lib/flow-controller";
 import {
   captureInitialAttribution,
   detectClientCountry,
@@ -28,15 +34,76 @@ import {
   dispatchAnalyticsEvent,
 } from "@/lib/analytics-events";
 
-async function resolvePostAuthRoute(email?: string | null): Promise<"/" | "/onboarding"> {
+type PostAuthRoute = "/" | "/onboarding" | "/premium" | "/welcome";
+
+async function resolvePostAuthRoute(
+  userId?: string,
+  email?: string | null,
+): Promise<PostAuthRoute> {
   if (isHardcodedAdminEmail(email)) return "/";
   try {
     const res = await adminIsAdmin();
     if (res?.isAdmin) return "/";
   } catch {
-    // Non-admins proceed to onboarding flow check.
+    // Non-admins proceed to persistent onboarding & access check.
   }
-  return "/onboarding";
+
+  let onboardingCompleted: boolean | null = null;
+  let freeModeEntered = readLocalFreeMode(userId);
+
+  try {
+    const prefs = await getMyPreferences();
+    if (prefs) {
+      onboardingCompleted = Boolean(prefs.onboarding_completed);
+      if (prefs.free_mode_entered) freeModeEntered = true;
+    } else if (userId && auth.currentUser?.uid === userId) {
+      const clientPrefs = await readClientProfilePreferences(userId);
+      onboardingCompleted = clientPrefs ? Boolean(clientPrefs.onboarding_completed) : false;
+    } else {
+      onboardingCompleted = false;
+    }
+  } catch {
+    if (userId && auth.currentUser?.uid === userId) {
+      try {
+        const clientPrefs = await readClientProfilePreferences(userId);
+        onboardingCompleted = clientPrefs ? Boolean(clientPrefs.onboarding_completed) : false;
+      } catch {
+        onboardingCompleted = null;
+      }
+    }
+  }
+
+  if (onboardingCompleted === null) {
+    const cached = readFlowProgressCache(userId, { ignoreTtl: true });
+    if (cached?.onboardingCompleted) {
+      onboardingCompleted = true;
+      if (cached.freeModeEntered) freeModeEntered = true;
+    } else {
+      // Let ConsumerAccessGate handle slow/errored DB verification safely without forcing /onboarding.
+      return "/";
+    }
+  }
+
+  if (!onboardingCompleted) {
+    return "/onboarding";
+  }
+
+  try {
+    const [access, introDone] = await Promise.all([
+      verifyMyPremium().catch(() => null),
+      getIntroCompletion().catch(() => hasSeenTour(userId)),
+    ]);
+    if (access?.isPremium) {
+      return introDone ? "/" : "/welcome";
+    }
+  } catch {
+    // Fall back to Free Mode / paywall check
+  }
+
+  if (freeModeEntered) {
+    return "/";
+  }
+  return "/premium";
 }
 
 type AuthView = "entry" | "signin" | "signup";
@@ -206,8 +273,8 @@ function AuthPage() {
   const [heroFailed, setHeroFailed] = useState(false);
 
   useEffect(() => {
-    if (search.mode && search.mode !== view) {
-      setView(search.mode);
+    if (search.mode) {
+      setView((prev) => (prev !== search.mode ? search.mode! : prev));
     }
   }, [search.mode]);
 
@@ -227,7 +294,7 @@ function AuthPage() {
             });
           }
           toast.success("Welcome to MealMate!");
-          const dest = await resolvePostAuthRoute(result.user.email);
+          const dest = await resolvePostAuthRoute(result.user.uid, result.user.email);
           if (active) navigate({ to: dest, replace: true });
         } catch (error) {
           console.error("[Auth] Google redirect completion failed:", error);
@@ -255,7 +322,7 @@ function AuthPage() {
   useEffect(() => {
     if (loading || !user) return;
     let active = true;
-    void resolvePostAuthRoute(user.email).then((dest) => {
+    void resolvePostAuthRoute(user.id, user.email).then((dest) => {
       if (active) navigate({ to: dest, replace: true });
     });
     return () => {
@@ -300,7 +367,7 @@ function AuthPage() {
           console.warn("[Auth] Could not create Firestore profile:", dbErr);
         }
         toast.success("Welcome to MealMate!");
-        const dest = await resolvePostAuthRoute(cred.user.email);
+        const dest = await resolvePostAuthRoute(cred.user.uid, cred.user.email);
         navigate({ to: dest, replace: true });
         return;
       }
@@ -392,7 +459,7 @@ function AuthPage() {
             } catch {
               toast.success("Welcome to MealMate!");
             }
-            const dest = await resolvePostAuthRoute(cred.user.email);
+            const dest = await resolvePostAuthRoute(cred.user.uid, cred.user.email);
             navigate({ to: dest, replace: true });
             return;
           }
@@ -416,7 +483,7 @@ function AuthPage() {
           const cred = await signInWithFirebaseEmail(normalizedEmail, password);
           if (cred?.user) {
             toast.success("Welcome back!");
-            const dest = await resolvePostAuthRoute(cred.user.email);
+            const dest = await resolvePostAuthRoute(cred.user.uid, cred.user.email);
             navigate({ to: dest, replace: true });
             return;
           }

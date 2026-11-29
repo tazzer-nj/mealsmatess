@@ -271,26 +271,50 @@ export async function saveStructuredOnboardingClientFallback(input: {
   const country = detectClientCountry();
   const nowIso = new Date().toISOString();
   const p = input.preferences;
-  const personalisationProfile =
-    input.status === "completed"
-      ? buildPersonalisationProfile(p)
-      : (p.personalisation_profile ?? null);
 
   try {
+    const [existingProgressSnap, existingProfileSnap] = await Promise.all([
+      getDoc(doc(db, "onboarding_progress", input.userId)).catch(() => null),
+      getDoc(doc(db, "user_onboarding_profiles", input.userId)).catch(() => null),
+    ]);
+    const existingProgress = existingProgressSnap?.exists()
+      ? (existingProgressSnap.data() as Record<string, unknown>)
+      : null;
+    const existingProfile = existingProfileSnap?.exists()
+      ? (existingProfileSnap.data() as Record<string, unknown>)
+      : null;
+    const alreadyCompleted =
+      existingProgress?.["status"] === "completed" ||
+      existingProfile?.["onboarding_completed"] === true;
+
+    const effectiveStatus = alreadyCompleted ? "completed" : input.status;
+    const effectiveCompletedAt =
+      input.completedAt ??
+      (existingProgress?.["completed_at"] as string | null | undefined) ??
+      (existingProfile?.["onboarding_completed_at"] as string | null | undefined) ??
+      (effectiveStatus === "completed" ? nowIso : null);
+
+    const personalisationProfile =
+      effectiveStatus === "completed"
+        ? buildPersonalisationProfile(p)
+        : (p.personalisation_profile ?? null);
+
     await setDoc(
       doc(db, "onboarding_progress", input.userId),
       {
         id: input.userId,
         user_id: input.userId,
-        current_page: Math.min(8, Math.max(1, input.currentPage)),
-        max_page_reached: Math.min(8, Math.max(1, input.maxPageReached)),
+        current_page:
+          effectiveStatus === "completed" ? 8 : Math.min(8, Math.max(1, input.currentPage)),
+        max_page_reached:
+          effectiveStatus === "completed" ? 8 : Math.min(8, Math.max(1, input.maxPageReached)),
         completed_pages: input.completedPages.slice(0, 8),
-        status: input.status,
+        status: effectiveStatus,
         started_at: input.startedAt,
         last_active_at: nowIso,
-        completed_at: input.completedAt ?? null,
-        abandoned_at: input.abandonedAt ?? null,
-        abandoned_page: input.abandonedPage ?? null,
+        completed_at: effectiveCompletedAt,
+        abandoned_at: effectiveStatus === "completed" ? null : (input.abandonedAt ?? null),
+        abandoned_page: effectiveStatus === "completed" ? null : (input.abandonedPage ?? null),
         completion_duration_seconds: input.completionDurationSeconds ?? null,
         platform,
         country,
@@ -368,8 +392,8 @@ export async function saveStructuredOnboardingClientFallback(input: {
         budget_range_zar: p.budget_range_zar ?? null,
         identity_habit: p.identity_habit ?? null,
         weekly_cooking_goal: p.weekly_cooking_goal ?? 4,
-        onboarding_completed: input.status === "completed",
-        onboarding_completed_at: input.completedAt ?? null,
+        onboarding_completed: effectiveStatus === "completed",
+        onboarding_completed_at: effectiveCompletedAt,
         personalisation_profile: personalisationProfile,
         platform,
         country,

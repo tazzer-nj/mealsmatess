@@ -21,13 +21,23 @@ import {
   readOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboarding-progress";
-import { EMPTY_PREFERENCES, writeLocalPreferences, type FoodPreferences } from "@/lib/preferences";
+import {
+  EMPTY_PREFERENCES,
+  hasSeenTour,
+  writeLocalPreferences,
+  type FoodPreferences,
+} from "@/lib/preferences";
 import { getMyPreferences, saveMyPreferences } from "@/lib/preferences.functions";
 import {
   readClientProfilePreferences,
   writeClientProfilePreferences,
 } from "@/lib/client-profile-prefs";
 import { buildPersonalisationProfile } from "@/lib/personalisation";
+import {
+  readFlowProgressCache,
+  setHoldingOnboardingResults,
+  writeFlowProgressCache,
+} from "@/lib/flow-controller";
 import {
   captureInitialAttribution,
   detectClientCountry,
@@ -77,6 +87,8 @@ export function OnboardingWizard({
   const [processingSteps, setProcessingSteps] =
     useState<ProcessingStepItem[]>(INITIAL_PROCESSING_STEPS);
   const [processingError, setProcessingError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [hydrateNonce, setHydrateNonce] = useState(0);
   const [preferences, setPreferences] = useState<FoodPreferences>(EMPTY_PREFERENCES);
   const [preferredName, setPreferredName] = useState(userDisplayName);
   const [householdSize, setHouseholdSize] = useState(DEFAULT_HOUSEHOLD_SIZE);
@@ -95,19 +107,29 @@ export function OnboardingWizard({
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestStateRef = useRef({
     step,
+    phase,
     preferences,
     preferredName,
     householdSize,
     loading,
+    loadError,
   });
 
   latestStateRef.current = {
     step,
+    phase,
     preferences,
     preferredName,
     householdSize,
     loading,
+    loadError,
   };
+
+  useEffect(() => {
+    return () => {
+      setHoldingOnboardingResults(userId, false);
+    };
+  }, [userId]);
 
   const clearAutoSaveTimer = useCallback(() => {
     if (autoSaveTimerRef.current !== null) {
@@ -129,6 +151,7 @@ export function OnboardingWizard({
       base?: typeof latestStateRef.current;
     }): FoodPreferences => {
       const trimmedName = base.preferredName.trim() || null;
+      const nowIso = new Date().toISOString();
       const merged: FoodPreferences = {
         ...base.preferences,
         ...overridePrefs,
@@ -137,6 +160,13 @@ export function OnboardingWizard({
         household_size: base.householdSize,
         onboarding_step: targetStep,
         onboarding_completed: completed,
+        onboarding_status: completed ? "completed" : targetStep > 0 ? "in_progress" : "not_started",
+        ...(completed
+          ? {
+              onboarding_completed_at: base.preferences.onboarding_completed_at ?? nowIso,
+              onboarding_restarted_at: null,
+            }
+          : {}),
       };
       if (completed) {
         merged.personalisation_profile = buildPersonalisationProfile(merged);
@@ -150,6 +180,8 @@ export function OnboardingWizard({
     const current = latestStateRef.current;
     if (
       current.loading ||
+      current.loadError ||
+      current.phase !== "questions" ||
       current.preferences.onboarding_completed ||
       !dirtyRef.current ||
       inFlightRef.current
@@ -208,18 +240,20 @@ export function OnboardingWizard({
       const { verifyMyPremium, getIntroCompletion } = await import("@/lib/billing.functions");
       const access = await verifyMyPremium().catch(() => null);
       if (access?.isPremium) {
-        const introDone = await getIntroCompletion().catch(() => false);
+        const introDone = await getIntroCompletion().catch(() => hasSeenTour(userId));
         return introDone ? "/" : "/welcome";
       }
     } catch {
       // Fallback to paywall route when entitlement cannot be confirmed
     }
     return "/premium";
-  }, []);
+  }, [userId]);
 
   // Hydrate multi-step onboarding state from Firestore + local draft.
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(null);
     const utm = captureInitialAttribution();
     void (async () => {
       const draft = readOnboardingDraft(userId);
@@ -232,11 +266,75 @@ export function OnboardingWizard({
       }
 
       try {
-        const remote = await getMyPreferences().catch(() => readClientProfilePreferences(userId));
+        let remote: FoodPreferences | null = null;
+        let fetchError: unknown = null;
+        try {
+          remote = await getMyPreferences();
+          if (!remote && auth.currentUser?.uid === userId) {
+            try {
+              remote = await readClientProfilePreferences(userId);
+            } catch (clientErr) {
+              fetchError = clientErr;
+            }
+          }
+        } catch (serverErr) {
+          if (auth.currentUser?.uid === userId) {
+            try {
+              remote = await readClientProfilePreferences(userId);
+            } catch (clientErr) {
+              fetchError = clientErr ?? serverErr;
+            }
+          } else {
+            fetchError = serverErr;
+          }
+        }
+
         if (!active) return;
 
+        if (fetchError) {
+          const cachedFlow = readFlowProgressCache(userId, { ignoreTtl: true });
+          if (cachedFlow?.onboardingCompleted) {
+            if (onCompleted) {
+              await onCompleted();
+            } else {
+              const dest = await resolvePostOnboardingDestination();
+              await navigate({ to: dest, replace: true });
+            }
+            return;
+          }
+          setLoadError(
+            "Could not load your saved setup right now. Check your connection and try again.",
+          );
+          return;
+        }
+
         if (remote?.onboarding_completed) {
+          writeLocalPreferences(remote, userId);
           clearOnboardingDraft(userId);
+          const tourDone = hasSeenTour(userId);
+          writeFlowProgressCache(userId, {
+            onboardingCompleted: true,
+            onboardingStatus: "completed",
+            tourCompleted: tourDone,
+          });
+          queryClient.setQueryData(
+            ["user-flow-progress", userId],
+            (
+              prev:
+                | {
+                    onboardingCompleted?: boolean;
+                    tourCompleted?: boolean;
+                    freeModeEntered?: boolean;
+                  }
+                | null
+                | undefined,
+            ) => ({
+              onboardingCompleted: true,
+              onboardingStatus: "completed" as const,
+              tourCompleted: Boolean(prev?.tourCompleted || tourDone),
+              freeModeEntered: Boolean(prev?.freeModeEntered),
+            }),
+          );
           if (onCompleted) {
             await onCompleted();
           } else {
@@ -284,6 +382,8 @@ export function OnboardingWizard({
           const clamped = clampStep(restoredStep, totalSteps);
           setStep(clamped);
           maxPageReachedRef.current = Math.max(maxPageReachedRef.current, clamped + 1);
+        } else {
+          setStep(0);
         }
 
         void dispatchAnalyticsEvent({
@@ -314,17 +414,9 @@ export function OnboardingWizard({
         }
       } catch {
         if (!active) return;
-        if (draft?.preferences) {
-          const restoredPrefs = { ...EMPTY_PREFERENCES, ...draft.preferences };
-          setPreferences(restoredPrefs);
-          setPreferredName(restoredPrefs.preferred_name ?? userDisplayName ?? "");
-          const restoredHousehold =
-            restoredPrefs.household_size ?? restoredPrefs.meals_per_day ?? DEFAULT_HOUSEHOLD_SIZE;
-          setHouseholdSize(restoredHousehold);
-        }
-        if (typeof draft?.step === "number") {
-          setStep(clampStep(draft.step, totalSteps));
-        }
+        setLoadError(
+          "Could not load your saved setup right now. Check your connection and try again.",
+        );
       } finally {
         if (active) setLoading(false);
       }
@@ -337,14 +429,16 @@ export function OnboardingWizard({
     userId,
     userDisplayName,
     totalSteps,
+    hydrateNonce,
     navigate,
+    queryClient,
     onCompleted,
     resolvePostOnboardingDestination,
   ]);
 
   // Record onboarding_page_viewed on each page transition.
   useEffect(() => {
-    if (loading || phase !== "questions") return;
+    if (loading || loadError || phase !== "questions") return;
     const pageNum = step + 1;
     maxPageReachedRef.current = Math.max(maxPageReachedRef.current, pageNum);
     if (lastViewedPageRef.current === pageNum) return;
@@ -355,11 +449,11 @@ export function OnboardingWizard({
       pageNumber: pageNum,
       metadata: { pageNumber: pageNum },
     });
-  }, [loading, phase, step, userId]);
+  }, [loading, loadError, phase, step, userId]);
 
   // Synchronize local draft while incomplete.
   useEffect(() => {
-    if (loading || preferences.onboarding_completed) return;
+    if (loading || loadError || preferences.onboarding_completed) return;
     saveOnboardingDraft(
       userId,
       step,
@@ -376,13 +470,19 @@ export function OnboardingWizard({
         completedPages: Array.from(completedPagesRef.current),
       },
     );
-  }, [userId, step, preferences, preferredName, householdSize, loading]);
+  }, [userId, step, preferences, preferredName, householdSize, loading, loadError]);
 
   // Flush partial edits and record onboarding_abandoned when leaving mid-flow.
   useEffect(() => {
     const emitAbandonedIfIncomplete = () => {
       const current = latestStateRef.current;
-      if (current.loading || current.preferences.onboarding_completed || abandonedSentRef.current) {
+      if (
+        current.loading ||
+        current.loadError ||
+        current.phase !== "questions" ||
+        current.preferences.onboarding_completed ||
+        abandonedSentRef.current
+      ) {
         return;
       }
       abandonedSentRef.current = true;
@@ -490,6 +590,8 @@ export function OnboardingWizard({
       const nowIso = new Date().toISOString();
       const persistedPrefs: FoodPreferences = {
         ...dataPayload,
+        onboarding_completed_at: completed ? (dataPayload.onboarding_completed_at ?? nowIso) : null,
+        onboarding_restarted_at: completed ? null : (dataPayload.onboarding_restarted_at ?? null),
         updated_at: nowIso,
       };
       setPreferences(persistedPrefs);
@@ -537,19 +639,8 @@ export function OnboardingWizard({
             }),
           );
       } else {
-        writeLocalPreferences(persistedPrefs);
+        writeLocalPreferences(persistedPrefs, userId);
         clearOnboardingDraft(userId);
-        queryClient.setQueryData(
-          ["user-flow-progress", userId],
-          (
-            prev: { onboardingCompleted?: boolean; tourCompleted?: boolean } | null | undefined,
-          ) => ({
-            onboardingCompleted: true,
-            tourCompleted: Boolean(prev?.tourCompleted),
-          }),
-        );
-        await queryClient.invalidateQueries({ queryKey: ["user-flow-progress", userId] });
-        await queryClient.invalidateQueries({ queryKey: ["preferences"] });
       }
 
       return persistedPrefs;
@@ -618,7 +709,7 @@ export function OnboardingWizard({
     );
     setPhase("processing");
 
-    // Step 1: Save preferences & mark completed
+    // Step 1: Save preferences & mark completed in persistent DB before updating flow state
     const saved = await persistStepToFirestore({
       targetStep: clampStep(step, totalSteps),
       completed: true,
@@ -634,7 +725,7 @@ export function OnboardingWizard({
     }
     updateProcessingStep(0, "done");
 
-    const nowIso = new Date().toISOString();
+    const nowIso = saved.onboarding_completed_at ?? new Date().toISOString();
     const durationSec = Math.max(
       1,
       Math.round((Date.parse(nowIso) - Date.parse(startedAtRef.current)) / 1000),
@@ -683,9 +774,11 @@ export function OnboardingWizard({
       ...saved,
       personalisation_profile: builtProfile,
       onboarding_completed: true,
+      onboarding_status: "completed",
+      onboarding_completed_at: nowIso,
     };
     setPreferences(finalPrefs);
-    writeLocalPreferences(finalPrefs);
+    writeLocalPreferences(finalPrefs, userId);
     updateProcessingStep(2, "done");
 
     // Step 4: Pre-warm personalised recipe recommendations in React Query cache
@@ -731,6 +824,37 @@ export function OnboardingWizard({
     updateProcessingStep(4, "done");
     mia?.reactToAction("onboarding_completed", { silent: true });
 
+    // Hold results screen in ConsumerAccessGate so the user sees their summary cleanly,
+    // while persisting canonical flow cache and React Query state only AFTER DB writes succeed.
+    if (!onCompleted) {
+      setHoldingOnboardingResults(userId, true);
+    }
+    const tourDone = hasSeenTour(userId);
+    writeFlowProgressCache(userId, {
+      onboardingCompleted: true,
+      onboardingStatus: "completed",
+      tourCompleted: tourDone,
+    });
+    queryClient.setQueryData(
+      ["user-flow-progress", userId],
+      (
+        prev:
+          | {
+              onboardingCompleted?: boolean;
+              tourCompleted?: boolean;
+              freeModeEntered?: boolean;
+            }
+          | null
+          | undefined,
+      ) => ({
+        onboardingCompleted: true,
+        onboardingStatus: "completed" as const,
+        tourCompleted: Boolean(prev?.tourCompleted || tourDone),
+        freeModeEntered: Boolean(prev?.freeModeEntered),
+      }),
+    );
+    await queryClient.invalidateQueries({ queryKey: ["preferences"] });
+
     toast.success(t("onboarding.preferencesSaved"));
     if (onCompleted) {
       await onCompleted();
@@ -743,6 +867,8 @@ export function OnboardingWizard({
     if (busy) return;
     setBusy(true);
     try {
+      setHoldingOnboardingResults(userId, false);
+      await queryClient.invalidateQueries({ queryKey: ["user-flow-progress", userId] });
       const dest = await resolvePostOnboardingDestination();
       await navigate({ to: dest, replace: true });
     } finally {
@@ -770,6 +896,29 @@ export function OnboardingWizard({
     return (
       <main className="flex min-h-dvh items-center justify-center bg-background text-foreground">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main
+        className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center text-foreground"
+        role="alert"
+      >
+        <h1 className="text-xl font-semibold tracking-tight">Could not load your setup</h1>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoadError(null);
+            setLoading(true);
+            setHydrateNonce((n) => n + 1);
+          }}
+          className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+        >
+          Try again
+        </button>
       </main>
     );
   }

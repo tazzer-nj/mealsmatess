@@ -113,8 +113,33 @@ export const saveStructuredOnboardingState = createServerFn({ method: "POST" })
     const { firebaseAdmin } = await loadFirebaseAdmin();
     const nowIso = new Date().toISOString();
     const p = normalizePreferences(data.preferences);
+
+    const [{ data: existingProgress }, { data: existingOnboardingProfile }] = await Promise.all([
+      firebaseAdmin
+        .from("onboarding_progress")
+        .select("status, completed_at")
+        .eq("id", context.userId)
+        .maybeSingle(),
+      firebaseAdmin
+        .from("user_onboarding_profiles")
+        .select("onboarding_completed, onboarding_completed_at")
+        .eq("id", context.userId)
+        .maybeSingle(),
+    ]);
+
+    const alreadyCompleted =
+      existingProgress?.["status"] === "completed" ||
+      existingOnboardingProfile?.["onboarding_completed"] === true;
+
+    const effectiveStatus = alreadyCompleted ? "completed" : data.status;
+    const effectiveCompletedAt =
+      data.completedAt ??
+      (existingProgress?.["completed_at"] as string | null | undefined) ??
+      (existingOnboardingProfile?.["onboarding_completed_at"] as string | null | undefined) ??
+      (effectiveStatus === "completed" ? nowIso : null);
+
     const personalisationProfile =
-      data.status === "completed"
+      effectiveStatus === "completed"
         ? buildPersonalisationProfile(p)
         : (p.personalisation_profile ?? null);
 
@@ -123,15 +148,15 @@ export const saveStructuredOnboardingState = createServerFn({ method: "POST" })
         {
           id: context.userId,
           user_id: context.userId,
-          current_page: data.currentPage,
-          max_page_reached: data.maxPageReached,
+          current_page: effectiveStatus === "completed" ? 8 : data.currentPage,
+          max_page_reached: effectiveStatus === "completed" ? 8 : data.maxPageReached,
           completed_pages: data.completedPages,
-          status: data.status,
+          status: effectiveStatus,
           started_at: data.startedAt,
           last_active_at: nowIso,
-          completed_at: data.completedAt ?? null,
-          abandoned_at: data.abandonedAt ?? null,
-          abandoned_page: data.abandonedPage ?? null,
+          completed_at: effectiveCompletedAt,
+          abandoned_at: effectiveStatus === "completed" ? null : (data.abandonedAt ?? null),
+          abandoned_page: effectiveStatus === "completed" ? null : (data.abandonedPage ?? null),
           completion_duration_seconds: data.completionDurationSeconds ?? null,
           platform: data.platform ?? null,
           country: data.country ?? null,
@@ -205,8 +230,8 @@ export const saveStructuredOnboardingState = createServerFn({ method: "POST" })
           budget_range_zar: p.budget_range_zar ?? null,
           identity_habit: p.identity_habit ?? null,
           weekly_cooking_goal: p.weekly_cooking_goal ?? 4,
-          onboarding_completed: data.status === "completed",
-          onboarding_completed_at: data.completedAt ?? null,
+          onboarding_completed: effectiveStatus === "completed",
+          onboarding_completed_at: effectiveCompletedAt,
           personalisation_profile: personalisationProfile,
           platform: data.platform ?? null,
           country: data.country ?? null,

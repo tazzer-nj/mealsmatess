@@ -20,6 +20,7 @@ import {
   Mail,
   MessageCircle,
   Mic,
+  RotateCcw,
   Scale,
   Shield,
   Sliders,
@@ -48,9 +49,14 @@ import { firebaseData } from "@/lib/firebase-data";
 import {
   deleteMyAccount,
   getMyAppSettings,
+  restartMyOnboarding,
   saveMyAppSettings,
   type AppSettingsPayload,
 } from "@/lib/preferences.functions";
+import { restartClientProfileOnboarding } from "@/lib/client-profile-prefs";
+import { clearOnboardingDraft } from "@/lib/onboarding-progress";
+import { resetFlowProgressCache } from "@/lib/flow-controller";
+import { clearLocalPreferences, type FoodPreferences } from "@/lib/preferences";
 import { saveUserProfile } from "@/lib/profile-avatar";
 import { ProfileAvatarUploader } from "@/components/profile-avatar-uploader";
 import { UserAvatar } from "@/components/resilient-image";
@@ -73,7 +79,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { FoodPreferences } from "@/lib/preferences";
 import { FEEDBACK_CATEGORIES, type FeedbackCategory } from "@/lib/feedback";
 import { submitFeedbackReport } from "@/lib/feedback.functions";
 import { IDENTITY_HABITS } from "@/lib/psychology";
@@ -196,6 +201,8 @@ function SettingsPage() {
   // Dialog states
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [editPreferencesOpen, setEditPreferencesOpen] = useState(false);
+  const [restartOnboardingOpen, setRestartOnboardingOpen] = useState(false);
+  const [restartingOnboarding, setRestartingOnboarding] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [reportProblemOpen, setReportProblemOpen] = useState(false);
   const [speechPrefsOpen, setSpeechPrefsOpen] = useState(false);
@@ -616,6 +623,11 @@ function SettingsPage() {
       await savePreferences({
         ...draftPrefs,
         onboarding_completed: true,
+        onboarding_status: "completed",
+        onboarding_completed_at:
+          preferences.onboarding_completed_at ??
+          draftPrefs.onboarding_completed_at ??
+          new Date().toISOString(),
       });
       if (user) {
         await queryClient.invalidateQueries({ queryKey: ["preferences"] });
@@ -627,6 +639,42 @@ function SettingsPage() {
       toast.error("Could not save preferences right now. Local changes were kept.");
     } finally {
       setSavingPrefs(false);
+    }
+  }
+
+  async function handleRestartOnboarding() {
+    if (!user?.id || restartingOnboarding) return;
+    setRestartingOnboarding(true);
+    try {
+      try {
+        await restartMyOnboarding();
+      } catch (serverErr) {
+        const restartedDirect = await restartClientProfileOnboarding(user.id).catch(() => false);
+        if (!restartedDirect) throw serverErr;
+      }
+
+      clearOnboardingDraft(user.id);
+      clearLocalPreferences(user.id);
+      resetFlowProgressCache(user.id);
+
+      queryClient.setQueryData(["user-flow-progress", user.id], {
+        onboardingCompleted: false,
+        onboardingStatus: "not_started" as const,
+        tourCompleted: false,
+        freeModeEntered: false,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["preferences"] }),
+        queryClient.invalidateQueries({ queryKey: ["user-flow-progress", user.id] }),
+      ]);
+
+      setRestartOnboardingOpen(false);
+      toast.success("Onboarding reset — let's refresh your kitchen setup.");
+      await navigate({ to: "/onboarding", replace: true });
+    } catch {
+      toast.error("Could not restart onboarding right now. Please try again.");
+    } finally {
+      setRestartingOnboarding(false);
     }
   }
 
@@ -1408,6 +1456,23 @@ function SettingsPage() {
                     {dietaryCount || allergyCount || cuisineCount
                       ? `${dietaryCount} diets · ${allergyCount} allergies · ${cuisineCount} flavours`
                       : "Set your dietary preferences, allergies, cuisines, and skill level"}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setRestartOnboardingOpen(true)}
+              className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-secondary sm:px-5"
+            >
+              <div className="flex items-center gap-3">
+                <RotateCcw size={16} className="text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">Restart onboarding</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    Walk through the 8-step kitchen personalisation setup again
                   </div>
                 </div>
               </div>
@@ -2566,6 +2631,40 @@ function SettingsPage() {
               className="rounded-xl bg-foreground text-background hover:opacity-90"
             >
               {savingPrefs ? <Loader2 className="animate-spin" size={16} /> : "Save preferences"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIALOG: Restart Onboarding */}
+      <Dialog open={restartOnboardingOpen} onOpenChange={setRestartOnboardingOpen}>
+        <DialogContent className="rounded-2xl border-border bg-card text-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-medium">Restart Onboarding?</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              You will go back through the MealMate personalisation steps from Step 1 to update your
+              food goals, dietary profile, and Mia setup.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="ghost"
+              onClick={() => setRestartOnboardingOpen(false)}
+              disabled={restartingOnboarding}
+              className="rounded-xl text-muted-foreground"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void handleRestartOnboarding()}
+              disabled={restartingOnboarding}
+              className="rounded-xl bg-foreground text-background hover:opacity-90"
+            >
+              {restartingOnboarding ? (
+                <Loader2 className="animate-spin" size={16} />
+              ) : (
+                "Restart onboarding"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

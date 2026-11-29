@@ -1,7 +1,11 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
-import { normalizePreferences, type FoodPreferences } from "@/lib/preferences";
+import {
+  normalizePreferences,
+  resolveOnboardingStatus,
+  type FoodPreferences,
+} from "@/lib/preferences";
 import { buildPersonalisationProfile } from "@/lib/personalisation";
 import { getMealMateTheme, isMealMateThemeId, normalizeThemeId } from "@/lib/themes";
 
@@ -60,6 +64,9 @@ const prefsSchema = z.object({
   identity_habit: z.string().max(160).nullable().optional().default(null),
   weekly_cooking_goal: z.number().int().min(1).max(21).nullable().optional().default(4),
   onboarding_completed: z.boolean().default(false),
+  onboarding_status: z.enum(["not_started", "in_progress", "completed"]).optional(),
+  onboarding_completed_at: z.string().max(40).nullable().optional(),
+  onboarding_restarted_at: z.string().max(40).nullable().optional(),
   preferred_name: z.string().max(60).nullable().optional(),
   platform: z.string().max(24).nullable().optional(),
   country: z.string().max(12).nullable().optional(),
@@ -69,30 +76,130 @@ export const getMyPreferences = createServerFn({ method: "GET" })
   .middleware([requireFirebaseAuth])
   .handler(
     async ({ context }): Promise<(FoodPreferences & { free_mode_entered?: boolean }) | null> => {
-      const { data, error } = await context.firebase
-        .from("profiles")
-        .select(
-          "preferences, onboarding_completed, goal, household_size, onboarding_step, displayName, free_mode_entered",
-        )
-        .eq("id", context.userId)
-        .maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!data) return null;
+      const [profileRes, onboardingProfileRes, progressRes] = await Promise.all([
+        context.firebase
+          .from("profiles")
+          .select(
+            "preferences, onboarding_completed, goal, household_size, onboarding_step, displayName, free_mode_entered",
+          )
+          .eq("id", context.userId)
+          .maybeSingle(),
+        context.firebase
+          .from("user_onboarding_profiles")
+          .select(
+            "onboarding_completed, onboarding_completed_at, primary_goal, household_size, preferred_name",
+          )
+          .eq("id", context.userId)
+          .maybeSingle(),
+        context.firebase
+          .from("onboarding_progress")
+          .select("status, completed_at, current_page")
+          .eq("id", context.userId)
+          .maybeSingle(),
+      ]);
+
+      if (profileRes.error) throw new Error(profileRes.error.message);
+      const data = profileRes.data as Record<string, unknown> | null;
+      const onboardingProfile = (onboardingProfileRes.data ?? null) as Record<
+        string,
+        unknown
+      > | null;
+      const progressDoc = (progressRes.data ?? null) as Record<string, unknown> | null;
+
+      if (!data && !onboardingProfile && !progressDoc) return null;
+
       const rawPrefs =
-        data.preferences && typeof data.preferences === "object" && !Array.isArray(data.preferences)
-          ? (data.preferences as Record<string, unknown>)
+        data?.["preferences"] &&
+        typeof data["preferences"] === "object" &&
+        !Array.isArray(data["preferences"])
+          ? (data["preferences"] as Record<string, unknown>)
           : {};
+
+      const restartedAtStr =
+        typeof rawPrefs["onboarding_restarted_at"] === "string"
+          ? rawPrefs["onboarding_restarted_at"]
+          : null;
+      const completedAtStr =
+        (typeof rawPrefs["onboarding_completed_at"] === "string"
+          ? rawPrefs["onboarding_completed_at"]
+          : null) ??
+        (typeof onboardingProfile?.["onboarding_completed_at"] === "string"
+          ? onboardingProfile["onboarding_completed_at"]
+          : null) ??
+        (typeof progressDoc?.["completed_at"] === "string" ? progressDoc["completed_at"] : null);
+
+      const restartedAtMs = restartedAtStr ? Date.parse(restartedAtStr) : 0;
+      const completedAtMs = completedAtStr ? Date.parse(completedAtStr) : 0;
+      const restartedMoreRecently = Boolean(
+        restartedAtMs && (!completedAtMs || restartedAtMs > completedAtMs),
+      );
+
+      const isCompleted =
+        !restartedMoreRecently &&
+        (Boolean(data?.["onboarding_completed"]) ||
+          rawPrefs["onboarding_completed"] === true ||
+          rawPrefs["onboarding_status"] === "completed" ||
+          onboardingProfile?.["onboarding_completed"] === true ||
+          progressDoc?.["status"] === "completed");
+
       const prefs = normalizePreferences({
-        goal: data.goal,
-        household_size: data.household_size,
-        onboarding_step: data.onboarding_step,
-        preferred_name: data.displayName,
+        goal: data?.["goal"] ?? onboardingProfile?.["primary_goal"],
+        household_size: data?.["household_size"] ?? onboardingProfile?.["household_size"],
+        onboarding_step: data?.["onboarding_step"],
+        preferred_name: data?.["displayName"] ?? onboardingProfile?.["preferred_name"],
         ...rawPrefs,
+        onboarding_completed: isCompleted,
+        onboarding_completed_at: completedAtStr,
+        onboarding_restarted_at: restartedAtStr,
+        onboarding_status: isCompleted
+          ? "completed"
+          : resolveOnboardingStatus({
+              onboarding_completed: false,
+              onboarding_status: rawPrefs["onboarding_status"] as string | null,
+              onboarding_step:
+                typeof data?.["onboarding_step"] === "number"
+                  ? data["onboarding_step"]
+                  : (rawPrefs["onboarding_step"] as number | null),
+              onboarding_completed_at: completedAtStr,
+              onboarding_restarted_at: restartedAtStr,
+              goal: (data?.["goal"] ?? rawPrefs["goal"]) as string | null,
+              preferred_name: (data?.["displayName"] ?? rawPrefs["preferred_name"]) as
+                string | null,
+            }),
       });
+
+      // Self-heal users/{uid} if another persistent record confirms completion.
+      if (isCompleted && data?.["onboarding_completed"] !== true) {
+        const nowIso = new Date().toISOString();
+        void context.firebase
+          .from("profiles")
+          .upsert(
+            {
+              id: context.userId,
+              onboarding_completed: true,
+              preferences: {
+                ...prefs,
+                onboarding_completed: true,
+                onboarding_status: "completed",
+                ...(completedAtStr ? { onboarding_completed_at: completedAtStr } : {}),
+              },
+              updatedAt: nowIso,
+            },
+            { onConflict: "id" },
+          )
+          .then(
+            () => undefined,
+            () => undefined,
+          );
+      }
+
       return {
         ...prefs,
-        onboarding_completed: Boolean(data.onboarding_completed),
-        free_mode_entered: Boolean((data as { free_mode_entered?: boolean }).free_mode_entered),
+        onboarding_completed: isCompleted,
+        onboarding_status: isCompleted ? "completed" : prefs.onboarding_status,
+        free_mode_entered: Boolean(
+          (data as { free_mode_entered?: boolean } | null)?.free_mode_entered,
+        ),
       };
     },
   );
@@ -118,11 +225,18 @@ export const saveMyPreferences = createServerFn({ method: "POST" })
   .middleware([requireFirebaseAuth])
   .validator((v: unknown) => prefsSchema.parse(v))
   .handler(async ({ data, context }) => {
-    const { data: existingRow } = await context.firebase
-      .from("profiles")
-      .select("preferences")
-      .eq("id", context.userId)
-      .maybeSingle();
+    const [{ data: existingRow }, { data: existingProfile }] = await Promise.all([
+      context.firebase
+        .from("profiles")
+        .select("preferences, onboarding_completed")
+        .eq("id", context.userId)
+        .maybeSingle(),
+      context.firebase
+        .from("user_onboarding_profiles")
+        .select("onboarding_completed, onboarding_completed_at")
+        .eq("id", context.userId)
+        .maybeSingle(),
+    ]);
     const existingPrefs =
       existingRow?.preferences &&
       typeof existingRow.preferences === "object" &&
@@ -130,10 +244,42 @@ export const saveMyPreferences = createServerFn({ method: "POST" })
         ? (existingRow.preferences as Record<string, unknown>)
         : {};
 
+    const nowIso = new Date().toISOString();
+    const existingRestartedAt =
+      typeof existingPrefs["onboarding_restarted_at"] === "string"
+        ? Date.parse(existingPrefs["onboarding_restarted_at"])
+        : 0;
+    const existingCompletedAtStr =
+      (typeof existingPrefs["onboarding_completed_at"] === "string"
+        ? existingPrefs["onboarding_completed_at"]
+        : null) ??
+      (typeof (existingProfile as { onboarding_completed_at?: string | null } | null)
+        ?.onboarding_completed_at === "string"
+        ? (existingProfile as { onboarding_completed_at: string }).onboarding_completed_at
+        : null);
+    const existingCompletedAt = existingCompletedAtStr ? Date.parse(existingCompletedAtStr) : 0;
+    const restartedMoreRecently = Boolean(
+      existingRestartedAt && (!existingCompletedAt || existingRestartedAt > existingCompletedAt),
+    );
+
+    const alreadyCompleted =
+      !restartedMoreRecently &&
+      (Boolean((existingRow as { onboarding_completed?: boolean } | null)?.onboarding_completed) ||
+        existingPrefs["onboarding_completed"] === true ||
+        existingPrefs["onboarding_status"] === "completed" ||
+        Boolean(
+          (existingProfile as { onboarding_completed?: boolean } | null)?.onboarding_completed,
+        ));
+
     const { preferred_name, platform, country, ...prefsData } = data;
+    // Completed accounts can never be silently downgraded back to false by partial auto-saves or profile updates.
+    const finalCompleted = alreadyCompleted || Boolean(prefsData.onboarding_completed);
     const householdSize = prefsData.household_size ?? prefsData.meals_per_day ?? null;
     const trimmedName = preferred_name?.trim() || null;
-    const nowIso = new Date().toISOString();
+
+    const completedAt = finalCompleted
+      ? (prefsData.onboarding_completed_at ?? existingCompletedAtStr ?? nowIso)
+      : null;
 
     const mergedRaw = {
       ...existingPrefs,
@@ -150,16 +296,33 @@ export const saveMyPreferences = createServerFn({ method: "POST" })
       goal:
         prefsData.goal ?? prefsData.goals[0] ?? (existingPrefs["goal"] as string | null) ?? null,
       onboarding_step: prefsData.onboarding_step ?? null,
+      onboarding_completed: finalCompleted,
+      onboarding_completed_at: completedAt,
+      onboarding_restarted_at: finalCompleted
+        ? null
+        : (prefsData.onboarding_restarted_at ??
+          (existingPrefs["onboarding_restarted_at"] as string | null) ??
+          null),
       updated_at: nowIso,
     };
 
     const normalized = normalizePreferences(mergedRaw);
-    const personalisationProfile = normalized.onboarding_completed
+    const onboardingStatus = finalCompleted
+      ? ("completed" as const)
+      : resolveOnboardingStatus({
+          ...normalized,
+          onboarding_completed: false,
+        });
+    const personalisationProfile = finalCompleted
       ? buildPersonalisationProfile(normalized)
       : (normalized.personalisation_profile ?? null);
 
-    const payload = {
+    const payload: FoodPreferences = {
       ...normalized,
+      onboarding_completed: finalCompleted,
+      onboarding_status: onboardingStatus,
+      onboarding_completed_at: completedAt,
+      onboarding_restarted_at: finalCompleted ? null : normalized.onboarding_restarted_at,
       personalisation_profile: personalisationProfile,
       updated_at: nowIso,
     };
@@ -171,7 +334,7 @@ export const saveMyPreferences = createServerFn({ method: "POST" })
         goal: payload.goal,
         household_size: householdSize,
         onboarding_step: payload.onboarding_step,
-        onboarding_completed: payload.onboarding_completed,
+        onboarding_completed: finalCompleted,
         ...(trimmedName ? { displayName: trimmedName } : {}),
         ...(platform ? { platform } : {}),
         ...(country ? { country } : {}),
@@ -210,8 +373,8 @@ export const saveMyPreferences = createServerFn({ method: "POST" })
           budget_range_zar: payload.budget_range_zar ?? null,
           identity_habit: payload.identity_habit ?? null,
           weekly_cooking_goal: payload.weekly_cooking_goal ?? 4,
-          onboarding_completed: Boolean(payload.onboarding_completed),
-          onboarding_completed_at: payload.onboarding_completed ? nowIso : null,
+          onboarding_completed: finalCompleted,
+          onboarding_completed_at: completedAt,
           personalisation_profile: personalisationProfile,
           ...(platform ? { platform } : {}),
           ...(country ? { country } : {}),
@@ -224,7 +387,76 @@ export const saveMyPreferences = createServerFn({ method: "POST" })
         () => undefined,
       );
 
-    return { ok: true, personalisationProfile };
+    return { ok: true, personalisationProfile, onboardingCompleted: finalCompleted };
+  });
+
+export const restartMyOnboarding = createServerFn({ method: "POST" })
+  .middleware([requireFirebaseAuth])
+  .handler(async ({ context }) => {
+    const nowIso = new Date().toISOString();
+    const { data: existingRow } = await context.firebase
+      .from("profiles")
+      .select("preferences")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const existingPrefs =
+      existingRow?.preferences &&
+      typeof existingRow.preferences === "object" &&
+      !Array.isArray(existingRow.preferences)
+        ? (existingRow.preferences as Record<string, unknown>)
+        : {};
+
+    const resetPrefs = {
+      ...existingPrefs,
+      onboarding_step: 0,
+      onboarding_completed: false,
+      onboarding_status: "not_started",
+      onboarding_completed_at: null,
+      onboarding_restarted_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    const { error } = await context.firebase.from("profiles").upsert(
+      {
+        id: context.userId,
+        onboarding_completed: false,
+        onboarding_step: 0,
+        preferences: resetPrefs,
+        updatedAt: nowIso,
+      },
+      { onConflict: "id" },
+    );
+    if (error) throw new Error(error.message);
+
+    await Promise.allSettled([
+      context.firebase.from("user_onboarding_profiles").upsert(
+        {
+          id: context.userId,
+          user_id: context.userId,
+          onboarding_completed: false,
+          onboarding_completed_at: null,
+          updated_at: nowIso,
+        },
+        { onConflict: "id" },
+      ),
+      context.firebase.from("onboarding_progress").upsert(
+        {
+          id: context.userId,
+          user_id: context.userId,
+          current_page: 1,
+          max_page_reached: 1,
+          completed_pages: [],
+          status: "in_progress",
+          started_at: nowIso,
+          last_active_at: nowIso,
+          completed_at: null,
+          updated_at: nowIso,
+        },
+        { onConflict: "id" },
+      ),
+    ]);
+
+    return { ok: true as const, restartedAt: nowIso };
   });
 
 export const getMyTheme = createServerFn({ method: "GET" })

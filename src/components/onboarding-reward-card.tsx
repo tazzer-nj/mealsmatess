@@ -18,7 +18,7 @@ export function OnboardingRewardCard({ className = "" }: { className?: string })
     staleTime: 60_000,
   });
 
-  const prefs = remotePrefs ?? readLocalPreferences();
+  const prefs = remotePrefs ?? readLocalPreferences(user?.id);
   const badges = computeOnboardingBadges(prefs);
   const preferredName = prefs?.preferred_name || user?.displayName || "Chef";
 

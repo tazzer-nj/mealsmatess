@@ -1,12 +1,20 @@
 import { useSession } from "@/hooks/use-session";
 import { usePremium } from "@/hooks/use-premium";
 import { useQuery } from "@tanstack/react-query";
+import { auth } from "@/lib/firebase";
 import { getMyPreferences } from "@/lib/preferences.functions";
 import { getIntroCompletion } from "@/lib/billing.functions";
 import { adminIsAdmin } from "@/lib/premium.functions";
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { readClientProfilePreferences } from "@/lib/client-profile-prefs";
-import { hasSeenTour } from "@/lib/preferences";
+import {
+  hasSeenTour,
+  readLocalPreferences,
+  resolveOnboardingStatus,
+  type FoodPreferences,
+  type OnboardingStatus,
+} from "@/lib/preferences";
+import { readLocalFreeMode, writeLocalFreeMode } from "@/lib/freemium";
 
 export type FlowState =
   | "loading"
@@ -14,20 +22,40 @@ export type FlowState =
   | "onboarding_required"
   | "paywall_required"
   | "app_tour_required"
-  | "application_ready";
+  | "application_ready"
+  | "error";
 
 const FLOW_CACHE_PREFIX = "mealmate.flow-progress.v1:";
 const ADMIN_HINT_PREFIX = "mealmate.admin-hint.v1:";
+const holdingResultsUsers = new Set<string>();
 
-type CachedFlowProgress = {
+export type CachedFlowProgress = {
   onboardingCompleted: boolean;
+  onboardingStatus?: OnboardingStatus;
   tourCompleted: boolean;
+  freeModeEntered?: boolean;
   cachedAt: number;
 };
 
 const FLOW_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-function readFlowProgressCache(userId: string | undefined): CachedFlowProgress | undefined {
+export function setHoldingOnboardingResults(userId: string | undefined, hold: boolean): void {
+  if (!userId) return;
+  if (hold) {
+    holdingResultsUsers.add(userId);
+  } else {
+    holdingResultsUsers.delete(userId);
+  }
+}
+
+export function isHoldingOnboardingResults(userId: string | undefined): boolean {
+  return Boolean(userId && holdingResultsUsers.has(userId));
+}
+
+export function readFlowProgressCache(
+  userId: string | undefined,
+  opts?: { ignoreTtl?: boolean },
+): CachedFlowProgress | undefined {
   if (!userId || typeof window === "undefined") return undefined;
   try {
     const raw = window.localStorage.getItem(`${FLOW_CACHE_PREFIX}${userId}`);
@@ -35,9 +63,11 @@ function readFlowProgressCache(userId: string | undefined): CachedFlowProgress |
     const parsed = JSON.parse(raw) as CachedFlowProgress;
     if (
       typeof parsed?.onboardingCompleted !== "boolean" ||
-      typeof parsed?.tourCompleted !== "boolean" ||
-      Date.now() - Number(parsed.cachedAt || 0) > FLOW_CACHE_TTL_MS
+      typeof parsed?.tourCompleted !== "boolean"
     ) {
+      return undefined;
+    }
+    if (!opts?.ignoreTtl && Date.now() - Number(parsed.cachedAt || 0) > FLOW_CACHE_TTL_MS) {
       return undefined;
     }
     return parsed;
@@ -46,16 +76,53 @@ function readFlowProgressCache(userId: string | undefined): CachedFlowProgress |
   }
 }
 
-function writeFlowProgressCache(
+export function writeFlowProgressCache(
   userId: string | undefined,
-  data: { onboardingCompleted: boolean; tourCompleted: boolean },
+  data: {
+    onboardingCompleted: boolean;
+    onboardingStatus?: OnboardingStatus;
+    tourCompleted: boolean;
+    freeModeEntered?: boolean;
+    forceReset?: boolean;
+  },
 ) {
   if (!userId || typeof window === "undefined") return;
   try {
+    const existing = readFlowProgressCache(userId, { ignoreTtl: true });
+    // Never silently downgrade a completed onboarding flag unless explicitly reset in Settings.
+    const nextCompleted = data.forceReset
+      ? data.onboardingCompleted
+      : Boolean(data.onboardingCompleted || existing?.onboardingCompleted);
+    const nextTour = data.forceReset
+      ? data.tourCompleted
+      : Boolean(data.tourCompleted || existing?.tourCompleted);
+    const nextFreeMode = data.forceReset
+      ? Boolean(data.freeModeEntered)
+      : Boolean(data.freeModeEntered || existing?.freeModeEntered);
+    const nextStatus: OnboardingStatus = nextCompleted
+      ? "completed"
+      : (data.onboardingStatus ?? "not_started");
+
     window.localStorage.setItem(
       `${FLOW_CACHE_PREFIX}${userId}`,
-      JSON.stringify({ ...data, cachedAt: Date.now() } satisfies CachedFlowProgress),
+      JSON.stringify({
+        onboardingCompleted: nextCompleted,
+        onboardingStatus: nextStatus,
+        tourCompleted: nextTour,
+        freeModeEntered: nextFreeMode,
+        cachedAt: Date.now(),
+      } satisfies CachedFlowProgress),
     );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function resetFlowProgressCache(userId: string | undefined): void {
+  if (!userId || typeof window === "undefined") return;
+  holdingResultsUsers.delete(userId);
+  try {
+    window.localStorage.removeItem(`${FLOW_CACHE_PREFIX}${userId}`);
   } catch {
     // Ignore storage errors
   }
@@ -105,36 +172,117 @@ export function useFlowController() {
 
   const isAdmin = Boolean(userId && (emailAdmin || adminQuery.data?.isAdmin));
   const cachedProgress = !isAdmin ? readFlowProgressCache(userId) : undefined;
+  const trustedCompletedCache =
+    cachedProgress?.onboardingCompleted === true ? cachedProgress : undefined;
 
   const userProgress = useQuery({
     queryKey: ["user-flow-progress", userId],
     queryFn: async () => {
       if (!userId) return null;
-      const [remotePrefs, introCompleted] = await Promise.all([
-        getMyPreferences().catch(() => readClientProfilePreferences(userId)),
-        getIntroCompletion().catch(() => hasSeenTour()),
-      ]);
+
+      let remotePrefs: (FoodPreferences & { free_mode_entered?: boolean }) | null = null;
+      let prefsFetchFailed = false;
+
+      try {
+        remotePrefs = await getMyPreferences();
+        if (!remotePrefs && auth.currentUser?.uid === userId) {
+          try {
+            remotePrefs = await readClientProfilePreferences(userId);
+          } catch (clientErr) {
+            prefsFetchFailed = true;
+            console.warn("[flow-controller] client fallback read failed:", clientErr);
+          }
+        }
+      } catch (serverErr) {
+        if (auth.currentUser?.uid === userId) {
+          try {
+            remotePrefs = await readClientProfilePreferences(userId);
+          } catch (clientErr) {
+            prefsFetchFailed = true;
+            console.warn(
+              "[flow-controller] Failed to load profile preferences:",
+              serverErr,
+              clientErr,
+            );
+          }
+        } else {
+          prefsFetchFailed = true;
+          console.warn("[flow-controller] Failed to load profile preferences:", serverErr);
+        }
+      }
+
+      const localUserPrefs = readLocalPreferences(userId);
+
+      if (prefsFetchFailed) {
+        const staleCache = readFlowProgressCache(userId, { ignoreTtl: true });
+        if (staleCache?.onboardingCompleted || localUserPrefs?.onboarding_completed) {
+          return {
+            onboardingCompleted: true,
+            onboardingStatus: "completed" as OnboardingStatus,
+            tourCompleted: Boolean(staleCache?.tourCompleted || hasSeenTour(userId)),
+            freeModeEntered: Boolean(staleCache?.freeModeEntered || readLocalFreeMode(userId)),
+          };
+        }
+        throw new Error(
+          "Could not verify your account setup right now. Check your connection and try again.",
+        );
+      }
+
+      const tourCompletedRemote = await getIntroCompletion().catch(() => hasSeenTour(userId));
+      const tourCompleted = Boolean(tourCompletedRemote || hasSeenTour(userId));
+
+      const onboardingCompleted = Boolean(
+        remotePrefs?.onboarding_completed ||
+        (remotePrefs === null && localUserPrefs?.onboarding_completed),
+      );
+      const onboardingStatus: OnboardingStatus = onboardingCompleted
+        ? "completed"
+        : (remotePrefs?.onboarding_status ??
+          resolveOnboardingStatus(remotePrefs ?? localUserPrefs ?? {}));
+      const freeModeEntered = Boolean(
+        remotePrefs?.free_mode_entered ||
+        readLocalFreeMode(userId) ||
+        cachedProgress?.freeModeEntered,
+      );
+
+      if (remotePrefs?.free_mode_entered) {
+        writeLocalFreeMode(userId, true);
+      }
+
       const result = {
-        onboardingCompleted: Boolean(remotePrefs?.onboarding_completed),
-        tourCompleted: Boolean(introCompleted),
+        onboardingCompleted,
+        onboardingStatus,
+        tourCompleted,
+        freeModeEntered,
       };
       writeFlowProgressCache(userId, result);
       return result;
     },
     enabled: !!userId && !isAdmin,
-    initialData: cachedProgress
+    initialData: trustedCompletedCache
       ? {
-          onboardingCompleted: cachedProgress.onboardingCompleted,
-          tourCompleted: cachedProgress.tourCompleted,
+          onboardingCompleted: true,
+          onboardingStatus: "completed" as OnboardingStatus,
+          tourCompleted: trustedCompletedCache.tourCompleted,
+          freeModeEntered: Boolean(trustedCompletedCache.freeModeEntered),
         }
       : undefined,
-    initialDataUpdatedAt: cachedProgress?.cachedAt,
-    staleTime: 5 * 60 * 1000,
+    initialDataUpdatedAt: trustedCompletedCache?.cachedAt,
+    staleTime: trustedCompletedCache ? 60 * 1000 : 0,
     retry: false,
   });
 
+  const retryProgress = () => userProgress.refetch();
+
   if (sessionLoading) {
-    return { state: "loading" as FlowState, user, access, progress: null, isAdmin: false };
+    return {
+      state: "loading" as FlowState,
+      user,
+      access,
+      progress: null,
+      isAdmin: false,
+      retryProgress,
+    };
   }
 
   if (!user) {
@@ -144,6 +292,7 @@ export function useFlowController() {
       access,
       progress: null,
       isAdmin: false,
+      retryProgress,
     };
   }
 
@@ -152,26 +301,55 @@ export function useFlowController() {
       state: "application_ready" as FlowState,
       user,
       access: { ...access, isPremium: true, loading: false, error: null },
-      progress: { onboardingCompleted: true, tourCompleted: true, isPremium: true },
+      progress: {
+        onboardingCompleted: true,
+        onboardingStatus: "completed" as OnboardingStatus,
+        tourCompleted: true,
+        freeModeEntered: false,
+        isPremium: true,
+      },
       isAdmin: true,
+      retryProgress,
+    };
+  }
+
+  if (userProgress.isError && !userProgress.data) {
+    return {
+      state: "error" as FlowState,
+      user,
+      access,
+      progress: null,
+      isAdmin: false,
+      retryProgress,
     };
   }
 
   // Only wait for userProgress and real subscription check; adminQuery runs non-blockingly in background.
   if (userProgress.isPending || access.loading) {
-    return { state: "loading" as FlowState, user, access, progress: null, isAdmin: false };
+    return {
+      state: "loading" as FlowState,
+      user,
+      access,
+      progress: null,
+      isAdmin: false,
+      retryProgress,
+    };
   }
 
   const onboardingCompleted = Boolean(userProgress.data?.onboardingCompleted);
+  const onboardingStatus: OnboardingStatus = onboardingCompleted
+    ? "completed"
+    : (userProgress.data?.onboardingStatus ?? "not_started");
   const tourCompleted = Boolean(userProgress.data?.tourCompleted);
+  const freeModeEntered = Boolean(userProgress.data?.freeModeEntered || readLocalFreeMode(userId));
   const isPremium = Boolean(access.isPremium);
 
   let state: FlowState;
   if (!onboardingCompleted) {
     state = "onboarding_required";
-  } else if (!isPremium) {
+  } else if (!isPremium && !freeModeEntered) {
     state = "paywall_required";
-  } else if (!tourCompleted) {
+  } else if (isPremium && !tourCompleted) {
     state = "app_tour_required";
   } else {
     state = "application_ready";
@@ -181,7 +359,14 @@ export function useFlowController() {
     state,
     user,
     access,
-    progress: { onboardingCompleted, tourCompleted, isPremium },
+    progress: {
+      onboardingCompleted,
+      onboardingStatus,
+      tourCompleted,
+      freeModeEntered,
+      isPremium,
+    },
     isAdmin: false,
+    retryProgress,
   };
 }

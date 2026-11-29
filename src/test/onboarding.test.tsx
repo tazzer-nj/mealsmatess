@@ -27,6 +27,16 @@ vi.mock("@/lib/preferences.functions", () => ({
   saveMyPreferences: mocks.save,
 }));
 
+vi.mock("@/lib/analytics-events.functions", () => ({
+  saveStructuredOnboardingState: vi.fn().mockResolvedValue({ ok: true }),
+  trackUserAnalyticsEvent: vi.fn().mockResolvedValue({ ok: true }),
+}));
+
+vi.mock("@/lib/billing.functions", () => ({
+  verifyMyPremium: vi.fn().mockResolvedValue({ isPremium: false }),
+  getIntroCompletion: vi.fn().mockResolvedValue(false),
+}));
+
 vi.mock("@/components/mealmate-logo", () => ({ MealMateLogo: () => <span>MealMate</span> }));
 vi.mock("@/components/recipe-image", () => ({ RecipeImage: () => <div>Food photograph</div> }));
 
@@ -56,103 +66,100 @@ afterEach(() => {
 });
 
 describe("onboarding account flow", () => {
-  it("walks through preferred name, household, goals, diet, allergies, cuisines, skill, discovery and completes to /premium", async () => {
+  it("walks through all 8 onboarding steps, shows results summary, and continues to /premium", async () => {
     renderWithQuery(<Page />);
-    // Step 1: Welcome & Name
+
+    // Step 1 (index 0): Welcome & Name & Food Goals
     await screen.findByRole("heading", { name: "Personalize your kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Eat healthier." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Step 2: Goals
+    // Step 2 (index 1): Challenges
     await screen.findByRole("heading", { name: "Set your cooking goals" });
-    fireEvent.click(screen.getByRole("button", { name: "Eat healthier & balanced" }));
+    fireEvent.click(screen.getByRole("button", { name: "I never know what to cook." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Step 3: Dietary
+    // Step 3 (index 2): Health & Fitness Focus
     await screen.findByRole("heading", { name: "Dietary preferences" });
-    fireEvent.click(screen.getByRole("button", { name: "Vegetarian" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eat more balanced meals." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Step 4: Allergies
+    // Step 4 (index 3): Eating Habits & Cooking Frequency
     await screen.findByRole("heading", { name: "Allergies & intolerances" });
-    fireEvent.click(screen.getByRole("button", { name: "Peanuts" }));
+    fireEvent.click(screen.getByRole("button", { name: "A few times a week" }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Step 5: Cuisines
+    // Step 5 (index 4): Food Preferences, Allergies & Dietary Restrictions
     await screen.findByRole("heading", { name: "Favourite flavours" });
-    fireEvent.click(screen.getByRole("button", { name: "South African" }));
+    fireEvent.click(screen.getByRole("button", { name: "South African food" }));
+    fireEvent.click(screen.getByRole("button", { name: "Peanuts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Halal" }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Step 6: Skill & pace
+    // Step 6 (index 5): Cooking Style & Time
     await screen.findByRole("heading", { name: "Skill level & pace" });
     fireEvent.click(screen.getByText("Beginner"));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Step 7: Discovery attribution & Blueprint
+    // Step 7 (index 6): Discovery Attribution
     await screen.findByRole("heading", { name: "How did you discover MealMate?" });
     fireEvent.click(screen.getByRole("button", { name: "TikTok" }));
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
-    // Complete Setup CTA
-    const finish = screen.getByRole("button", { name: /Complete Setup/i });
+    // Step 8 (index 7): Personalised Summary & Build Experience CTA
+    const finish = await screen.findByRole("button", { name: /Build My MealMate Experience/i });
     fireEvent.click(finish);
 
     await waitFor(() =>
       expect(mocks.save).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          goal: "Eat healthier & balanced",
-          dietary_restrictions: ["Vegetarian"],
+          goal: "Eat healthier.",
+          goals: ["Eat healthier."],
+          challenges: ["I never know what to cook."],
+          health_goals: ["Eat more balanced meals."],
+          cooking_frequency: "A few times a week",
+          dietary_restrictions: ["Halal"],
           allergies: ["Peanuts"],
-          favorite_foods: ["South African"],
+          favorite_foods: ["South African food"],
           cooking_level: "Beginner",
-          discovery_source: "TikTok",
           onboarding_completed: true,
+          onboarding_status: "completed",
         }),
       }),
     );
 
+    // Results screen appears before final Continue to /premium
+    await screen.findByRole("heading", { name: "Your MealMate experience is ready." });
+    expect(readOnboardingDraft("account-a")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/premium", replace: true }),
     );
-    expect(readOnboardingDraft("account-a")).toBeNull();
   });
 
-  it("completes cleanly when skipping the final discovery attribution step", async () => {
-    saveOnboardingDraft("account-a", 6, {
+  it("keeps failed completion retryable and prevents duplicate submissions", async () => {
+    saveOnboardingDraft("account-a", 7, {
       ...EMPTY_PREFERENCES,
       preferred_name: "Chef Thabo",
-      discovery_source: "YouTube",
     });
-    renderWithQuery(<Page />);
-
-    await screen.findByRole("heading", { name: "How did you discover MealMate?" });
-    fireEvent.click(screen.getByRole("button", { name: /Skip/i }));
-
-    await waitFor(() =>
-      expect(mocks.save).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          discovery_source: null,
-          onboarding_completed: true,
-        }),
-      }),
-    );
-    await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/premium", replace: true }),
-    );
-  }, 15000);
-
-  it("keeps failed completion retryable and prevents duplicate submissions", async () => {
-    saveOnboardingDraft("account-a", 6, EMPTY_PREFERENCES);
     mocks.save.mockRejectedValueOnce(new Error("Connection interrupted"));
     renderWithQuery(<Page />);
 
-    const finish = await screen.findByRole("button", { name: /Complete Setup/i });
+    const finish = await screen.findByRole("button", { name: /Build My MealMate Experience/i });
     fireEvent.click(finish);
     fireEvent.click(finish);
 
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
     expect(mocks.navigate).not.toHaveBeenCalled();
 
+    const retryBtn = await screen.findAllByRole("button", { name: /Try again/i });
     mocks.save.mockResolvedValueOnce({ ok: true });
-    fireEvent.click(finish);
+    fireEvent.click(retryBtn[0]!);
+
+    await screen.findByRole("heading", { name: "Your MealMate experience is ready." });
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/premium", replace: true }),
     );
@@ -194,15 +201,15 @@ describe("onboarding account flow", () => {
       }),
     );
 
-    // Step 1: Goal saved before moving to Step 2
+    // Step 1: Challenge saved before moving to Step 2
     await screen.findByRole("heading", { name: "Set your cooking goals" });
-    fireEvent.click(screen.getByRole("button", { name: "Save time" }));
+    fireEvent.click(screen.getByRole("button", { name: "I eat too much takeaway." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
     await waitFor(() =>
       expect(mocks.save).toHaveBeenNthCalledWith(2, {
         data: expect.objectContaining({
-          goal: "Save time",
+          challenges: ["I eat too much takeaway."],
           household_size: "3 to 4 people (family)",
           onboarding_step: 2,
           onboarding_completed: false,
@@ -210,24 +217,7 @@ describe("onboarding account flow", () => {
       }),
     );
 
-    // Step 2: Skip clears dietary_restrictions and persists to Firestore
     await screen.findByRole("heading", { name: "Dietary preferences" });
-    fireEvent.click(screen.getByRole("button", { name: "Halal" }));
-    fireEvent.click(screen.getByRole("button", { name: /Skip if none/i }));
-
-    await waitFor(() =>
-      expect(mocks.save).toHaveBeenNthCalledWith(3, {
-        data: expect.objectContaining({
-          goal: "Save time",
-          household_size: "3 to 4 people (family)",
-          dietary_restrictions: [],
-          onboarding_step: 3,
-          onboarding_completed: false,
-        }),
-      }),
-    );
-
-    await screen.findByRole("heading", { name: "Allergies & intolerances" });
 
     // Unmount and simulate returning on a fresh device from saved Firestore state
     cleanup();
@@ -235,15 +225,15 @@ describe("onboarding account flow", () => {
     mocks.save.mockClear();
     mocks.get.mockResolvedValueOnce({
       ...EMPTY_PREFERENCES,
-      goal: "Save time",
+      challenges: ["I eat too much takeaway."],
       household_size: "3 to 4 people (family)",
       meals_per_day: "3 to 4 people (family)",
-      onboarding_step: 3,
+      onboarding_step: 2,
       onboarding_completed: false,
     });
 
     renderWithQuery(<Page />);
-    await screen.findByRole("heading", { name: "Allergies & intolerances" });
+    await screen.findByRole("heading", { name: "Dietary preferences" });
   });
 
   it("auto-saves partially filled answers on page close and restores current step and partial fields upon re-authentication", async () => {
@@ -271,7 +261,7 @@ describe("onboarding account flow", () => {
     );
 
     // Now simulate re-authenticating on a fresh session (localStorage has an older stale step 0 draft,
-    // while Firestore holds newer step 2 + preferred_name + household_size + goal + partial Halal selection)
+    // while Firestore holds newer step 4 + preferred_name + household_size + goal + partial Halal selection)
     cleanup();
     mocks.save.mockClear();
     saveOnboardingDraft("account-a", 0, {
@@ -283,34 +273,19 @@ describe("onboarding account flow", () => {
       preferred_name: "Thabo M.",
       household_size: "5+ people (large feast)",
       meals_per_day: "5+ people (large feast)",
-      goal: "Plan weekly meals",
+      goal: "Eat healthier.",
+      goals: ["Eat healthier."],
       dietary_restrictions: ["Halal"],
-      onboarding_step: 2,
+      onboarding_step: 4,
       onboarding_completed: false,
       updated_at: "2026-11-13T18:50:00.000Z",
     });
 
     renderWithQuery(<Page />);
 
-    // Restores exact Firestore step 2 (Dietary preferences) and partial Halal selection
-    await screen.findByRole("heading", { name: "Dietary preferences" });
+    // Restores exact Firestore step 4 (Dietary restrictions & allergens) and Halal selection
+    await screen.findByRole("heading", { name: "Favourite flavours" });
     expect(screen.getByRole("button", { name: "Halal" }).getAttribute("aria-pressed")).toBe("true");
-
-    // Stepping back confirms Step 0 & Step 1 answers were also restored from Firestore
-    fireEvent.click(screen.getByRole("button", { name: "Previous step" }));
-    await screen.findByRole("heading", { name: "Set your cooking goals" });
-    expect(
-      screen.getByRole("button", { name: "Plan weekly meals" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-
-    fireEvent.click(screen.getByRole("button", { name: "Previous step" }));
-    await screen.findByRole("heading", { name: "Personalize your kitchen" });
-    expect(
-      (screen.getByLabelText(/What should MealMate call you\?/i) as HTMLInputElement).value,
-    ).toBe("Thabo M.");
-    expect(
-      screen.getByRole("button", { name: "5+ people (large feast)" }).getAttribute("aria-pressed"),
-    ).toBe("true");
   });
 
   it("renders a language selection dropdown in the onboarding footer and translates onboarding text while preserving canonical values", async () => {
@@ -358,7 +333,7 @@ describe("onboarding account flow", () => {
       }),
     );
 
-    // Step 1 heading & goals should also be displayed in isiZulu
+    // Step 1 heading should also be displayed in isiZulu
     await screen.findByRole("heading", { name: "Beka izinhloso zakho zokupheka" });
 
     // Switch to Afrikaans

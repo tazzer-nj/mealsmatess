@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { auth, onAuthStateChanged, signOutUser, type User as FirebaseUser } from "@/lib/firebase";
+import { clearLocalPreferences } from "@/lib/preferences";
 import {
   PROFILE_UPDATED_EVENT,
   fetchFirestoreProfileOverride,
@@ -218,6 +219,14 @@ export async function refreshSessionUser() {
 }
 
 export async function signOutUnified() {
+  if (typeof window !== "undefined") {
+    clearLocalPreferences();
+    try {
+      window.localStorage.removeItem("mealmate.tour-seen.v1");
+    } catch {
+      // Storage may be restricted in WebViews
+    }
+  }
   await Promise.allSettled([
     signOutUser(),
     typeof window !== "undefined" && !isTestRuntime()

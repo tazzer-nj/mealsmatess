@@ -49,7 +49,7 @@ export function OnboardingLayout({
   const langSelectId = useId();
 
   const stepIndex = Math.min(Math.max(0, step), STEP_DISHES.length - 1);
-  const translatedPages = t("onboarding.pages", {
+  const translatedPages = t("onboarding.steps", {
     returnObjects: true,
   }) as TranslatedStepMeta[];
   const defaultMeta = ONBOARDING_EN.steps[stepIndex] ?? {

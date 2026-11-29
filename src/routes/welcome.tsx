@@ -16,7 +16,9 @@ import { RecipeImage } from "@/components/recipe-image";
 import { completeIntro } from "@/lib/billing.functions";
 import { useSession } from "@/hooks/use-session";
 import { markTourSeen } from "@/lib/preferences";
+import { readFlowProgressCache, writeFlowProgressCache } from "@/lib/flow-controller";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { OnboardingRewardCard } from "@/components/onboarding-reward-card";
 
 export const Route = createFileRoute("/welcome")({
@@ -121,11 +123,48 @@ function WelcomeTourPage() {
     setBusy(true);
 
     try {
-      markTourSeen();
       if (user) {
-        await completeIntro();
-        await queryClient.invalidateQueries({ queryKey: ["user-flow-progress", user.id] });
-        await queryClient.invalidateQueries({ queryKey: ["intro-completion", user.id] });
+        try {
+          await completeIntro();
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err ?? "");
+          if (!/Firebase Admin is not configured/i.test(msg)) {
+            throw err;
+          }
+        }
+        markTourSeen(user.id);
+        const existingCache = readFlowProgressCache(user.id, { ignoreTtl: true });
+        writeFlowProgressCache(user.id, {
+          onboardingCompleted: true,
+          onboardingStatus: "completed",
+          tourCompleted: true,
+          freeModeEntered: existingCache?.freeModeEntered,
+        });
+        queryClient.setQueryData(
+          ["user-flow-progress", user.id],
+          (
+            prev:
+              | {
+                  onboardingCompleted?: boolean;
+                  tourCompleted?: boolean;
+                  freeModeEntered?: boolean;
+                }
+              | null
+              | undefined,
+          ) => ({
+            onboardingCompleted: true,
+            onboardingStatus: "completed" as const,
+            tourCompleted: true,
+            freeModeEntered: Boolean(prev?.freeModeEntered || existingCache?.freeModeEntered),
+          }),
+        );
+        queryClient.setQueryData(["intro-completion", user.id], true);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["user-flow-progress", user.id] }),
+          queryClient.invalidateQueries({ queryKey: ["intro-completion", user.id] }),
+        ]);
+      } else {
+        markTourSeen();
       }
 
       try {
@@ -137,7 +176,7 @@ function WelcomeTourPage() {
       await navigate({ to: "/", replace: true });
     } catch (error) {
       console.error("[Tour] completion error:", error);
-      await navigate({ to: "/", replace: true });
+      toast.error("Could not save tour completion. Please try again.");
     } finally {
       setBusy(false);
     }
