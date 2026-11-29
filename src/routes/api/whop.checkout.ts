@@ -2,11 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { authenticateApiRequest } from "@/server/authenticated-api";
 import { assertBillingOrigin } from "@/server/revenuecat";
-import {
-  createWhopCheckoutConfig,
-  isWhopBillingConfigured,
-  type WhopPlanKind,
-} from "@/server/whop";
+import { createWhopCheckoutConfig, isWhopBillingConfigured } from "@/server/whop";
 import { resolveRequestOrigin } from "@/server/whop-session";
 
 import { PromoValidationError } from "@/server/promo";
