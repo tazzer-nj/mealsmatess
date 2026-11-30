@@ -853,7 +853,9 @@ export function OnboardingWizard({
         freeModeEntered: Boolean(prev?.freeModeEntered),
       }),
     );
-    await queryClient.invalidateQueries({ queryKey: ["preferences"] });
+    // The canonical preference save has already succeeded. A failed background
+    // refresh must not strand the user on the processing screen.
+    await queryClient.invalidateQueries({ queryKey: ["preferences"] }).catch(() => undefined);
 
     toast.success(t("onboarding.preferencesSaved"));
     if (onCompleted) {
