@@ -68,9 +68,6 @@ function pickEntitlement(subscriber: Subscriber) {
   for (const key of ENTITLEMENT_ALIASES) {
     if (map[key]?.product_identifier) return map[key]!;
   }
-  for (const value of Object.values(map)) {
-    if (value?.product_identifier) return value;
-  }
   return undefined;
 }
 

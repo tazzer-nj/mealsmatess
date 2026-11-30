@@ -78,6 +78,13 @@ describe("RevenueCat authority", () => {
       parseRevenueCatAccess({ entitlements: { pro: subscriber().entitlements.premium } }, now)
         .isPremium,
     ).toBe(false);
+    const legacy = subscriber();
+    expect(
+      parseRevenueCatAccess(
+        { ...legacy, entitlements: { "MealMate Pro": legacy.entitlements.premium } },
+        now,
+      ).isPremium,
+    ).toBe(true);
     expect(parseRevenueCatAccess(subscriber(purchased), now).isPremium).toBe(false);
     expect(parseRevenueCatAccess(subscriber("invalid"), now).isPremium).toBe(false);
     const invalid = subscriber();

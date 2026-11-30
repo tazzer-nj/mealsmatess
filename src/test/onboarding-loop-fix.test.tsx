@@ -318,6 +318,25 @@ describe("Onboarding non-repeating lifecycle (All 9 critical scenarios + state i
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
+  it("Shows results after preferences save even if the background preference refresh fails", async () => {
+    mocks.path = "/onboarding";
+    saveOnboardingDraft("user-1", 7, {
+      ...EMPTY_PREFERENCES,
+      preferred_name: "Thabo",
+      goal: "Save time",
+    });
+    const client = makeClient();
+    vi.spyOn(client, "invalidateQueries").mockRejectedValueOnce(
+      new Error("Preference refresh unavailable"),
+    );
+
+    mount(<OnboardingWizard userId="user-1" userDisplayName="Thabo" />, client);
+    fireEvent.click(await screen.findByRole("button", { name: /Build My MealMate Experience/i }));
+
+    expect(await screen.findByText("Your MealMate experience is ready.")).toBeInTheDocument();
+    expect(readFlowProgressCache("user-1")?.onboardingCompleted).toBe(true);
+  });
+
   it("Prevents cache/preferences downgrade and supports explicit reset only via resetFlowProgressCache", () => {
     writeFlowProgressCache("user-1", {
       onboardingCompleted: true,
