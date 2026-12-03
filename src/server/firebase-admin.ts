@@ -83,14 +83,15 @@ function getServices() {
       },
       "mealmate-admin",
     );
+  const isOfficialProject = projectId === "mealmate-d2e53";
   const rawDatabaseId = (
     process.env["FIREBASE_FIRESTORE_DATABASE_ID"] ||
     process.env["VITE_FIREBASE_FIRESTORE_DATABASE_ID"] ||
-    firebaseAppletConfig.firestoreDatabaseId ||
+    (isOfficialProject ? "default" : firebaseAppletConfig.firestoreDatabaseId) ||
     ""
   ).trim();
   const db =
-    rawDatabaseId && rawDatabaseId !== "default" && rawDatabaseId !== "(default)"
+    rawDatabaseId && rawDatabaseId !== "(default)"
       ? getFirestore(app, rawDatabaseId)
       : getFirestore(app);
 

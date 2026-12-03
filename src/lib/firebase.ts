@@ -120,9 +120,7 @@ const rawFirestoreDatabaseId = (
   rawEnvDatabaseId || (clientConfigError ? "" : isOfficialProject ? "default" : previewDatabaseId)
 ).trim();
 export const db =
-  rawFirestoreDatabaseId &&
-  rawFirestoreDatabaseId !== "default" &&
-  rawFirestoreDatabaseId !== "(default)"
+  rawFirestoreDatabaseId && rawFirestoreDatabaseId !== "(default)"
     ? getFirestore(app, rawFirestoreDatabaseId)
     : getFirestore(app);
 export const storage = getStorage(app);
