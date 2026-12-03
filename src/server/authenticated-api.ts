@@ -79,13 +79,12 @@ export async function authenticateApiRequest(
             whopUserId?: string | null;
           },
         );
-      } catch {
-        return {
-          response: Response.json(
-            { error: "Subscription verification is temporarily unavailable." },
-            { status: 503 },
-          ),
-        } as const;
+      } catch (error) {
+        console.warn(
+          "[auth] Subscription lookup failed; continuing on the free tier:",
+          error instanceof Error ? error.message : String(error),
+        );
+        access = { isPremium: false, trialActive: false };
       }
       return {
         refreshedSetCookie,

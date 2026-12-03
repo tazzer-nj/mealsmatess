@@ -351,7 +351,9 @@ function Index() {
       {/* 1. Personalised Greeting */}
       <MotionReveal className="flex items-start justify-between gap-3 px-4 pt-6">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">{greeting()}</p>
+          <p className="text-xs font-medium text-muted-foreground" suppressHydrationWarning>
+            {greeting()}
+          </p>
           <h1 className="font-display text-3xl leading-tight sm:text-4xl">Hi {firstName}</h1>
           {preferences?.identity_habit && (
             <p className="mt-1 line-clamp-1 text-xs font-medium text-primary">
