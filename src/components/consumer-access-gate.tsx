@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { isHoldingOnboardingResults, useFlowController } from "@/lib/flow-controller";
+import { currentPathWithSearch } from "@/lib/auth-redirect";
 
 const ALLOWED_UNAUTH_PREFIXES = [
   "/auth",
@@ -45,7 +46,11 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
 
     if (state === "unauthenticated") {
       if (!isPublic) {
-        void navigate({ to: "/auth", replace: true });
+        void navigate({
+          to: "/auth",
+          search: { redirect: currentPathWithSearch() },
+          replace: true,
+        });
       }
       return;
     }

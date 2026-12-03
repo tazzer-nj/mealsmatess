@@ -42,10 +42,10 @@ describe("Firebase Auth error mapping", () => {
     ).toMatch(/session storage|pop-ups/i);
   });
 
-  it("uses signInWithPopup without falling back to signInWithRedirect when popups are blocked", async () => {
+  it("falls back to signInWithRedirect when the popup is blocked", async () => {
     vi.resetModules();
     const signInWithPopupMock = vi.fn().mockRejectedValue({ code: "auth/popup-blocked" });
-    const signInWithRedirectMock = vi.fn();
+    const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
 
     vi.doMock("firebase/auth", async () => {
       const actual = await vi.importActual<typeof import("firebase/auth")>("firebase/auth");
@@ -57,11 +57,94 @@ describe("Firebase Auth error mapping", () => {
     });
 
     const { signInWithGoogle } = await import("@/lib/firebase");
-    await expect(signInWithGoogle()).rejects.toMatchObject({ code: "auth/popup-blocked" });
+    await expect(signInWithGoogle()).resolves.toBeNull();
     expect(signInWithPopupMock).toHaveBeenCalledTimes(1);
-    expect(signInWithRedirectMock).not.toHaveBeenCalled();
+    expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
 
     vi.doUnmock("firebase/auth");
+  });
+
+  it("uses redirect directly on Android instead of opening a popup", async () => {
+    vi.resetModules();
+    const signInWithPopupMock = vi.fn();
+    const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
+
+    vi.doMock("@/lib/in-app-browser", () => ({
+      isInAppBrowser: () => false,
+      isAndroid: () => true,
+      isIOS: () => false,
+      detectInAppBrowser: () => null,
+    }));
+    vi.doMock("firebase/auth", async () => {
+      const actual = await vi.importActual<typeof import("firebase/auth")>("firebase/auth");
+      return {
+        ...actual,
+        signInWithPopup: signInWithPopupMock,
+        signInWithRedirect: signInWithRedirectMock,
+      };
+    });
+
+    const { signInWithGoogle } = await import("@/lib/firebase");
+    await expect(signInWithGoogle()).resolves.toBeNull();
+    expect(signInWithPopupMock).not.toHaveBeenCalled();
+    expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
+
+    vi.doUnmock("firebase/auth");
+    vi.doUnmock("@/lib/in-app-browser");
+  });
+
+  it("uses redirect directly on iOS Safari instead of opening a popup", async () => {
+    vi.resetModules();
+    const signInWithPopupMock = vi.fn();
+    const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
+
+    vi.doMock("@/lib/in-app-browser", () => ({
+      isInAppBrowser: () => false,
+      isAndroid: () => false,
+      isIOS: () => true,
+      detectInAppBrowser: () => null,
+    }));
+    vi.doMock("firebase/auth", async () => {
+      const actual = await vi.importActual<typeof import("firebase/auth")>("firebase/auth");
+      return {
+        ...actual,
+        signInWithPopup: signInWithPopupMock,
+        signInWithRedirect: signInWithRedirectMock,
+      };
+    });
+
+    const { signInWithGoogle } = await import("@/lib/firebase");
+    await expect(signInWithGoogle()).resolves.toBeNull();
+    expect(signInWithPopupMock).not.toHaveBeenCalled();
+    expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
+
+    vi.doUnmock("firebase/auth");
+    vi.doUnmock("@/lib/in-app-browser");
+  });
+
+  it("does not attempt a popup inside an in-app browser", async () => {
+    vi.resetModules();
+    const signInWithPopupMock = vi.fn();
+
+    vi.doMock("@/lib/in-app-browser", () => ({
+      isInAppBrowser: () => true,
+      isAndroid: () => true,
+      isIOS: () => false,
+      detectInAppBrowser: () => "Instagram",
+    }));
+    vi.doMock("firebase/auth", async () => {
+      const actual = await vi.importActual<typeof import("firebase/auth")>("firebase/auth");
+      return { ...actual, signInWithPopup: signInWithPopupMock };
+    });
+
+    const { signInWithGoogle } = await import("@/lib/firebase");
+    await expect(signInWithGoogle()).rejects.toMatchObject({
+      code: "auth/in-app-browser-blocked",
+    });
+    expect(signInWithPopupMock).not.toHaveBeenCalled();
+
+    vi.doUnmock("firebase/auth");
+    vi.doUnmock("@/lib/in-app-browser");
   });
 });
 

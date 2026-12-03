@@ -113,6 +113,8 @@ html[data-font="fraunces"] {
   --leaf: #5b8464;
   --highlight: var(--accent);
   --sage: var(--periwinkle);
+  --sage-soft: var(--periwinkle-soft);
+  --peach: var(--accent);
   --background: #faf6ee;
   --foreground: #20342a;
   --card: #fffdf8;
@@ -219,6 +221,9 @@ html[data-mascot]:not([data-mascot="classic"]) .marketplace-dark {
   --negative: #ef4444;
   --periwinkle: oklch(0.72 0.16 140);
   --periwinkle-soft: oklch(0.72 0.16 140 / 16%);
+  --sage: var(--periwinkle);
+  --sage-soft: var(--periwinkle-soft);
+  --peach: var(--accent);
   --cream: oklch(0.19 0.03 150);
   --ink: oklch(0.95 0.015 125);
   --ember: oklch(0.75 0.15 55);

@@ -117,7 +117,9 @@ describe("onboarding and mandatory paywall", () => {
     mocks.create.mockResolvedValueOnce({ appUserId: "existing", isActive: true });
     mount(<PremiumPaywall />);
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/auth", replace: true }),
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/auth", replace: true }),
+      ),
     );
     expect(mocks.load).not.toHaveBeenCalled();
     expect(mocks.purchase).not.toHaveBeenCalled();
@@ -162,7 +164,9 @@ describe("onboarding and mandatory paywall", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
     resolve({ isPremium: true });
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/auth", replace: true }),
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/auth", replace: true }),
+      ),
     );
   });
 
@@ -286,7 +290,9 @@ describe("Consumer route enforcement", () => {
       </ConsumerAccessGate>,
     );
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/auth", replace: true }),
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/auth", replace: true }),
+      ),
     );
     expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
   });

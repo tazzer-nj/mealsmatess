@@ -20,7 +20,7 @@ import {
 import { getFirestore, doc, getDocFromServer } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import firebaseAppletConfig from "../../firebase-applet-config.json";
-import { isInAppBrowser } from "@/lib/in-app-browser";
+import { isAndroid, isInAppBrowser, isIOS } from "@/lib/in-app-browser";
 
 const requiredFirebaseEnv = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || firebaseAppletConfig.apiKey || "test-api-key",
@@ -206,13 +206,26 @@ export async function testFirestoreConnection() {
   }
 }
 
-const POPUP_UNSUPPORTED_CODES = new Set([
+const GOOGLE_REDIRECT_FALLBACK_CODES = new Set([
   "auth/popup-blocked",
-  "auth/popup-closed-by-user",
-  "auth/cancelled-popup-request",
   "auth/operation-not-supported-in-this-environment",
   "auth/internal-error",
 ]);
+
+function getErrorCode(error: unknown): string {
+  return error && typeof error === "object" && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
+}
+
+function inAppBrowserError(cause?: unknown) {
+  return Object.assign(
+    new Error(
+      "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
+    ),
+    { code: "auth/in-app-browser-blocked", cause },
+  );
+}
 
 let persistencePromise: Promise<void> | null = null;
 
@@ -248,32 +261,40 @@ export function ensureAuthPersistence(): Promise<void> {
 
 export async function signInWithGoogle() {
   await ensureAuthPersistence();
-  const inApp = isInAppBrowser();
+
+  // Embedded browsers cannot share the OAuth state or keep a popup alive.
+  // Fail before opening a window so the page can offer a real-browser link.
+  if (isInAppBrowser()) {
+    throw inAppBrowserError();
+  }
+
+  // Redirect is the most reliable flow on mobile browsers, where popups are
+  // frequently dismissed by the OS and partitioned storage breaks the return.
+  if (isAndroid() || isIOS()) {
+    await signInWithRedirect(auth, googleProvider);
+    return null;
+  }
+
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (error) {
-    const code = (error as { code?: string }).code ?? "";
+    const code = getErrorCode(error);
 
-    // Instagram/Facebook/TikTok WebViews cannot complete a Google popup or a
-    // redirect (partitioned storage loses the OAuth state). Send people to a
-    // real browser instead of looping back to a blank /auth screen.
-    if (inApp && POPUP_UNSUPPORTED_CODES.has(code)) {
-      throw Object.assign(
-        new Error(
-          "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
-        ),
-        { code: "auth/in-app-browser-blocked", cause: error },
-      );
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      throw error;
     }
 
-    if (code === "auth/popup-blocked") {
-      throw Object.assign(
-        new Error(
-          "Your browser blocked the Google sign-in popup. Allow popups for this site or continue with email and password.",
-        ),
-        { code },
-      );
+    // Some desktop browsers block the popup or lose its opener. A full-page
+    // redirect preserves the OAuth state and gets the user back to /auth.
+    if (GOOGLE_REDIRECT_FALLBACK_CODES.has(code)) {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      } catch (redirectError) {
+        throw Object.assign(redirectError as Error, { cause: error });
+      }
     }
+
     throw error;
   }
 }

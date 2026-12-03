@@ -1,7 +1,16 @@
 import { useHubSurface } from "@/components/hub/hub-context";
 import { createFileRoute, useNavigate, Outlet, useRouterState, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Mail } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Loader2,
+  Mail,
+} from "lucide-react";
 import { MealMateLogo } from "@/components/mealmate-logo";
 import { toast } from "sonner";
 import { useSession } from "@/hooks/use-session";
@@ -9,6 +18,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMiaStage } from "@/components/auth-mia-stage";
 import { InAppBrowserNotice } from "@/components/in-app-browser-notice";
+import {
+  consumeAuthRedirect,
+  rememberAuthRedirect,
+  sanitizeAuthRedirect,
+} from "@/lib/auth-redirect";
+import { isInAppBrowser, openInExternalBrowser } from "@/lib/in-app-browser";
 import {
   getRedirectResult,
   auth,
@@ -188,12 +203,15 @@ export const Route = createFileRoute("/auth")({
       },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { mode?: "signin" | "signup" } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { mode?: "signin" | "signup"; redirect?: string } => ({
     ...(s["mode"] === "signup"
       ? { mode: "signup" }
       : s["mode"] === "signin"
         ? { mode: "signin" }
         : {}),
+    ...(sanitizeAuthRedirect(s["redirect"]) ? { redirect: String(s["redirect"]) } : {}),
   }),
   component: AuthLayout,
 });
@@ -211,20 +229,35 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 function getGoogleSignInErrorMessage(error: unknown): string {
   const code =
     error && typeof error === "object" && "code" in error
-      ? (error as { code?: unknown }).code
-      : undefined;
+      ? String((error as { code?: unknown }).code ?? "")
+      : "";
 
-  if (code === "auth/popup-closed-by-user") return "";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
   if (code === "auth/in-app-browser-blocked") {
     return "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.";
   }
-  if (code === "auth/unauthorized-domain" || code === "auth/internal-error") {
-    return "Google sign-in is currently unavailable in this browser session. Please continue with your email and password.";
+  if (code === "auth/unauthorized-domain") {
+    return "Google sign-in isn't enabled for this address. Open https://mealsmates.site in Chrome or Safari, or continue with email and password.";
+  }
+  if (code === "auth/web-storage-unsupported" || code === "auth/missing-initial-state") {
+    return "Your browser is blocking the storage Google sign-in needs. Allow cookies and site data, then try again in Chrome or Safari.";
+  }
+  if (code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") {
+    return "Google sign-in isn't enabled for this project yet. Please continue with email and password.";
+  }
+  if (code === "auth/popup-blocked") {
+    return "Your browser blocked the Google sign-in window. Allow pop-ups for this site, or continue with email and password.";
+  }
+  if (code === "auth/network-request-failed") {
+    return "We couldn't reach Google. Check your connection and try again.";
+  }
+  if (code === "auth/internal-error") {
+    return "Google sign-in was interrupted by your browser. Try again, or continue with email and password.";
   }
 
   return extractErrorMessage(
     error,
-    "Google sign-in is unavailable right now. Please continue with your email and password.",
+    "Google sign-in could not be completed right now. Please try again or continue with your email and password.",
   );
 }
 
@@ -256,6 +289,45 @@ function GoogleMark() {
   );
 }
 
+function AuthErrorAlert({
+  message,
+  help,
+}: {
+  message: string;
+  help: "external" | "production" | null;
+}) {
+  return (
+    <div
+      role="alert"
+      className="mb-4 flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-3 text-left text-[13px] leading-snug text-destructive"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p>{message}</p>
+        {help === "external" && (
+          <button
+            type="button"
+            onClick={() => openInExternalBrowser()}
+            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            Open in Chrome/Safari
+          </button>
+        )}
+        {help === "production" && (
+          <a
+            href="https://mealsmates.site/auth"
+            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            Open mealsmates.site
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AuthPage() {
   const isHub = useHubSurface();
   const navigate = useNavigate();
@@ -269,12 +341,14 @@ function AuthPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"google" | "email" | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const [nameError, setNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [formError, setFormError] = useState("");
+  const [googleHelp, setGoogleHelp] = useState<"external" | "production" | null>(null);
   const [heroFailed, setHeroFailed] = useState(false);
 
   useEffect(() => {
@@ -282,6 +356,10 @@ function AuthPage() {
       setView((prev) => (prev !== search.mode ? search.mode! : prev));
     }
   }, [search.mode]);
+
+  useEffect(() => {
+    rememberAuthRedirect(search.redirect);
+  }, [search.redirect]);
 
   useEffect(() => {
     let active = true;
@@ -300,25 +378,35 @@ function AuthPage() {
             });
           }
           toast.success("Welcome to MealMate!");
-          const dest = await resolvePostAuthRoute(result.user.uid, result.user.email);
-          if (active) navigate({ to: dest, replace: true });
+          const dest =
+            consumeAuthRedirect() ??
+            (await resolvePostAuthRoute(result.user.uid, result.user.email));
+          if (active) navigate({ to: dest as "/", replace: true });
         } catch (error) {
           console.error("[Auth] Google redirect completion failed:", error);
           toast.error("Google sign-in completed, but your profile could not be loaded.");
         }
       })
       .catch((error) => {
-        const message = extractErrorMessage(error, "").toLowerCase();
+        if (!active) return;
+        const code =
+          error && typeof error === "object" && "code" in error
+            ? String((error as { code?: unknown }).code ?? "")
+            : "";
         if (
-          error?.code === "auth/popup-closed-by-user" ||
-          message.includes("missing initial state") ||
-          message.includes("sessionstorage") ||
-          message.includes("storage-partitioned")
+          code === "auth/popup-closed-by-user" ||
+          code === "auth/cancelled-popup-request" ||
+          code === "auth/redirect-cancelled-by-user"
         ) {
           return;
         }
         console.error("[Auth] Google redirect error:", error);
-        toast.error(extractErrorMessage(error, "Google sign-in is unavailable."));
+        const message = getGoogleSignInErrorMessage(error);
+        if (message) {
+          setFormError(message);
+          setGoogleHelp(code === "auth/unauthorized-domain" ? "production" : null);
+          toast.error(message);
+        }
       });
     return () => {
       active = false;
@@ -328,9 +416,10 @@ function AuthPage() {
   useEffect(() => {
     if (loading || !user) return;
     let active = true;
-    void resolvePostAuthRoute(user.id, user.email).then((dest) => {
-      if (active) navigate({ to: dest, replace: true });
-    });
+    void (async () => {
+      const dest = consumeAuthRedirect() ?? (await resolvePostAuthRoute(user.id, user.email));
+      if (active) navigate({ to: dest as "/", replace: true });
+    })();
     return () => {
       active = false;
     };
@@ -342,6 +431,7 @@ function AuthPage() {
     setPasswordError("");
     setConfirmPasswordError("");
     setFormError("");
+    setGoogleHelp(null);
     setResetSent(false);
   }
 
@@ -355,7 +445,9 @@ function AuthPage() {
   async function signInWithGoogle() {
     if (busy) return;
     setBusy(true);
+    setPendingAction("google");
     clearErrors();
+    rememberAuthRedirect(search.redirect);
     try {
       const cred = await signInWithFirebaseGoogle();
       if (cred?.user) {
@@ -373,22 +465,37 @@ function AuthPage() {
           console.warn("[Auth] Could not create Firestore profile:", dbErr);
         }
         toast.success("Welcome to MealMate!");
-        const dest = await resolvePostAuthRoute(cred.user.uid, cred.user.email);
-        navigate({ to: dest, replace: true });
+        const dest =
+          consumeAuthRedirect() ?? (await resolvePostAuthRoute(cred.user.uid, cred.user.email));
+        navigate({ to: dest as "/", replace: true });
         return;
       }
     } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "auth/popup-closed-by-user") {
+      const code =
+        error && typeof error === "object" && "code" in error
+          ? String((error as { code?: unknown }).code ?? "")
+          : "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
         return;
       }
       console.error("[Auth] Google sign-in error:", error);
       const errMsg = getGoogleSignInErrorMessage(error);
       if (errMsg) {
         setFormError(errMsg);
+        setGoogleHelp(
+          code === "auth/unauthorized-domain"
+            ? "production"
+            : code === "auth/in-app-browser-blocked" ||
+                code === "auth/web-storage-unsupported" ||
+                isInAppBrowser()
+              ? "external"
+              : null,
+        );
         toast.error(errMsg);
       }
     } finally {
       setBusy(false);
+      setPendingAction(null);
     }
   }
 
@@ -443,6 +550,7 @@ function AuthPage() {
     if (hasFieldError) return;
 
     setBusy(true);
+    setPendingAction("email");
     try {
       if (view === "signup") {
         try {
@@ -465,8 +573,9 @@ function AuthPage() {
             } catch {
               toast.success("Welcome to MealMate!");
             }
-            const dest = await resolvePostAuthRoute(cred.user.uid, cred.user.email);
-            navigate({ to: dest, replace: true });
+            const dest =
+              consumeAuthRedirect() ?? (await resolvePostAuthRoute(cred.user.uid, cred.user.email));
+            navigate({ to: dest as "/", replace: true });
             return;
           }
         } catch (fbErr: unknown) {
@@ -489,8 +598,9 @@ function AuthPage() {
           const cred = await signInWithFirebaseEmail(normalizedEmail, password);
           if (cred?.user) {
             toast.success("Welcome back!");
-            const dest = await resolvePostAuthRoute(cred.user.uid, cred.user.email);
-            navigate({ to: dest, replace: true });
+            const dest =
+              consumeAuthRedirect() ?? (await resolvePostAuthRoute(cred.user.uid, cred.user.email));
+            navigate({ to: dest as "/", replace: true });
             return;
           }
         } catch (fbErr: unknown) {
@@ -530,14 +640,15 @@ function AuthPage() {
       toast.error(friendly);
     } finally {
       setBusy(false);
+      setPendingAction(null);
     }
   }
 
   return (
     <main
-      className={`${isHub ? "hub-auth " : ""}auth-redesign flex h-dvh w-full items-center justify-center bg-background px-3 py-2 sm:px-6 lg:py-8 overflow-hidden`}
+      className={`${isHub ? "hub-auth " : ""}auth-redesign flex min-h-dvh w-full items-center justify-center bg-background px-3 py-3 sm:px-6 lg:py-8`}
     >
-      <div className="grid w-full max-w-[1000px] grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-sm lg:grid-cols-12 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] lg:max-h-none">
+      <div className="grid w-full max-w-[1000px] grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-sm lg:grid-cols-12">
         {/* Animated Mia Mascot & Fun Fact Stage */}
         <AuthMiaStage />
 
@@ -548,7 +659,7 @@ function AuthPage() {
             {view === "entry" && (
               <div key="entry" className="auth-view-enter">
                 <div className="mb-8">
-                  <span className="inline-block text-xs font-medium tracking-wide text-[var(--periwinkle)]">
+                  <span className="inline-block text-xs font-medium tracking-wide text-[var(--sage)]">
                     MealMate Consumer
                   </span>
                   <h1 className="mt-2 text-balance text-[28px] font-medium leading-[1.16] tracking-tight text-foreground sm:text-[32px]">
@@ -560,24 +671,20 @@ function AuthPage() {
                   </p>
                 </div>
 
-                {formError && (
-                  <p
-                    className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-center text-[13px] leading-snug text-destructive"
-                    role="alert"
-                  >
-                    {formError}
-                  </p>
-                )}
+                {formError && <AuthErrorAlert message={formError} help={googleHelp} />}
 
                 <div className="space-y-3">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={signInWithGoogle}
-                    className="flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                    {pendingAction === "google" ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Connecting…</span>
+                      </>
                     ) : (
                       <>
                         <GoogleMark />
@@ -590,7 +697,7 @@ function AuthPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => switchView("signin")}
-                    className="flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-border bg-secondary px-4 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-border bg-secondary px-4 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Mail className="h-4 w-4 text-muted-foreground" />
                     <span>Continue with Email</span>
@@ -601,7 +708,7 @@ function AuthPage() {
                   <button
                     type="button"
                     onClick={() => switchView("signin")}
-                    className="font-medium text-foreground underline-offset-4 transition-colors hover:text-[var(--periwinkle)] hover:underline"
+                    className="font-medium text-foreground underline-offset-4 transition-colors hover:text-[var(--sage)] hover:underline"
                   >
                     Sign in
                   </button>
@@ -609,7 +716,7 @@ function AuthPage() {
                   <button
                     type="button"
                     onClick={() => switchView("signup")}
-                    className="font-medium text-foreground underline-offset-4 transition-colors hover:text-[var(--periwinkle)] hover:underline"
+                    className="font-medium text-foreground underline-offset-4 transition-colors hover:text-[var(--sage)] hover:underline"
                   >
                     Create account
                   </button>
@@ -624,7 +731,7 @@ function AuthPage() {
                     type="button"
                     onClick={() => switchView("entry")}
                     disabled={busy}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 -ml-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 -ml-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     Back
@@ -634,7 +741,7 @@ function AuthPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => switchView(view === "signin" ? "signup" : "signin")}
-                    className="text-xs font-medium text-[var(--periwinkle)] transition-opacity hover:opacity-80"
+                    className="text-xs font-medium text-[var(--sage)] transition-opacity hover:opacity-80"
                   >
                     {view === "signin" ? "Create account" : "Sign in instead"}
                   </button>
@@ -714,7 +821,7 @@ function AuthPage() {
                           type="button"
                           disabled={busy}
                           onClick={handleForgotPassword}
-                          className="text-xs font-medium text-muted-foreground transition-colors hover:text-[var(--periwinkle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)]"
+                          className="text-xs font-medium text-muted-foreground transition-colors hover:text-[var(--sage)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)]"
                         >
                           Forgot password?
                         </button>
@@ -741,7 +848,7 @@ function AuthPage() {
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)]"
+                        className="absolute right-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)]"
                         tabIndex={-1}
                       >
                         {showPassword ? (
@@ -793,7 +900,7 @@ function AuthPage() {
                           aria-label={
                             showConfirmPassword ? "Hide confirm password" : "Show confirm password"
                           }
-                          className="absolute right-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)]"
+                          className="absolute right-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)]"
                           tabIndex={-1}
                         >
                           {showConfirmPassword ? (
@@ -820,26 +927,22 @@ function AuthPage() {
                     </p>
                   )}
 
-                  {formError && (
-                    <p
-                      className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-center text-xs leading-snug text-destructive"
-                      role="alert"
-                    >
-                      {formError}
-                    </p>
-                  )}
+                  {formError && <AuthErrorAlert message={formError} help={googleHelp} />}
 
                   <button
                     type="submit"
                     disabled={busy}
-                    className="mt-1 flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-1 flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                    {pendingAction === "email" ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>{view === "signin" ? "Signing in…" : "Creating account…"}</span>
+                      </>
                     ) : (
                       <>
                         <span>{view === "signin" ? "Sign in" : "Create account"}</span>
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </>
                     )}
                   </button>
@@ -855,10 +958,16 @@ function AuthPage() {
                       type="button"
                       disabled={busy}
                       onClick={signInWithGoogle}
-                      className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-border bg-secondary px-4 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-border bg-secondary px-4 text-[14px] font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <GoogleMark />
-                      <span>Continue with Google</span>
+                      {pendingAction === "google" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <GoogleMark />
+                      )}
+                      <span>
+                        {pendingAction === "google" ? "Connecting…" : "Continue with Google"}
+                      </span>
                     </button>
                   </div>
                 </form>
@@ -875,7 +984,7 @@ function AuthPage() {
               >
                 <Link
                   to="/about"
-                  className="font-medium text-foreground transition-colors hover:text-[var(--periwinkle)] hover:underline hover:underline-offset-4"
+                  className="font-medium text-foreground transition-colors hover:text-[var(--sage)] hover:underline hover:underline-offset-4"
                 >
                   Features
                 </Link>
@@ -884,7 +993,7 @@ function AuthPage() {
                 </span>
                 <Link
                   to="/legal/privacy"
-                  className="font-medium text-foreground transition-colors hover:text-[var(--periwinkle)] hover:underline hover:underline-offset-4"
+                  className="font-medium text-foreground transition-colors hover:text-[var(--sage)] hover:underline hover:underline-offset-4"
                 >
                   Privacy
                 </Link>
@@ -893,7 +1002,7 @@ function AuthPage() {
                 </span>
                 <Link
                   to="/support"
-                  className="font-medium text-foreground transition-colors hover:text-[var(--periwinkle)] hover:underline hover:underline-offset-4"
+                  className="font-medium text-foreground transition-colors hover:text-[var(--sage)] hover:underline hover:underline-offset-4"
                 >
                   Help
                 </Link>
@@ -902,7 +1011,7 @@ function AuthPage() {
                 </span>
                 <Link
                   to="/legal/terms"
-                  className="font-medium text-foreground transition-colors hover:text-[var(--periwinkle)] hover:underline hover:underline-offset-4"
+                  className="font-medium text-foreground transition-colors hover:text-[var(--sage)] hover:underline hover:underline-offset-4"
                 >
                   Terms
                 </Link>
@@ -911,7 +1020,7 @@ function AuthPage() {
                 </span>
                 <Link
                   to="/auth/founder"
-                  className="font-medium text-foreground transition-colors hover:text-[var(--periwinkle)] hover:underline hover:underline-offset-4"
+                  className="font-medium text-foreground transition-colors hover:text-[var(--sage)] hover:underline hover:underline-offset-4"
                 >
                   Founder &amp; Company
                 </Link>
