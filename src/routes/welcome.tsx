@@ -294,7 +294,7 @@ function WelcomeTourPage() {
         <div className="tour-photo-wrapper">
           <RecipeImage recipe={{ name: current.dish }} size="hero" priority />
           <div className="tour-photo-badge">
-            <Icon size={14} className="text-[#A5B4FC]" aria-hidden="true" />
+            <Icon size={14} className="text-[var(--periwinkle)]" aria-hidden="true" />
             <span>{current.previewTitle}</span>
           </div>
         </div>

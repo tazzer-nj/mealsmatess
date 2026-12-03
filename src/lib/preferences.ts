@@ -571,6 +571,98 @@ function expandAllergenTokens(label: string): string[] {
   return Array.from(tokens);
 }
 
+const DIET_RESTRICTION_AVOID: Record<string, string[]> = {
+  vegetarian: [
+    "beef",
+    "steak",
+    "mince",
+    "chicken",
+    "pork",
+    "bacon",
+    "ham",
+    "lamb",
+    "mutton",
+    "sausage",
+    "wors",
+    "fish",
+    "seafood",
+    "prawn",
+    "shrimp",
+    "anchovy",
+    "gelatin",
+    "lard",
+  ],
+  vegan: [
+    "beef",
+    "steak",
+    "mince",
+    "chicken",
+    "pork",
+    "bacon",
+    "ham",
+    "lamb",
+    "mutton",
+    "sausage",
+    "wors",
+    "fish",
+    "seafood",
+    "prawn",
+    "shrimp",
+    "anchovy",
+    "gelatin",
+    "lard",
+    "egg",
+    "milk",
+    "butter",
+    "cheese",
+    "cream",
+    "yogurt",
+    "honey",
+    "mayonnaise",
+  ],
+  pescatarian: [
+    "beef",
+    "steak",
+    "mince",
+    "chicken",
+    "pork",
+    "bacon",
+    "ham",
+    "lamb",
+    "mutton",
+    "sausage",
+    "wors",
+  ],
+  "gluten free": [
+    "wheat",
+    "flour",
+    "bread",
+    "pasta",
+    "noodle",
+    "barley",
+    "rye",
+    "couscous",
+    "semolina",
+  ],
+  "low carb": ["rice", "pasta", "bread", "potato", "sugar", "flour", "noodle", "couscous"],
+  halal: ["pork", "bacon", "ham", "alcohol", "wine", "beer"],
+  kosher: ["pork", "bacon", "ham", "shellfish", "shrimp", "prawn", "crab", "lobster"],
+};
+
+function dietaryRestrictionAvoidTerms(label: string): string[] {
+  const cleaned = label.trim().toLowerCase();
+  const direct = DIET_RESTRICTION_AVOID[cleaned];
+  if (direct) return direct;
+  if (cleaned.includes("vegetarian")) return DIET_RESTRICTION_AVOID["vegetarian"] ?? [];
+  if (cleaned.includes("vegan")) return DIET_RESTRICTION_AVOID["vegan"] ?? [];
+  if (cleaned.includes("pescatarian")) return DIET_RESTRICTION_AVOID["pescatarian"] ?? [];
+  if (cleaned.includes("gluten")) return DIET_RESTRICTION_AVOID["gluten free"] ?? [];
+  if (cleaned.includes("low carb")) return DIET_RESTRICTION_AVOID["low carb"] ?? [];
+  if (cleaned.includes("halal")) return DIET_RESTRICTION_AVOID["halal"] ?? [];
+  if (cleaned.includes("kosher")) return DIET_RESTRICTION_AVOID["kosher"] ?? [];
+  return [];
+}
+
 /** Anything the user must not be served: allergies, intolerances, restrictions, dislikes. */
 export function avoidTerms(prefs: FoodPreferences): string[] {
   return [
@@ -579,7 +671,7 @@ export function avoidTerms(prefs: FoodPreferences): string[] {
     ...(prefs.dietary_restrictions ?? []),
     ...(prefs.disliked_foods ?? []),
   ]
-    .flatMap((t) => expandAllergenTokens(t))
+    .flatMap((t) => [...expandAllergenTokens(t), ...dietaryRestrictionAvoidTerms(t)])
     .filter((t) => t.length >= 2);
 }
 

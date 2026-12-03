@@ -49,7 +49,7 @@ export const MASCOT_THEMES: MascotTheme[] = [
   {
     id: "lavender-dream",
     name: "Lavender Dream",
-    image: "/mascots/mascot-classic.png",
+    image: "/mascots/mascot-lavender.jpg",
     accent: "#8b5cf6",
     accentDark: "#a78bfa",
     accentForeground: "#ffffff",

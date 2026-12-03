@@ -84,29 +84,29 @@ export function AuthMiaStage() {
   }
 
   return (
-    <section className="relative flex flex-col justify-between overflow-hidden border-b border-border bg-[#0b0f19] p-4 lg:col-span-6 lg:border-b-0 lg:border-r lg:p-10">
-      {/* Scenic radial glow backdrops */}
+    <section className="relative flex flex-col justify-between overflow-hidden border-b border-border bg-[linear-gradient(165deg,var(--secondary)_0%,var(--card)_52%,var(--accent)_100%)] p-4 lg:col-span-6 lg:border-b-0 lg:border-r lg:p-10">
+      {/* Scenic warm glows keep the panel premium without hardcoded navy. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-background/10 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--accent)_0%,transparent_62%)] opacity-70"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-emerald-600/10 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[var(--periwinkle)]/15 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 top-1/4 h-72 w-72 rounded-full bg-[var(--periwinkle)]/15 blur-3xl"
+        className="pointer-events-none absolute -right-20 top-1/4 h-72 w-72 rounded-full bg-[var(--highlight)]/40 blur-3xl"
       />
 
       {/* Top Brand & Trial Strip */}
       <div className="relative z-10 flex items-center justify-between">
         <MealMateLogo
-          className="text-white"
-          imageClassName="size-8 rounded-xl border border-white/15"
+          className="text-foreground"
+          imageClassName="size-8 rounded-xl border border-border bg-card"
           showName
         />
-        <span className="text-[10px] font-medium tracking-wider text-white/75 uppercase">
+        <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
           Taz Technologies
         </span>
       </div>
@@ -137,21 +137,21 @@ export function AuthMiaStage() {
               className="w-full"
             >
               <div className="group">
-                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--periwinkle)]">
                     <Sparkles className="size-2.5 text-[var(--periwinkle)]" />
                     Mia Fun Fact
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
                     <RefreshCw className="size-2.5 transition-transform duration-300 group-hover:rotate-180" />
                     Tap
                   </span>
                 </div>
 
-                <h3 className="mt-1.5 text-xs font-bold leading-snug text-slate-900 sm:text-sm">
+                <h3 className="mt-1.5 text-xs font-bold leading-snug text-foreground sm:text-sm">
                   {currentFact.title}
                 </h3>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 sm:text-xs">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
                   {currentFact.body}
                 </p>
               </div>
@@ -175,7 +175,7 @@ export function AuthMiaStage() {
             type="button"
             onClick={handleUserTap}
             aria-label="Tap Mia to see her dance and pop a culinary secret"
-            className="group flex flex-col items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19]"
+            className="group flex flex-col items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             <div
               key={hopKey}
@@ -197,7 +197,7 @@ export function AuthMiaStage() {
             {/* Dynamic Ground Shadow */}
             <span
               aria-hidden="true"
-              className={`-mt-1 block h-2 w-20 rounded-full bg-black/60 blur-md transition-all duration-300 ${
+              className={`-mt-1 block h-2 w-20 rounded-full bg-foreground/25 blur-md transition-all duration-300 ${
                 motion === "dancing" ? "scale-x-75 opacity-40" : "scale-x-100 opacity-70"
               }`}
             />
@@ -207,14 +207,14 @@ export function AuthMiaStage() {
 
       {/* Bottom Hero Pitch & Mia Assistant Notice */}
       <div className="relative z-10 hidden lg:block">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#A5B4FC]">
-          <span className="size-1.5 rounded-full bg-[#7C8CFF]" aria-hidden="true" />
+        <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--periwinkle)]">
+          <span className="size-1.5 rounded-full bg-[var(--periwinkle)]" aria-hidden="true" />
           Discover. Plan. Cook. Enjoy.
         </p>
-        <h2 className="mt-1 text-balance text-lg font-bold leading-tight text-white lg:text-2xl">
+        <h2 className="mt-1 text-balance text-lg font-bold leading-tight text-foreground lg:text-2xl">
           Your personal companion for better meals.
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           Explore tailored recipes, scan ingredients with your camera, plan weekly meals, and cook
           effortlessly with Mia.
         </p>

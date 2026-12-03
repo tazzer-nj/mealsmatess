@@ -249,7 +249,7 @@ describe("Theme registry & global ThemeProvider", () => {
       new Set([
         "/mascots/mascot-cherry.webp",
         "/mascots/mascot-midnight.webp",
-        "/mascots/mascot-classic.png",
+        "/mascots/mascot-lavender.jpg",
         "/mascots/mascot-ocean.webp",
         "/mascots/mascot-matcha.webp",
         "/mascots/mascot-sunset.webp",

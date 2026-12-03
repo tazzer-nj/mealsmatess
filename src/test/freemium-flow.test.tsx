@@ -293,7 +293,7 @@ describe("Mia 2 free searches limit and Search #3 paywall popup", () => {
     });
     expect(mocks.aiApi).toHaveBeenCalledTimes(2);
     expect(await screen.findByRole("dialog")).toHaveTextContent(MIA_FREE_LIMIT_MESSAGE);
-    expect(screen.getByRole("link", { name: "Start 3-day free trial" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "View subscription plans" })).toHaveAttribute(
       "href",
       "/premium",
     );

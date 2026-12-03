@@ -16,14 +16,14 @@ const MOOD_CLASS: Record<MiaMood, string> = {
 };
 
 const MOOD_RING: Record<MiaMood, string> = {
-  happy: "ring-amber-400/40",
-  excited: "ring-orange-400/50",
-  thinking: "ring-indigo-400/45",
-  listening: "ring-sky-400/50",
-  speaking: "ring-emerald-400/50",
-  confused: "ring-amber-500/50",
-  concerned: "ring-rose-400/45",
-  celebrating: "ring-emerald-500/55",
+  happy: "ring-[var(--ember)]",
+  excited: "ring-[var(--ember)]",
+  thinking: "ring-[var(--periwinkle)]",
+  listening: "ring-[var(--periwinkle)]",
+  speaking: "ring-[var(--leaf)]",
+  confused: "ring-[var(--ember)]",
+  concerned: "ring-[var(--negative)]",
+  celebrating: "ring-[var(--leaf)]",
   calm: "ring-border",
 };
 

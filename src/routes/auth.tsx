@@ -8,6 +8,7 @@ import { useSession } from "@/hooks/use-session";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMiaStage } from "@/components/auth-mia-stage";
+import { InAppBrowserNotice } from "@/components/in-app-browser-notice";
 import {
   getRedirectResult,
   auth,
@@ -15,6 +16,7 @@ import {
   signInWithEmail as signInWithFirebaseEmail,
   signUpWithEmail as signUpWithFirebaseEmail,
   sendPasswordReset as sendFirebasePasswordReset,
+  ensureAuthPersistence,
   db,
 } from "@/lib/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
@@ -213,6 +215,9 @@ function getGoogleSignInErrorMessage(error: unknown): string {
       : undefined;
 
   if (code === "auth/popup-closed-by-user") return "";
+  if (code === "auth/in-app-browser-blocked") {
+    return "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.";
+  }
   if (code === "auth/unauthorized-domain" || code === "auth/internal-error") {
     return "Google sign-in is currently unavailable in this browser session. Please continue with your email and password.";
   }
@@ -280,7 +285,8 @@ function AuthPage() {
 
   useEffect(() => {
     let active = true;
-    void getRedirectResult(auth)
+    void ensureAuthPersistence?.()
+      .then(() => getRedirectResult(auth))
       .then(async (result) => {
         if (!active || !result?.user) return;
         try {
@@ -538,6 +544,7 @@ function AuthPage() {
         {/* Authentication Workspace */}
         <section className="flex flex-col justify-center bg-card p-4 sm:p-8 lg:col-span-6 lg:p-10 overflow-y-auto">
           <div className="mx-auto w-full max-w-[380px]">
+            <InAppBrowserNotice />
             {view === "entry" && (
               <div key="entry" className="auth-view-enter">
                 <div className="mb-8">
@@ -567,7 +574,7 @@ function AuthPage() {
                     type="button"
                     disabled={busy}
                     onClick={signInWithGoogle}
-                    className="flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-foreground px-4 text-[14px] font-medium text-background transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busy ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -825,7 +832,7 @@ function AuthPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="mt-1 flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-foreground px-4 text-[14px] font-medium text-background transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-1 flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {busy ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

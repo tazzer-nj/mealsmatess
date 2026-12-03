@@ -137,9 +137,22 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  // If not ready and not public, don't render children while redirecting
+  // Redirecting: show a lightweight status instead of a blank screen.
   if (state !== "application_ready" && !isPublic) {
-    return null;
+    return (
+      <main
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center"
+      >
+        <span
+          aria-hidden="true"
+          className="h-6 w-6 animate-spin rounded-full border-2 border-primary/25 border-t-primary"
+        />
+        <p className="text-sm font-medium text-muted-foreground">Preparing your kitchen…</p>
+      </main>
+    );
   }
 
   return <>{children}</>;

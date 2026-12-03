@@ -266,8 +266,8 @@ export async function saveUserProfile(input: {
       { merge: true },
     );
   } else {
-    const { saveMyProfileInfo } = await import("@/lib/preferences.functions");
-    await saveMyProfileInfo({
+    const { saveMyAccountSettings } = await import("@/lib/account.functions");
+    await saveMyAccountSettings({
       data: {
         displayName: nextDisplayName,
         photoURL: nextPhotoURL,

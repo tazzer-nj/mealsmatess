@@ -422,6 +422,10 @@ function ScanPage() {
                 ? "Capture groceries or pantry shelves. Mia will extract each item, let you edit, and find recipes."
                 : "Snap any plated meal to calculate calories, macronutrients, and save to your planner."}
             </p>
+            <p className="mx-auto mt-2 max-w-sm text-[11px] leading-relaxed text-muted-foreground">
+              Camera not opening? Check your browser&apos;s camera permission, or choose a photo
+              from your gallery.
+            </p>
           </div>
 
           <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:justify-center">

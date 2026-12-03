@@ -11,13 +11,13 @@ import { EMPTY_PREFERENCES, evaluateRecipeAllergens, isAvoided } from "@/lib/pre
 
 describe("Final QA Verification", () => {
   it("exposes exactly 6 exclusive premium themes including Lavender Dream alongside 2 free themes", () => {
-    expect(FREE_THEMES.map((t) => t.name)).toEqual(["Default White", "Default Black"]);
+    expect(FREE_THEMES.map((t) => t.name)).toEqual(["Fresh Kitchen", "Midnight Kitchen"]);
     expect(PREMIUM_THEMES).toHaveLength(6);
     expect(new Set(PREMIUM_THEMES.map((t) => t.name))).toEqual(
       new Set(["Cherry", "Midnight", "Lavender Dream", "Ocean", "Matcha", "Sunset"]),
     );
     expect(MEALMATE_THEMES).toHaveLength(8);
-    expect(MASCOT_THEMES).toHaveLength(7);
+    expect(MASCOT_THEMES).toHaveLength(6);
 
     const mascotUrls = new Set(PREMIUM_THEMES.map((t) => t.mascotImage));
     expect(mascotUrls.size).toBe(6);
@@ -169,8 +169,8 @@ describe("Final QA Verification", () => {
 
   it("verifies theme save action and profile id structure without NOT_FOUND errors", async () => {
     const { getMealMateTheme, normalizeThemeId } = await import("@/lib/themes");
-    const theme = getMealMateTheme("midnight-pro");
-    expect(theme.id).toBe("midnight-pro");
+    const theme = getMealMateTheme("midnight");
+    expect(theme.id).toBe("midnight");
     expect(normalizeThemeId("lavender-dream")).toBe("lavender-dream");
   });
 });

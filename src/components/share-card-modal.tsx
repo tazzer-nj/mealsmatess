@@ -69,20 +69,20 @@ function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayloa
   if (!ctx) return;
 
   const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, "#101626");
-  grad.addColorStop(1, "#1c2540");
+  grad.addColorStop(0, "#20342a");
+  grad.addColorStop(1, "#3f6b4f");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = "rgba(129, 140, 248, 0.3)";
+  ctx.strokeStyle = "rgba(247, 226, 209, 0.35)";
   ctx.lineWidth = 3;
   ctx.strokeRect(24, 24, width - 48, height - 48);
 
-  ctx.fillStyle = "#818cf8";
+  ctx.fillStyle = "#f7e2d1";
   ctx.font = "600 20px system-ui, -apple-system, sans-serif";
   ctx.fillText("MEALMATE", 64, 82);
 
-  ctx.fillStyle = "#94a3b8";
+  ctx.fillStyle = "#c9d3c8";
   ctx.font = "500 18px system-ui, -apple-system, sans-serif";
   const kindLabel =
     payload.kind === "recipe"
@@ -92,7 +92,7 @@ function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayloa
         : `Cooking Progress · ${payload.levelName}`;
   ctx.fillText(kindLabel, 64, 114);
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = "#fffdf8";
   ctx.font = "700 44px system-ui, -apple-system, sans-serif";
   const titleLines = wrapLines(ctx, payload.title, width - 128).slice(0, 2);
   let y = 188;
@@ -101,7 +101,7 @@ function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayloa
     y += 54;
   }
 
-  ctx.fillStyle = "#cbd5e1";
+  ctx.fillStyle = "#d9e2d7";
   ctx.font = "400 24px system-ui, -apple-system, sans-serif";
   y += 18;
 
@@ -113,11 +113,11 @@ function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayloa
       }
       y += 16;
     }
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#e8efe6";
     ctx.font = "600 22px system-ui, -apple-system, sans-serif";
     ctx.fillText(payload.meta.filter(Boolean).join("  ·  "), 64, y + 16);
   } else if (payload.kind === "weekly_plan") {
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#e8efe6";
     ctx.font = "600 24px system-ui, -apple-system, sans-serif";
     ctx.fillText(
       `${payload.completedCount} of ${payload.goalTarget} weekly meals cooked · ${payload.plannedCount} planned`,
@@ -125,31 +125,31 @@ function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayloa
       y,
     );
     y += 46;
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = "#d9e2d7";
     ctx.font = "400 21px system-ui, -apple-system, sans-serif";
     for (const meal of payload.meals.slice(0, 5)) {
       ctx.fillText(`• ${meal}`, 64, y);
       y += 32;
     }
   } else {
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#e8efe6";
     ctx.font = "600 24px system-ui, -apple-system, sans-serif";
     ctx.fillText(`${payload.xp.toLocaleString()} XP  ·  ${payload.streak}-day rhythm`, 64, y);
     y += 44;
     if (payload.identityHabit) {
-      ctx.fillStyle = "#a5b4fc";
+      ctx.fillStyle = "#f2c9a8";
       ctx.font = "500 22px system-ui, -apple-system, sans-serif";
       ctx.fillText(`“${payload.identityHabit}”`, 64, y);
       y += 42;
     }
     if (payload.unlockedBadges.length > 0) {
-      ctx.fillStyle = "#cbd5e1";
+      ctx.fillStyle = "#d9e2d7";
       ctx.font = "400 20px system-ui, -apple-system, sans-serif";
       ctx.fillText(`Milestones: ${payload.unlockedBadges.slice(0, 4).join(" · ")}`, 64, y);
     }
   }
 
-  ctx.fillStyle = "#94a3b8";
+  ctx.fillStyle = "#c9d3c8";
   ctx.font = "500 18px system-ui, -apple-system, sans-serif";
   ctx.fillText("mealsmates.site · Cook calmer every week", 64, height - 56);
 }

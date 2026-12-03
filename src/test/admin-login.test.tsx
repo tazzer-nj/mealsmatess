@@ -51,6 +51,7 @@ vi.mock("@/lib/firebase", () => ({
   signInWithEmail: mocks.signInWithEmail,
   signUpWithEmail: vi.fn(),
   sendPasswordReset: vi.fn(),
+  ensureAuthPersistence: vi.fn().mockResolvedValue(undefined),
 }));
 
 function mount(ui: ReactNode) {

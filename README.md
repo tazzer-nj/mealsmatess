@@ -1,6 +1,6 @@
-# MealMate Refined
+# MealMate
 
-Continue working on my existing MealMate GitHub project. Do not create a new project, copy the app, or reset the backend. Preserve all existing users, database data, authentication, UI, and functionality. Clerk must NOT be used anywhere. Keep the existing working Lovable Cloud authentication system and remove only any remaining Clerk configuration or references. Continue improving and completing the existing MealMate app without redesigning it. Use the existing GitHub code as the source of truth and make all changes directly to that project. https://github.com/taz2011tazz-cmyk/meal-genie-bot-73.git
+MealMate is an AI cooking companion with recipe discovery, Mia voice guidance, pantry scanning, meal planning, grocery lists, and local dining. Authentication and user data are stored in Firebase.
 
 This project was built with [Lovable](https://lovable.dev).
 

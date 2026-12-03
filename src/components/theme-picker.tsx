@@ -45,7 +45,7 @@ export function ThemePicker() {
         </div>
       </div>
       <div className="space-y-3 rounded-3xl border border-border bg-card p-3">
-        {/* Default Black & White quick switcher + Selected image preview */}
+        {/* Default light/dark quick switcher + selected mascot preview */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-secondary/60 p-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
@@ -89,7 +89,7 @@ export function ThemePicker() {
                   : "border-border bg-card text-foreground hover:bg-muted",
               )}
             >
-              <Sun className="h-3 w-3" /> White
+              <Sun className="h-3 w-3" /> Fresh
             </button>
             <button
               type="button"
@@ -102,7 +102,7 @@ export function ThemePicker() {
                   : "border-border bg-card text-foreground hover:bg-muted",
               )}
             >
-              <Moon className="h-3 w-3" /> Black
+              <Moon className="h-3 w-3" /> Midnight
             </button>
           </div>
         </div>

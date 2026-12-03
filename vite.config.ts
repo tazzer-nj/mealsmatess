@@ -166,8 +166,8 @@ export default defineConfig(({ command }) => ({
         short_name: "MealMate",
         description:
           "Your personal food companion for recipes, meal planning, pantry management, and AI cooking.",
-        theme_color: "#080808",
-        background_color: "#080808",
+        theme_color: "#faf6ee",
+        background_color: "#faf6ee",
         display: "standalone",
         start_url: "/",
         scope: "/",

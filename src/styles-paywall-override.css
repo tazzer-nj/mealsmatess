@@ -1,33 +1,33 @@
 /* MealMate Consumer Paywall — Crisp White Canvas, Single-Page Fit, One Floating Full-Body Mia */
 .paywall-redesign {
-  --background: #ffffff;
-  --foreground: #111111;
-  --card: #ffffff;
-  --card-foreground: #111111;
-  --popover: #ffffff;
-  --popover-foreground: #111111;
-  --primary: #111111;
-  --primary-foreground: #ffffff;
-  --secondary: #f7f7f8;
-  --secondary-foreground: #111111;
-  --muted: #f4f4f5;
-  --muted-foreground: #52525b;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --accent: #f4f4f5;
-  --accent-foreground: #111111;
-  --periwinkle: oklch(0.61 0.16 139);
-  --periwinkle-soft: oklch(0.61 0.16 139 / 12%);
-  --positive: oklch(0.61 0.16 139);
-  --destructive: #dc2626;
+  --background: #faf6ee;
+  --foreground: #20342a;
+  --card: #fffdf8;
+  --card-foreground: #20342a;
+  --popover: #fffdf8;
+  --popover-foreground: #20342a;
+  --primary: #3f6b4f;
+  --primary-foreground: #fffdf8;
+  --secondary: #f4ecdf;
+  --secondary-foreground: #24362b;
+  --muted: #ece3d5;
+  --muted-foreground: #5d6a5f;
+  --border: #e7dccb;
+  --input: #ddd1bd;
+  --accent: #f7e2d1;
+  --accent-foreground: #2a3a2f;
+  --periwinkle: #5b8464;
+  --periwinkle-soft: rgba(91, 132, 100, 0.14);
+  --positive: #3f7a4b;
+  --destructive: #c34a3a;
   color-scheme: light;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow-x: hidden;
-  background-color: #ffffff;
-  color: #111111;
+  background-color: #faf6ee;
+  color: #20342a;
   font-family: var(--font-sans);
   padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
 }
@@ -91,7 +91,7 @@
 .paywall-redesign .paywall-card {
   border-radius: 20px;
   border: 1px solid #e4e4e7;
-  background: #ffffff;
+  background: #fffdf8;
   overflow: hidden;
 }
 
@@ -102,7 +102,7 @@
 
 .paywall-redesign .paywall-left {
   padding: 14px 16px 12px;
-  background: #ffffff;
+  background: #fffdf8;
   border-bottom: 1px solid #e4e4e7;
 }
 
@@ -111,7 +111,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: #ffffff;
+  background: #fffdf8;
 }
 
 @media (min-width: 820px) {
@@ -159,7 +159,7 @@
   gap: 10px;
   padding: 10px 13px;
   border-radius: 12px;
-  background: #ffffff;
+  background: #fffdf8;
   border: 1px solid #e4e4e7;
   cursor: pointer;
   transition:
@@ -179,7 +179,7 @@
 }
 
 .paywall-redesign .premium-plan.selected {
-  background: #ffffff;
+  background: #fffdf8;
   border-color: var(--periwinkle);
   box-shadow: 0 0 0 1px var(--periwinkle);
 }
