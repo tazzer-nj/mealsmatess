@@ -45,6 +45,7 @@ vi.mock("@/lib/firebase", () => ({
   signInWithEmail: vi.fn(),
   signUpWithEmail: vi.fn(),
   sendPasswordReset: vi.fn(),
+  ensureAuthPersistence: vi.fn().mockResolvedValue(undefined),
 }));
 
 beforeEach(() => {

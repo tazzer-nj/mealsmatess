@@ -414,11 +414,11 @@ export function ThemeGallery({ compact = false }: { compact?: boolean }) {
         </div>
       )}
 
-      {/* Default Black & White Themes */}
+      {/* Default Kitchen Themes */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Default (Black &amp; White)
+            Default Kitchen Themes
           </h3>
           <span className="text-[11px] text-muted-foreground">{FREE_THEMES.length} included</span>
         </div>

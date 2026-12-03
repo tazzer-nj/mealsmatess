@@ -8,8 +8,8 @@ const ORANGE_PILL =
   "border-orange-200 bg-orange-100 text-orange-800 dark:border-orange-800/60 dark:bg-orange-950/60 dark:text-orange-300";
 const VIOLET_PILL =
   "border-teal-200 bg-teal-100 text-teal-800 dark:border-teal-800/60 dark:bg-teal-950/60 dark:text-teal-300";
-const SKY_PILL =
-  "border-sky-200 bg-sky-100 text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/60 dark:text-sky-300";
+const OLIVE_PILL =
+  "border-lime-200 bg-lime-100 text-lime-900 dark:border-lime-800/60 dark:bg-lime-950/60 dark:text-lime-300";
 
 export function mealTagPillClass(tag: string): string {
   const key = tag.trim().toLowerCase();
@@ -36,7 +36,7 @@ export function mealTagPillClass(tag: string): string {
   if (key.includes("dessert") || key.includes("drink") || key.includes("low carb")) {
     return VIOLET_PILL;
   }
-  if (key.includes("gluten")) return SKY_PILL;
+  if (key.includes("gluten")) return OLIVE_PILL;
   return "border-border bg-secondary text-secondary-foreground";
 }
 
@@ -60,19 +60,19 @@ const RECIPE_PALETTES = [
     accent: "bg-rose-500",
   },
   {
-    bg: "from-blue-500/10 via-blue-500/5 to-indigo-500/10",
-    border: "border-blue-500/30",
-    badge: "bg-blue-500/15 text-blue-800 dark:text-blue-200 border-blue-500/30",
-    accent: "bg-blue-500",
+    bg: "from-stone-500/10 via-stone-500/5 to-amber-500/10",
+    border: "border-stone-500/25",
+    badge: "bg-stone-500/15 text-stone-800 dark:text-stone-200 border-stone-500/30",
+    accent: "bg-stone-500",
   },
   {
-    bg: "from-purple-500/10 via-purple-500/5 to-violet-500/10",
-    border: "border-purple-500/30",
-    badge: "bg-purple-500/15 text-purple-800 dark:text-purple-200 border-purple-500/30",
-    accent: "bg-purple-500",
+    bg: "from-orange-500/10 via-orange-500/5 to-rose-500/10",
+    border: "border-orange-500/30",
+    badge: "bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/30",
+    accent: "bg-orange-500",
   },
   {
-    bg: "from-teal-500/10 via-teal-500/5 to-cyan-500/10",
+    bg: "from-teal-500/10 via-teal-500/5 to-lime-500/10",
     border: "border-teal-500/30",
     badge: "bg-teal-500/15 text-teal-800 dark:text-teal-200 border-teal-500/30",
     accent: "bg-teal-500",

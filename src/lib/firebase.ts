@@ -11,11 +11,16 @@ import {
   updateProfile,
   signOut as firebaseSignOut,
   onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  inMemoryPersistence,
   type User,
 } from "firebase/auth";
 import { getFirestore, doc, getDocFromServer } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import firebaseAppletConfig from "../../firebase-applet-config.json";
+import { isInAppBrowser } from "@/lib/in-app-browser";
 
 const requiredFirebaseEnv = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || firebaseAppletConfig.apiKey || "test-api-key",
@@ -201,11 +206,66 @@ export async function testFirestoreConnection() {
   }
 }
 
+const POPUP_UNSUPPORTED_CODES = new Set([
+  "auth/popup-blocked",
+  "auth/popup-closed-by-user",
+  "auth/cancelled-popup-request",
+  "auth/operation-not-supported-in-this-environment",
+  "auth/internal-error",
+]);
+
+let persistencePromise: Promise<void> | null = null;
+
+/**
+ * Firebase defaults to IndexedDB persistence, which some in-app WebViews
+ * restrict. Try local, then session, then in-memory so sign-in still works and
+ * a reload keeps the session whenever the browser allows it.
+ */
+export function ensureAuthPersistence(): Promise<void> {
+  if (!persistencePromise) {
+    persistencePromise = (async () => {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        return;
+      } catch {
+        // IndexedDB/localStorage blocked.
+      }
+      try {
+        await setPersistence(auth, browserSessionPersistence);
+        return;
+      } catch {
+        // Session storage blocked.
+      }
+      try {
+        await setPersistence(auth, inMemoryPersistence);
+      } catch {
+        // Auth still works for this page even without explicit persistence.
+      }
+    })();
+  }
+  return persistencePromise;
+}
+
 export async function signInWithGoogle() {
+  await ensureAuthPersistence();
+  const inApp = isInAppBrowser();
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (error) {
-    const code = (error as { code?: string }).code;
+    const code = (error as { code?: string }).code ?? "";
+
+    // Instagram/Facebook/TikTok WebViews cannot complete a Google popup or a
+    // redirect (partitioned storage loses the OAuth state). Send people to a
+    // real browser instead of looping back to a blank /auth screen.
+    if (inApp && POPUP_UNSUPPORTED_CODES.has(code)) {
+      throw Object.assign(
+        new Error(
+          "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
+        ),
+        { code: "auth/in-app-browser-blocked", cause: error },
+      );
+    }
+
     if (code === "auth/popup-blocked") {
       throw Object.assign(
         new Error(
@@ -222,10 +282,12 @@ export async function signInWithEmail(email: string, pass: string) {
   if (firebaseConfigError) {
     throw new Error(firebaseConfigError);
   }
+  await ensureAuthPersistence();
   return signInWithEmailAndPassword(auth, email, pass);
 }
 
 export async function signUpWithEmail(email: string, pass: string, displayName?: string) {
+  await ensureAuthPersistence();
   const cred = await createUserWithEmailAndPassword(auth, email, pass);
   if (displayName && cred.user) {
     await updateProfile(cred.user, { displayName });

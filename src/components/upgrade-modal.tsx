@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Crown, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 type Ctx = { open: (reason?: string) => void; close: () => void };
 const UpgradeCtx = createContext<Ctx | null>(null);
@@ -105,10 +104,12 @@ function UpgradeSheet({ reason, onClose }: { reason?: string; onClose: () => voi
           <p className="mt-3 text-sm text-muted-foreground">
             View available plans, prices and trial eligibility on the subscription page.
           </p>
-          <Link to="/premium" onClick={onClose} className="mt-6 block">
-            <Button className="h-12 w-full rounded-xl bg-foreground text-background hover:opacity-90">
-              Start 3-day free trial
-            </Button>
+          <Link
+            to="/premium"
+            onClick={onClose}
+            className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            View subscription plans
           </Link>
         </div>
       </div>

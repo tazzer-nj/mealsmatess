@@ -31,12 +31,12 @@ function popupCompletionResponse(
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Completing Sign In | MealMate</title>
 </head>
-<body style="font-family:system-ui,-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#0b1120;color:#f8fafc;margin:0;padding:24px;text-align:center;">
+<body style="font-family:system-ui,-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#faf6ee;color:#20342a;margin:0;padding:24px;text-align:center;">
   <div>
     <p style="font-size:15px;font-weight:500;">${
       result.ok ? "Sign-in complete. Returning to MealMate…" : "Sign-in could not be completed."
     }</p>
-    <p style="font-size:13px;color:#94a3b8;margin-top:8px;">You can close this window if it does not close automatically.</p>
+    <p style="font-size:13px;color:#5d6a5f;margin-top:8px;">You can close this window if it does not close automatically.</p>
   </div>
   <script>
     (function () {

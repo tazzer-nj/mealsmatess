@@ -35,6 +35,7 @@ import { ConsumerAccessGate } from "@/components/consumer-access-gate";
 import { GlobalLoadingCompanion } from "@/components/global-loading-companion";
 import { WebMcpProvider } from "@/components/web-mcp-provider";
 import { useShellMetrics } from "@/hooks/use-shell-metrics";
+import { useExternalLinkInterceptor } from "@/hooks/use-external-link-interceptor";
 import { useSession } from "@/hooks/use-session";
 import {
   myFavoritesQuery,
@@ -134,7 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "google-site-verification",
         content: "U6Y3az-2aYiYoygTitJ1URIuTNWCwkbfNVznjygMimg",
       },
-      { name: "theme-color", content: "#f8faf6" },
+      { name: "theme-color", content: "#faf6ee" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -275,6 +276,7 @@ function RootComponent() {
   const hideConsumerChrome = isFlow || isDevQa || (!user && isStandalonePublic);
   const showAppHeader = !isHub && pathname !== "/" && !isMarketplace && !hideConsumerChrome;
   useShellMetrics(showAppHeader ? "with-header" : "no-header");
+  useExternalLinkInterceptor();
 
   useEffect(() => {
     if (import.meta.env.DEV && typeof navigator !== "undefined" && "serviceWorker" in navigator) {

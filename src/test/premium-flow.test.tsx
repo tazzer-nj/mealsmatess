@@ -126,18 +126,22 @@ describe("onboarding and mandatory paywall", () => {
   it("keeps cancelled checkout on the paywall with no free exit", async () => {
     mocks.purchase.mockRejectedValue({ userCancelled: true });
     mount(<PremiumPaywall />);
-    fireEvent.click(await screen.findByRole("button", { name: "Start 3-day free trial" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
+    );
     await screen.findByText(/Checkout cancelled/);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(screen.queryByText(/Continue Free|Skip|Close paywall/)).not.toBeInTheDocument();
-    expect(screen.getByText(/3 days free, then R399.00 every year/)).toBeInTheDocument();
+    expect(screen.getByText(/3-day free trial, then R399\.00\/year/)).toBeInTheDocument();
   });
 
   it("handles pending store payments without opening the app", async () => {
     mocks.purchase.mockRejectedValue({ errorCode: 20, name: "PaymentPendingError" });
     mount(<PremiumPaywall />);
-    fireEvent.click(await screen.findByRole("button", { name: "Start 3-day free trial" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
+    );
     await screen.findByText(/pending confirmation/);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Check subscription access" })).toBeEnabled();
@@ -151,7 +155,9 @@ describe("onboarding and mandatory paywall", () => {
       }),
     );
     mount(<PremiumPaywall />);
-    fireEvent.click(await screen.findByRole("button", { name: "Start 3-day free trial" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
+    );
     await waitFor(() => expect(mocks.verify).toHaveBeenCalled());
     expect(mocks.navigate).not.toHaveBeenCalled();
     resolve({ isPremium: true });
@@ -163,7 +169,7 @@ describe("onboarding and mandatory paywall", () => {
   it("restores an existing account without another purchase", async () => {
     mocks.session.user = { id: "subscriber" };
     mount(<PremiumPaywall />);
-    const restore = await screen.findByRole("button", { name: "Restore Purchases" });
+    const restore = (await screen.findAllByRole("button", { name: "Restore Purchases" }))[0]!;
     await waitFor(() => expect(restore).not.toBeDisabled());
     fireEvent.click(restore);
     await waitFor(() =>
@@ -176,7 +182,9 @@ describe("onboarding and mandatory paywall", () => {
   it("keeps failed verification retryable without opening the app", async () => {
     mocks.verify.mockRejectedValue(new Error("offline"));
     mount(<PremiumPaywall />);
-    fireEvent.click(await screen.findByRole("button", { name: "Start 3-day free trial" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
+    );
     await screen.findByText(/couldn’t confirm/);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Check subscription access" })).toBeEnabled();
@@ -185,7 +193,7 @@ describe("onboarding and mandatory paywall", () => {
   it("keeps an inactive restored purchase on the paywall", async () => {
     mocks.verify.mockResolvedValue({ isPremium: false });
     mount(<PremiumPaywall />);
-    const restore = await screen.findByRole("button", { name: "Restore Purchases" });
+    const restore = (await screen.findAllByRole("button", { name: "Restore Purchases" }))[0]!;
     await waitFor(() => expect(restore).not.toBeDisabled());
     fireEvent.click(restore);
     await screen.findByText(/subscription isn’t confirmed/, {}, { timeout: 4000 });
@@ -195,7 +203,9 @@ describe("onboarding and mandatory paywall", () => {
 
   it("blocks checkout while offline", async () => {
     mount(<PremiumPaywall />);
-    const purchase = await screen.findByRole("button", { name: "Start 3-day free trial" });
+    const purchase = await screen.findByRole("button", {
+      name: /Start my free trial|Subscribe to Premium/,
+    });
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
     fireEvent(window, new Event("offline"));
     expect(purchase).toBeDisabled();
@@ -205,11 +215,12 @@ describe("onboarding and mandatory paywall", () => {
     fireEvent(window, new Event("online"));
   });
 
-  it("shows fallback plans instantly without error message", async () => {
+  it("shows a useful retryable error instead of inventing fallback prices", async () => {
     mocks.load.mockRejectedValue(new Error("unconfigured"));
     mount(<PremiumPaywall />);
     await screen.findByText(/Choose your plan/);
-    expect(screen.getByRole("button", { name: "Start 3-day free trial" })).toBeEnabled();
+    await screen.findByText(/Subscription plans unavailable/);
+    expect(screen.getByRole("button", { name: "Retry loading plans" })).toBeEnabled();
     expect(screen.queryByText("7 days free")).not.toBeInTheDocument();
   });
 
@@ -244,16 +255,16 @@ describe("onboarding and mandatory paywall", () => {
       restore: mocks.restore,
     });
     mount(<PremiumPaywall />);
-    await screen.findByText("R399.00");
-    expect(screen.getAllByText(/3-day free trial included/i)).toHaveLength(4);
+    await screen.findAllByText("R399.00");
+    expect(screen.getByText(/Start your 3-day free trial/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Monthly Plan"));
-    expect(screen.getByRole("button", { name: "Start 3-day free trial" })).toBeEnabled();
-    expect(screen.getByText(/3 days free, then R189.00 every month/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Monthly Premium"));
+    expect(screen.getByRole("button", { name: "Subscribe to Premium" })).toBeEnabled();
+    expect(screen.getByText(/due today/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Family Plan"));
-    expect(screen.getByRole("button", { name: "Start 3-day free trial" })).toBeEnabled();
-    expect(screen.getByText(/3 days free, then R249.00 every month/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Family Premium"));
+    expect(screen.getByRole("button", { name: "Subscribe to Premium" })).toBeEnabled();
+    expect(screen.getByText(/due today/)).toBeInTheDocument();
   });
 
   it("does not invent trial eligibility or map unrelated package names", () => {
