@@ -117,21 +117,26 @@ export function getFirebaseAdminConfigStatus() {
     firebaseAppletConfig.projectId ||
     ""
   ).trim();
+  const isOfficialProject = projectId === "mealmate-d2e53";
   const isCustomProject =
     Boolean(projectId) &&
     Boolean(firebaseAppletConfig.projectId) &&
-    projectId !== firebaseAppletConfig.projectId;
+    projectId !== firebaseAppletConfig.projectId &&
+    !isOfficialProject;
   const hasServiceAccount = Boolean(process.env["FIREBASE_SERVICE_ACCOUNT_JSON"]?.trim());
 
   let error: string | null = null;
   let usesPreviewDatabaseFallback = false;
   let databaseId = envDb;
-  let databaseIdSource: "env" | "preview-config" | "none" = envDb ? "env" : "none";
+  let databaseIdSource: "env" | "preview-config" | "default" | "none" = envDb ? "env" : "none";
 
   if (!envDb) {
-    if (vercelProd || isCustomProject) {
+    if (isCustomProject) {
       error =
         "Missing FIREBASE_FIRESTORE_DATABASE_ID and VITE_FIREBASE_FIRESTORE_DATABASE_ID for target project.";
+    } else if (isOfficialProject) {
+      databaseId = "default";
+      databaseIdSource = "default";
     } else if (previewDb) {
       databaseId = previewDb;
       databaseIdSource = "preview-config";

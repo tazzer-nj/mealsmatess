@@ -82,37 +82,42 @@ export const analytics =
 const rawEnvDatabaseId = (import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || "").trim();
 const isClientVercelProd = import.meta.env.VITE_VERCEL_ENV === "production";
 const previewDatabaseId = (firebaseAppletConfig.firestoreDatabaseId || "").trim();
+const OFFICIAL_PROJECT_ID = "mealmate-d2e53";
+const isOfficialProject = requiredFirebaseEnv.projectId === OFFICIAL_PROJECT_ID;
 const isCustomClientProject =
   Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID) &&
-  import.meta.env.VITE_FIREBASE_PROJECT_ID !== firebaseAppletConfig.projectId;
+  import.meta.env.VITE_FIREBASE_PROJECT_ID !== firebaseAppletConfig.projectId &&
+  !isOfficialProject;
 
 let clientConfigError: string | null = null;
-if (isClientVercelProd && !rawEnvDatabaseId) {
+if (!rawEnvDatabaseId && isCustomClientProject) {
   clientConfigError =
-    "Missing VITE_FIREBASE_FIRESTORE_DATABASE_ID in Vercel production environment.";
+    "VITE_FIREBASE_FIRESTORE_DATABASE_ID is required when overriding VITE_FIREBASE_PROJECT_ID.";
 } else if (isClientVercelProd && previewDatabaseId && rawEnvDatabaseId === previewDatabaseId) {
   clientConfigError =
     "Production deployment cannot use the AI Studio preview database ID in VITE_FIREBASE_FIRESTORE_DATABASE_ID.";
-} else if (!rawEnvDatabaseId && isCustomClientProject) {
-  clientConfigError =
-    "VITE_FIREBASE_FIRESTORE_DATABASE_ID is required when overriding VITE_FIREBASE_PROJECT_ID.";
 }
 
 export const firebaseConfigError: string | null = clientConfigError;
 
 export function getFirebaseClientConfigStatus() {
-  const databaseId = clientConfigError ? rawEnvDatabaseId : rawEnvDatabaseId || previewDatabaseId;
+  const databaseId = clientConfigError
+    ? rawEnvDatabaseId
+    : rawEnvDatabaseId || (isOfficialProject ? "default" : previewDatabaseId);
   return {
     configured: clientConfigError === null,
     databaseId,
     usingPreviewFallback:
-      clientConfigError === null && !rawEnvDatabaseId && Boolean(previewDatabaseId),
+      clientConfigError === null &&
+      !rawEnvDatabaseId &&
+      !isOfficialProject &&
+      Boolean(previewDatabaseId),
     error: clientConfigError,
   };
 }
 
 const rawFirestoreDatabaseId = (
-  rawEnvDatabaseId || (clientConfigError ? "" : previewDatabaseId)
+  rawEnvDatabaseId || (clientConfigError ? "" : isOfficialProject ? "default" : previewDatabaseId)
 ).trim();
 export const db =
   rawFirestoreDatabaseId &&
