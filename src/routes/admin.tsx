@@ -20,6 +20,7 @@ import {
 import { format, subDays, subMonths } from "date-fns";
 import { toast } from "sonner";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { sendPasswordReset as sendFirebasePasswordReset } from "@/lib/firebase";
 import {
   adminDeletePromo,
@@ -254,7 +255,8 @@ function AdminPage() {
   });
 
   useEffect(() => {
-    if (!sessLoading && !user) navigate({ to: "/auth", replace: true });
+    if (!sessLoading && !user)
+      navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
   }, [sessLoading, user, navigate]);
 
   const [preset, setPreset] = useState<Preset>("30d");

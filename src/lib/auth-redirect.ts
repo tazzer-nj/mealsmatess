@@ -53,3 +53,8 @@ export function currentPathWithSearch(): string {
   if (typeof window === "undefined") return "/";
   return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
+
+export function authRedirectSearch(): { redirect?: string } {
+  const redirect = sanitizeAuthRedirect(currentPathWithSearch());
+  return redirect ? { redirect } : {};
+}

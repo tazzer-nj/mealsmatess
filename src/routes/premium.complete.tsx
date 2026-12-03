@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { verifyWhopCheckoutCompletion } from "@/lib/whop-client";
 import { getIntroCompletion } from "@/lib/billing.functions";
 import { MealMateLogo } from "@/components/mealmate-logo";
@@ -77,7 +78,7 @@ function PremiumCompletePage() {
     }
     if (sessionLoading) return;
     if (!user) {
-      void navigate({ to: "/auth", replace: true });
+      void navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
       return;
     }
     if (statusParam === "succeeded" || paymentId) {

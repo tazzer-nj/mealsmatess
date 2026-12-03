@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
+import { currentPathWithSearch, sanitizeAuthRedirect } from "@/lib/auth-redirect";
 
 // MealMate entry: auth → onboarding → paywall → app.
 // Only these routes are reachable without a signed-in, verified user.
@@ -61,7 +62,12 @@ export function AuthGate({
         events.forEach((e) => window.removeEventListener(e, bump, { capture: true }));
         await signOutUnified();
         toast.message("Signed out due to inactivity.");
-        navigate({ to: "/auth", replace: true });
+        const redirect = sanitizeAuthRedirect(currentPathWithSearch());
+        navigate({
+          to: "/auth",
+          search: redirect ? { redirect } : undefined,
+          replace: true,
+        });
       }
     }, 60 * 1000);
     return () => {
@@ -91,7 +97,12 @@ export function AuthGate({
 function RedirectToAuth() {
   const navigate = useNavigate();
   useEffect(() => {
-    void navigate({ to: "/auth", replace: true });
+    const redirect = sanitizeAuthRedirect(currentPathWithSearch());
+    void navigate({
+      to: "/auth",
+      search: redirect ? { redirect } : undefined,
+      replace: true,
+    });
   }, [navigate]);
   return (
     <main className="flex flex-1 items-center justify-center py-24">

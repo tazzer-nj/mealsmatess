@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { myGroceryQuery } from "@/lib/queries";
 import { firebaseData } from "@/lib/firebase-data";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,7 +39,7 @@ function ListPage() {
   const [sortMode, setSortMode] = useState<"aisle" | "alphabetical">("aisle");
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth", replace: true });
+    if (!loading && !user) navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
   }, [user, loading, navigate]);
 
   function refresh() {

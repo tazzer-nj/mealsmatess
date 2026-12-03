@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { myPlannerQuery, myFavoritesQuery } from "@/lib/queries";
 import { firebaseData } from "@/lib/firebase-data";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useOptionalMia } from "@/hooks/use-mia";
 import { Button } from "@/components/ui/button";
@@ -197,7 +198,7 @@ function PlannerPage() {
   }
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth", replace: true });
+    if (!loading && !user) navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
   }, [user, loading, navigate]);
 
   function refresh() {

@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({ meta: [{ title: "Personalize MealMate | Onboarding" }] }),
@@ -18,7 +19,7 @@ function OnboardingPage() {
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      void navigate({ to: "/auth", replace: true });
+      void navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
     } else if (isHardcodedAdminEmail(user.email)) {
       void navigate({ to: "/", replace: true });
     }

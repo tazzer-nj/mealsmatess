@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { scanKitchen, scanDish, type ScannedDish, generateRecipe } from "@/lib/ai.functions";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { firebaseData } from "@/lib/firebase-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -138,7 +139,7 @@ function ScanPage() {
   const [mealType, setMealType] = useState("Lunch");
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth", replace: true });
+    if (!loading && !user) navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
   }, [user, loading, navigate]);
 
   function reset() {
