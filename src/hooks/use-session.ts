@@ -86,19 +86,16 @@ let lastWritten = 0;
 let firebaseResolved = false;
 const listeners = new Set<() => void>();
 
-let snapshot: SessionSnapshot = {
-  session: auth.currentUser,
-  firebaseUser: auth.currentUser,
-  loading: !auth.currentUser,
-  user: toSessionUser(auth.currentUser),
-};
-
 const SERVER_SNAPSHOT: SessionSnapshot = {
   session: null,
   firebaseUser: null,
   loading: true,
   user: null,
 };
+
+// Start with the server snapshot so the first client render matches SSR.
+// Firebase restores the session asynchronously and then emits the real user.
+let snapshot: SessionSnapshot = SERVER_SNAPSHOT;
 
 function emit() {
   for (const listener of listeners) listener();

@@ -2216,7 +2216,7 @@ export function PremiumPaywall() {
                 type="button"
                 aria-label="Close all plans"
                 onClick={() => setAllPlansOpen(false)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-[#111a2e] text-stone-300 hover:text-white"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-[#101f17] text-stone-300 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2236,7 +2236,7 @@ export function PremiumPaywall() {
                     }}
                     className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? "border-[#7fa98a] bg-[#162040]"
+                        ? "border-[#7fa98a] bg-[#143423]"
                         : "border-white/10 bg-[#101f17] hover:border-white/25"
                     }`}
                   >
