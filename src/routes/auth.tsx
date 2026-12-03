@@ -53,6 +53,21 @@ import {
 
 type PostAuthRoute = "/" | "/onboarding" | "/premium" | "/welcome";
 
+const POST_AUTH_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) => {
+      setTimeout(() => resolve(fallback), ms);
+    }),
+  ]);
+}
+
+function resolveDestination(userId?: string, email?: string | null): Promise<PostAuthRoute> {
+  return withTimeout(resolvePostAuthRoute(userId, email), POST_AUTH_TIMEOUT_MS, "/");
+}
+
 async function resolvePostAuthRoute(
   userId?: string,
   email?: string | null,
@@ -368,7 +383,11 @@ function AuthPage() {
       .then(async (result) => {
         if (!active || !result?.user) return;
         try {
-          const { isNewUser } = await ensureUserProfile(result.user);
+          const { isNewUser } = await withTimeout(
+            ensureUserProfile(result.user),
+            POST_AUTH_TIMEOUT_MS,
+            { isNewUser: false },
+          );
           if (isNewUser) {
             void dispatchAnalyticsEvent({
               userId: result.user.uid,
@@ -379,8 +398,7 @@ function AuthPage() {
           }
           toast.success("Welcome to MealMate!");
           const dest =
-            consumeAuthRedirect() ??
-            (await resolvePostAuthRoute(result.user.uid, result.user.email));
+            consumeAuthRedirect() ?? (await resolveDestination(result.user.uid, result.user.email));
           if (active) navigate({ to: dest as "/", replace: true });
         } catch (error) {
           console.error("[Auth] Google redirect completion failed:", error);
@@ -417,7 +435,7 @@ function AuthPage() {
     if (loading || !user) return;
     let active = true;
     void (async () => {
-      const dest = consumeAuthRedirect() ?? (await resolvePostAuthRoute(user.id, user.email));
+      const dest = consumeAuthRedirect() ?? (await resolveDestination(user.id, user.email));
       if (active) navigate({ to: dest as "/", replace: true });
     })();
     return () => {
@@ -452,7 +470,11 @@ function AuthPage() {
       const cred = await signInWithFirebaseGoogle();
       if (cred?.user) {
         try {
-          const { isNewUser } = await ensureUserProfile(cred.user);
+          const { isNewUser } = await withTimeout(
+            ensureUserProfile(cred.user),
+            POST_AUTH_TIMEOUT_MS,
+            { isNewUser: false },
+          );
           if (isNewUser) {
             void dispatchAnalyticsEvent({
               userId: cred.user.uid,
@@ -466,7 +488,7 @@ function AuthPage() {
         }
         toast.success("Welcome to MealMate!");
         const dest =
-          consumeAuthRedirect() ?? (await resolvePostAuthRoute(cred.user.uid, cred.user.email));
+          consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
         navigate({ to: dest as "/", replace: true });
         return;
       }
@@ -557,7 +579,9 @@ function AuthPage() {
           const cred = await signUpWithFirebaseEmail(normalizedEmail, password, displayName.trim());
           if (cred?.user) {
             try {
-              await ensureUserProfile(cred.user);
+              await withTimeout(ensureUserProfile(cred.user), POST_AUTH_TIMEOUT_MS, {
+                isNewUser: false,
+              });
             } catch (fsErr) {
               console.warn("[Auth] Could not initialize firestore user profile:", fsErr);
             }
@@ -574,7 +598,7 @@ function AuthPage() {
               toast.success("Welcome to MealMate!");
             }
             const dest =
-              consumeAuthRedirect() ?? (await resolvePostAuthRoute(cred.user.uid, cred.user.email));
+              consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
             navigate({ to: dest as "/", replace: true });
             return;
           }
@@ -599,7 +623,7 @@ function AuthPage() {
           if (cred?.user) {
             toast.success("Welcome back!");
             const dest =
-              consumeAuthRedirect() ?? (await resolvePostAuthRoute(cred.user.uid, cred.user.email));
+              consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
             navigate({ to: dest as "/", replace: true });
             return;
           }
