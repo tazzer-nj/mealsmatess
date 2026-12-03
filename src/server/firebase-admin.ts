@@ -780,7 +780,20 @@ async function runRpc(name: string, args: Record<string, unknown>): Promise<DbRe
           };
         }
         const { verifyAccountAccess, requireActivePremium } = await import("@/server/revenuecat");
-        const access = await verifyAccountAccess(userId);
+        let access;
+        try {
+          access = await verifyAccountAccess(userId);
+        } catch (error) {
+          if (name === "consume_ai_credit" && args["_allow_free_tier"] === true) {
+            console.warn(
+              "[AI credits] Subscription lookup failed; using the free allowance:",
+              error instanceof Error ? error.message : String(error),
+            );
+            access = { isPremium: false, trialActive: false };
+          } else {
+            throw error;
+          }
+        }
         const dayKey = dayStart.toISOString().slice(0, 10);
 
         if (access.isPremium) {
