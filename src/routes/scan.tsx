@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { scanKitchen, scanDish, type ScannedDish, generateRecipe } from "@/lib/ai.functions";
 import { useSession } from "@/hooks/use-session";
+import { usePremium } from "@/hooks/use-premium";
 import { authRedirectSearch } from "@/lib/auth-redirect";
 import { firebaseData } from "@/lib/firebase-data";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { pantryRecipeQuery } from "@/lib/pantry-recipe";
 import { toastRecipeGenerationError } from "@/lib/recipe-search";
+import { PremiumFeatureLock } from "@/components/premium-feature-lock";
 
 export const Route = createFileRoute("/scan")({
   validateSearch: (search: Record<string, unknown>): { mode?: "ingredients" | "dish" } =>
@@ -105,6 +107,7 @@ function isoLocal(d: Date) {
 
 function ScanPage() {
   const { user, loading } = useSession();
+  const { isPremium, loading: premiumLoading } = usePremium();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -346,6 +349,16 @@ function ScanPage() {
         { label: "Fibre", value: dish.fiber_g, unit: "g" },
       ]
     : [];
+
+  if (!loading && !premiumLoading && user && !isPremium) {
+    return (
+      <PremiumFeatureLock
+        featureLabel="Smart Scanner"
+        title="Scan ingredients and dishes"
+        description="Identify pantry ingredients or a plated meal from a photo, then turn the result into recipes and meal plans with your 3-day free trial."
+      />
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 bg-background px-4 py-8 text-foreground">
