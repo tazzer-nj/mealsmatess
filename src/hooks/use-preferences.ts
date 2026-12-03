@@ -21,7 +21,7 @@ import {
 export function usePreferences() {
   const { user } = useSession();
   const userId = user?.id ?? null;
-  const [prefs, setPrefs] = useState<FoodPreferences | null>(() => readLocalPreferences(userId));
+  const [prefs, setPrefs] = useState<FoodPreferences | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
