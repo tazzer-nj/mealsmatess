@@ -72,10 +72,25 @@ describe("Vercel AI Gateway integration", () => {
     );
   });
 
-  it("requests schema-constrained output and validates the returned recipe", async () => {
+  it("parses schema-constrained JSON from the gateway text response", async () => {
     vi.mocked(generateText).mockResolvedValue({
-      output: { name: "Toast", steps: [] },
-    } as unknown as Awaited<ReturnType<typeof generateText>>);
+      text: '{"name":"Toast","steps":["1","2","3","4"]}',
+    } as Awaited<ReturnType<typeof generateText>>);
+    const result = await generateAiObject({
+      feature: "recipe.generate",
+      prompt: "Make breakfast.",
+      schema: z.object({ name: z.string(), steps: z.array(z.string()).min(4) }),
+    });
+    expect(result).toEqual({ name: "Toast", steps: ["1", "2", "3", "4"] });
+    expect(generateText).toHaveBeenCalledWith(
+      expect.not.objectContaining({ output: expect.anything() }),
+    );
+  });
+
+  it("rejects gateway text that does not match the schema", async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      text: '{"name":"Toast","steps":[]}',
+    } as Awaited<ReturnType<typeof generateText>>);
     await expect(
       generateAiObject({
         feature: "recipe.generate",
@@ -83,9 +98,6 @@ describe("Vercel AI Gateway integration", () => {
         schema: z.object({ name: z.string(), steps: z.array(z.string()).min(4) }),
       }),
     ).rejects.toThrow(/expected format/);
-    expect(generateText).toHaveBeenCalledWith(
-      expect.objectContaining({ output: expect.any(Object) }),
-    );
   });
 
   it("routes image and speech through the configured SDK models", async () => {

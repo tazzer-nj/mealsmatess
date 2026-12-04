@@ -21,6 +21,9 @@ import { useSession } from "@/hooks/use-session";
 import { authRedirectSearch } from "@/lib/auth-redirect";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useOptionalMia } from "@/hooks/use-mia";
+import { usePremium } from "@/hooks/use-premium";
+import { useUpgradeModal } from "@/components/upgrade-modal";
+import { assertServerObject } from "@/lib/server-result";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -92,6 +95,8 @@ function iso(d: Date) {
 function PlannerPage() {
   const { user, loading } = useSession();
   const { preferences } = usePreferences();
+  const { isPremium, loading: premiumLoading } = usePremium();
+  const { open: openUpgrade } = useUpgradeModal();
   const mia = useOptionalMia();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -142,18 +147,39 @@ function PlannerPage() {
     [plannedList, todayISO],
   );
 
+  function requirePremiumAction() {
+    if (premiumLoading) {
+      toast.message("Checking your plan…", { description: "Please try again in a moment." });
+      return false;
+    }
+    if (!isPremium) {
+      openUpgrade(
+        "AI meal planning, smart ideas and automatic grocery lists are part of MealMate Premium.",
+      );
+      return false;
+    }
+    return true;
+  }
+
   async function planAndShop() {
-    if (!user) return;
+    if (!user || !requirePremiumAction()) return;
     setPlanShop(true);
     try {
-      const res = await aiPlanAndShop({
-        data: { days: 7, startDate: fromISO, replaceExisting: false },
-      });
+      const res = assertServerObject<{ meals: number; groceries: number; skipped?: number }>(
+        await aiPlanAndShop({
+          data: { days: 7, startDate: fromISO, replaceExisting: false },
+        }),
+        "The meal plan could not be saved. Please try again.",
+      );
+      if (typeof res.meals !== "number" || typeof res.groceries !== "number") {
+        throw new Error("The meal plan could not be saved. Please try again.");
+      }
       await refresh();
       queryClient.invalidateQueries({ queryKey: ["grocery"] });
       mia?.reactToAction("meal_plan_created");
       toast.success(`Planned ${res.meals} meals, added ${res.groceries} to your list`, {
-        description: res.skipped > 0 ? `Skipped ${res.skipped} you already have.` : undefined,
+        description:
+          (res.skipped ?? 0) > 0 ? `Skipped ${res.skipped} you already have.` : undefined,
         action: { label: "View list", onClick: () => navigate({ to: "/list" }) },
       });
     } catch (e) {
@@ -164,12 +190,17 @@ function PlannerPage() {
   }
 
   async function generateAiPlan() {
-    if (!user) return;
+    if (!user || !requirePremiumAction()) return;
     setAiLoading(true);
     try {
-      const { suggestions } = await generatePersonalizedPlan({
-        data: { days: 7, startDate: fromISO },
-      });
+      const result = assertServerObject<{ suggestions: unknown }>(
+        await generatePersonalizedPlan({ data: { days: 7, startDate: fromISO } }),
+        "Mia couldn't build meal ideas. Please try again.",
+      );
+      if (!Array.isArray(result.suggestions)) {
+        throw new Error("Mia couldn't build meal ideas. Please try again.");
+      }
+      const suggestions = result.suggestions as Array<{ meal_type: string; name: string }>;
       toast.success(`Generated ${suggestions.length} meal ideas`, {
         description: suggestions
           .slice(0, 3)
@@ -184,10 +215,17 @@ function PlannerPage() {
   }
 
   async function autoGrocery() {
+    if (!requirePremiumAction()) return;
     setAutoGroc(true);
     try {
-      const { inserted } = await buildGroceryFromPlan({ data: { from: fromISO, to: toISO } });
-      toast.success(`Added ${inserted} items to your grocery list`, {
+      const result = assertServerObject<{ inserted: number }>(
+        await buildGroceryFromPlan({ data: { from: fromISO, to: toISO } }),
+        "The grocery list could not be built. Please try again.",
+      );
+      if (typeof result.inserted !== "number") {
+        throw new Error("The grocery list could not be built. Please try again.");
+      }
+      toast.success(`Added ${result.inserted} items to your grocery list`, {
         action: { label: "View", onClick: () => navigate({ to: "/list" }) },
       });
     } catch (e) {

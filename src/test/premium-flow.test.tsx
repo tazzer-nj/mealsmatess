@@ -201,7 +201,10 @@ describe("onboarding and mandatory paywall", () => {
     const restore = (await screen.findAllByRole("button", { name: "Restore Purchases" }))[0]!;
     await waitFor(() => expect(restore).not.toBeDisabled());
     fireEvent.click(restore);
-    await screen.findByText(/subscription isn’t confirmed/, {}, { timeout: 4000 });
+    await screen.findByText(/No active subscription was found/, {}, { timeout: 4000 });
+    expect(
+      screen.getByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
+    ).toBeEnabled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(mocks.purchase).not.toHaveBeenCalled();
   });

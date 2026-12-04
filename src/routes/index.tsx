@@ -38,6 +38,8 @@ import {
   myPlannerQuery,
 } from "@/lib/queries";
 import { surpriseMe } from "@/lib/ai.functions";
+import { withTimeout } from "@/lib/async-timeout";
+import { assertServerObject } from "@/lib/server-result";
 import { useSession } from "@/hooks/use-session";
 import { useOptionalMia } from "@/hooks/use-mia";
 import { firebaseData } from "@/lib/firebase-data";
@@ -265,8 +267,15 @@ function Index() {
     setBusy("surprise");
     mia?.setMood("thinking");
     try {
-      const res = await surpriseMe();
-      if (res?.slug) {
+      const res = assertServerObject<{ slug?: string }>(
+        await withTimeout(
+          surpriseMe(),
+          60_000,
+          "Recipe generation took too long. Please try again.",
+        ),
+        "Recipe generation failed. Please try again.",
+      );
+      if (res.slug) {
         mia?.setMood("excited");
         void queryClient
           .invalidateQueries({ queryKey: ["free-quota", "recipe"] })

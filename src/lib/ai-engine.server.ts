@@ -12,10 +12,10 @@ import {
 import { z } from "zod";
 
 export const DEFAULT_AI_TEXT_MODEL = "google/gemini-2.5-flash";
-export const GEMINI_SDK_TEXT_MODEL = "gemini-4-hydrogen";
+export const GEMINI_SDK_TEXT_MODEL = "gemini-2.5-flash";
 export const DEFAULT_GEMINI_TEXT_MODEL = GEMINI_SDK_TEXT_MODEL;
-export const GEMINI_SDK_IMAGE_MODEL = "gemini-3.1-flash-lite-image";
-export const GEMINI_SDK_SPEECH_MODEL = "gemini-3.8-flash-lite-tts";
+export const GEMINI_SDK_IMAGE_MODEL = "gemini-2.5-flash-image";
+export const GEMINI_SDK_SPEECH_MODEL = "gemini-2.5-flash-preview-tts";
 export const DEFAULT_AI_IMAGE_MODEL = "openai/gpt-image-2";
 export const DEFAULT_AI_SPEECH_MODEL = "openai/gpt-4o-mini-tts";
 
@@ -569,6 +569,21 @@ function parseJsonObject(text: string): unknown {
   }
 }
 
+async function generateObjectAsText<TSchema extends z.ZodTypeAny>(
+  options: AiRequestOptions & { schema: TSchema },
+): Promise<unknown> {
+  const schema = await zodSchema(options.schema).jsonSchema;
+  const text = await generateAiText({
+    feature: options.feature,
+    ...(options.model ? { model: options.model } : {}),
+    ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    ...(options.maxRetries !== undefined ? { maxRetries: options.maxRetries } : {}),
+    instructions: `${options.instructions ?? ""}\nReturn only a JSON object matching this JSON Schema:\n${JSON.stringify(schema)}`,
+    ...(options.messages ? { messages: options.messages } : { prompt: options.prompt }),
+  });
+  return parseJsonObject(text);
+}
+
 export async function generateAiObject<TSchema extends z.ZodTypeAny>(
   options: AiRequestOptions & { schema: TSchema },
 ): Promise<z.output<TSchema>> {
@@ -605,15 +620,9 @@ export async function generateAiObject<TSchema extends z.ZodTypeAny>(
               ),
             );
           } else if (provider === "vercel") {
-            const result = await sdkTextRequest(options, (model, settings) =>
-              generateText({
-                model,
-                ...promptFields(options),
-                output: Output.object({ schema: options.schema }),
-                ...settings,
-              }),
-            );
-            output = result.output;
+            // The gateway's structured-output mode can stall on some models.
+            // Plain text + JSON parsing uses the same reliable path as Mia chat.
+            output = await generateObjectAsText(options);
           } else {
             const schema = await zodSchema(options.schema).jsonSchema;
             output = parseJsonObject(

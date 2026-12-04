@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { auth, onAuthStateChanged } from "@/lib/firebase";
+import { consumeAuthRedirect } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/auth/callback")({
   head: () => ({
@@ -20,6 +21,14 @@ export const Route = createFileRoute("/auth/callback")({
 function AuthCallbackPage() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const destinationRef = useRef<string | null>(null);
+
+  const destination = useCallback(() => {
+    if (destinationRef.current === null) {
+      destinationRef.current = consumeAuthRedirect() ?? "/";
+    }
+    return destinationRef.current;
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -30,12 +39,12 @@ function AuthCallbackPage() {
     }
 
     if (auth.currentUser) {
-      void navigate({ to: "/", replace: true });
+      void navigate({ href: destination(), replace: true });
       return;
     }
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) void navigate({ to: "/", replace: true });
+      if (user) void navigate({ href: destination(), replace: true });
     });
     const timeout = window.setTimeout(() => {
       if (!auth.currentUser) setError("Google sign-in could not be completed. Please try again.");
@@ -44,7 +53,7 @@ function AuthCallbackPage() {
       unsubscribe();
       window.clearTimeout(timeout);
     };
-  }, [navigate]);
+  }, [destination, navigate]);
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-20 text-center">

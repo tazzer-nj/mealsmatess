@@ -262,7 +262,17 @@ function PantryPage() {
     }
   }
 
-  if (!loading && !premiumLoading && user && !isPremium) {
+  if (!loading && user && !isPremium) {
+    if (premiumLoading) {
+      return (
+        <main className="mx-auto flex w-full max-w-xl flex-1 items-center justify-center px-4 py-16 text-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Checking your pantry access…
+          </div>
+        </main>
+      );
+    }
     return (
       <PremiumFeatureLock
         featureLabel="Smart Pantry"

@@ -1,6 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { generateRecipe } from "@/lib/ai.functions";
+import { withTimeout } from "@/lib/async-timeout";
+import { assertServerObject } from "@/lib/server-result";
 import { RECIPE_FREE_LIMIT_MESSAGE } from "@/lib/freemium";
 import { recipesByCategoryQuery, type RecipeRecord } from "@/lib/queries";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
@@ -51,10 +53,19 @@ export async function searchOrGenerateRecipe({
 
   onGenerating?.(term);
   const promptQuery = buildRecipeGenerationPrompt(term, activeCategory);
-  const generator = generateFn ?? ((q) => generateRecipe({ data: { query: q } }));
-  const { slug } = await generator(promptQuery);
+  const generator: (query: string) => Promise<{ slug: string }> =
+    generateFn ?? ((q) => generateRecipe({ data: { query: q } }));
+  const result = assertServerObject<{ slug: string }>(
+    await withTimeout(
+      generator(promptQuery),
+      60_000,
+      "Recipe generation took too long. Please try again.",
+    ),
+    "Recipe generation failed. Please try again.",
+  );
+  if (!result.slug) throw new Error("Recipe generation failed. Please try again.");
   void queryClient.invalidateQueries({ queryKey: ["recipes"] }).catch(() => undefined);
-  return { kind: "generated", slug };
+  return { kind: "generated", slug: result.slug };
 }
 
 export function toastRecipeGenerationError(err: unknown) {
@@ -102,7 +113,7 @@ export function toastRecipeGenerationError(err: unknown) {
     });
     return;
   }
-  if (/timed out|timeout|AbortError|TimeoutError/i.test(message)) {
+  if (/timed out|timeout|took too long|AbortError|TimeoutError/i.test(message)) {
     toast.error("Couldn't generate that recipe", {
       description: "Mia took a little too long to finish that recipe. Please try again.",
     });

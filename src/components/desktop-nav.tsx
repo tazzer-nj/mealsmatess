@@ -40,8 +40,8 @@ export function DesktopNav() {
               className={cn(
                 "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
                 active
-                  ? "bg-[#171717] text-foreground"
-                  : "text-muted-foreground hover:bg-[#111111] hover:text-foreground",
+                  ? "bg-secondary text-foreground"
+                  : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
               )}
             >
               <tab.icon aria-hidden="true" className="size-[19px]" strokeWidth={1.6} />
@@ -51,7 +51,7 @@ export function DesktopNav() {
         })}
       </nav>
 
-      <div className="mt-auto flex items-center gap-3 rounded-xl border border-[#1e1e1e] bg-[#111111] p-3">
+      <div className="mt-auto flex items-center gap-3 rounded-xl border border-border bg-card p-3">
         {user?.photoURL ? (
           <img
             src={user.photoURL}

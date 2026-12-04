@@ -45,6 +45,7 @@ import {
   type PlanKind,
 } from "@/lib/billing-client";
 import { useCurrency } from "@/lib/currency";
+import { assertServerObject } from "@/lib/server-result";
 import { RECIPE_PHOTOS } from "@/assets/recipes/manifest";
 import { MealMateLogo } from "@/components/mealmate-logo";
 import { SuccessAnimation } from "@/components/success-animation";
@@ -591,9 +592,16 @@ export function PremiumPaywall() {
     [monthlyPlan, yearlyPlan],
   );
 
-  async function confirm() {
+  async function confirm(): Promise<boolean> {
     for (let i = 0; i < 3; i++) {
-      const access = userId ? await verifyMyPremium() : await verifyCheckout();
+      const access = assertServerObject<{
+        isPremium: boolean;
+        tier?: string;
+        store?: string;
+      }>(
+        userId ? await verifyMyPremium() : await verifyCheckout(),
+        "Could not verify your subscription. Please try again.",
+      );
       if (access.isPremium) {
         if (userId) {
           queryClient.setQueryData(["entitlement", userId], access);
@@ -617,12 +625,12 @@ export function PremiumPaywall() {
           (typeof process !== "undefined" && process.env.NODE_ENV === "test");
         if (isTest) {
           await routeNext();
-          return;
+          return true;
         }
         setShowSuccess(true);
         await new Promise((resolve) => window.setTimeout(resolve, 1500));
         await routeNext();
-        return;
+        return true;
       }
       if (i < 2) await new Promise((resolve) => window.setTimeout(resolve, 1000));
     }
@@ -630,6 +638,7 @@ export function PremiumPaywall() {
     setMessage(
       "Your subscription isn’t confirmed yet. If you just completed checkout, tap Check subscription access. You won’t be charged twice.",
     );
+    return false;
   }
 
   const applyPromoCodeValue = useCallback(
@@ -739,6 +748,14 @@ export function PremiumPaywall() {
           return;
         }
         await store.restore();
+        const restored = await confirm();
+        if (!restored) {
+          setPendingVerification(false);
+          setMessage(
+            "No active subscription was found for this account. You can start a free trial below.",
+          );
+        }
+        return;
       }
       await confirm();
     } catch (error) {
@@ -975,7 +992,10 @@ export function PremiumPaywall() {
     setMessage("");
     setStatusNotice("");
     try {
-      const access = userId ? await verifyMyPremium() : await verifyCheckout();
+      const access = assertServerObject<{ isPremium: boolean }>(
+        userId ? await verifyMyPremium() : await verifyCheckout(),
+        "Could not refresh subscription status right now.",
+      );
       if (userId) {
         queryClient.setQueryData(["entitlement", userId], access);
       }
