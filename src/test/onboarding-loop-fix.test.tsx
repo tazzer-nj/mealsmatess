@@ -236,6 +236,26 @@ describe("Onboarding non-repeating lifecycle (All 9 critical scenarios + state i
     );
   });
 
+  it("Scenario 6b: Completed Free plan user bypasses both paywalls and reaches the app", async () => {
+    mocks.path = "/";
+    mocks.access = { isPremium: false, loading: false, error: null, retry: vi.fn() };
+    mocks.getPrefs.mockResolvedValue({
+      ...EMPTY_PREFERENCES,
+      onboarding_completed: true,
+      onboarding_status: "completed",
+      free_mode_entered: true,
+    });
+
+    mount(
+      <ConsumerAccessGate>
+        <div>Free Dashboard</div>
+      </ConsumerAccessGate>,
+    );
+
+    expect(await screen.findByText("Free Dashboard")).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalledWith({ to: "/premium", replace: true });
+  });
+
   it("Scenario 7: Completing the app tour persists intro completion and unlocks dashboard without looping", async () => {
     mocks.path = "/welcome";
     const client = makeClient();

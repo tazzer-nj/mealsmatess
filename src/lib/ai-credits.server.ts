@@ -90,3 +90,44 @@ export async function requireAiCredit(
     resetsAt: r.resets_at ?? null,
   };
 }
+
+/**
+ * Checks the free allowance before an expensive generation. The credit is still
+ * consumed only after a valid result exists, so failed generations stay free.
+ */
+export async function assertAiCreditAvailable(
+  userId: string,
+  options: {
+    feature: AiFeature;
+    email?: string | null;
+    deviceFingerprint?: string;
+  },
+): Promise<void> {
+  const { firebaseAdmin } = await import("@/server/firebase-admin");
+  const { data, error } = await firebaseAdmin.rpc("get_free_quota", {
+    _user_id: userId,
+    _feature: options.feature,
+    _device_fingerprint: options.deviceFingerprint ?? null,
+    _email: options.email ?? null,
+  });
+  if (error) return;
+  const quota = data as {
+    isPremium?: boolean;
+    freeUsed?: number;
+    freeLimit?: number;
+    freeRemaining?: number;
+    resetsAt?: string | null;
+  } | null;
+  if (!quota || quota.isPremium) return;
+  if (Number(quota.freeRemaining ?? 0) > 0) return;
+  throw new AiLimitError(
+    "free_limit",
+    quota.resetsAt ?? null,
+    {
+      used: quota.freeUsed,
+      limit: quota.freeLimit,
+      remaining: 0,
+    },
+    options.feature,
+  );
+}

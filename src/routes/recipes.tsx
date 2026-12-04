@@ -17,13 +17,14 @@ import {
 import { toast } from "sonner";
 import { useSession } from "@/hooks/use-session";
 import { usePremium } from "@/hooks/use-premium";
-import { useOptionalUpgradeModal } from "@/components/upgrade-modal";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useOptionalMia } from "@/hooks/use-mia";
 import { firebaseData } from "@/lib/firebase-data";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
+import { toastRecipeGenerationError } from "@/lib/recipe-search";
 import { myFavoritesQuery, myPantryQuery, recipesByCategoryQuery } from "@/lib/queries";
 import { generateRecipe, surpriseMe } from "@/lib/ai.functions";
+import { getMyRecipeQuota } from "@/lib/premium.functions";
 import { evaluateRecipeAllergens, isAvoided, personalize } from "@/lib/preferences";
 import { matchRecipeToPantry } from "@/lib/pantry-matcher";
 import type { CatalogRecipe } from "@/lib/recipe-catalog";
@@ -136,7 +137,6 @@ function RecipesPage() {
   const navigate = useNavigate();
   const { user, loading: sessionLoading } = useSession();
   const { isPremium } = usePremium();
-  const upgradeModal = useOptionalUpgradeModal();
   const { preferences, hasPreferences } = usePreferences();
   const mia = useOptionalMia();
 
@@ -164,6 +164,14 @@ function RecipesPage() {
   const { data: pantryItems = [] } = useQuery({
     ...myPantryQuery(),
     enabled: !!user && isPremium,
+  });
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const { data: recipeQuota } = useQuery({
+    queryKey: ["free-quota", "recipe", user?.id, todayIso],
+    queryFn: () => getMyRecipeQuota(),
+    enabled: !!user && !isPremium,
+    staleTime: 30_000,
   });
 
   const { data: communityRecipes = [] } = useQuery({
@@ -347,28 +355,15 @@ function RecipesPage() {
 
   async function handleAiGenerate() {
     if (!query.trim() || busy) return;
-    if (!isPremium) {
-      if (upgradeModal) {
-        upgradeModal.open("Start your 7-day free trial to create custom AI recipes.");
-      } else {
-        await navigate({ to: "/premium" });
-      }
-      return;
-    }
     setBusy(true);
     try {
       const { slug } = await generateRecipe({ data: { query: query.trim() } });
+      void queryClient
+        .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
+        .catch(() => undefined);
       navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "";
-      const authError = /AUTH_REQUIRED|Unauthorized|Invalid user session|No authorization/i.test(
-        message,
-      );
-      toast.error(authError ? "Your session expired" : "Couldn't generate that recipe", {
-        description: authError
-          ? "Please sign in again to cook a recipe."
-          : message || "The kitchen assistant is unavailable right now. Please try again.",
-      });
+      toastRecipeGenerationError(err);
     } finally {
       setBusy(false);
     }
@@ -376,28 +371,15 @@ function RecipesPage() {
 
   async function handleSurprise() {
     if (busy) return;
-    if (!isPremium) {
-      if (upgradeModal) {
-        upgradeModal.open("Start your 7-day free trial to generate unlimited surprise AI recipes.");
-      } else {
-        await navigate({ to: "/premium" });
-      }
-      return;
-    }
     setBusy(true);
     try {
       const { slug } = await surpriseMe();
+      void queryClient
+        .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
+        .catch(() => undefined);
       navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "";
-      const authError = /AUTH_REQUIRED|Unauthorized|Invalid user session|No authorization/i.test(
-        message,
-      );
-      toast.error(authError ? "Your session expired" : "The chef is busy", {
-        description: authError
-          ? "Please sign in again to cook a recipe."
-          : "The kitchen assistant is unavailable right now. Please try again.",
-      });
+      toastRecipeGenerationError(err);
     } finally {
       setBusy(false);
     }
@@ -430,7 +412,7 @@ function RecipesPage() {
       void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => undefined);
       mia?.reactToAction("recipe_saved", { recipeName });
     }
-    await queryClient.invalidateQueries({ queryKey: ["favorites"] });
+    void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
   }
 
   async function handleCreateCommunityRecipe(e: React.FormEvent) {
@@ -466,7 +448,9 @@ function RecipesPage() {
       setCrDesc("");
       setCrIngredients("");
       setCrSteps("");
-      await queryClient.invalidateQueries({ queryKey: ["community", "recipes"] });
+      void queryClient
+        .invalidateQueries({ queryKey: ["community", "recipes"] })
+        .catch(() => undefined);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not share recipe");
     } finally {
@@ -491,7 +475,9 @@ function RecipesPage() {
       setStoryName("");
       setStoryOutcome("");
       setStoryText("");
-      await queryClient.invalidateQueries({ queryKey: ["community", "stories"] });
+      void queryClient
+        .invalidateQueries({ queryKey: ["community", "stories"] })
+        .catch(() => undefined);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not submit story");
     } finally {
@@ -549,6 +535,20 @@ function RecipesPage() {
           Surprise
         </Button>
       </form>
+
+      {!isPremium && recipeQuota && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-muted-foreground">
+          <span className="tabular-nums">
+            <strong className="font-semibold text-foreground">
+              {recipeQuota.freeRemaining} of {recipeQuota.freeLimit}
+            </strong>{" "}
+            free recipe generations left today
+          </span>
+          <Link to="/premium" className="font-semibold text-primary hover:underline">
+            Go Premium
+          </Link>
+        </div>
+      )}
 
       {/* Weekly Cooking Challenge & Seasonal Collections */}
       <div className="mt-5 grid gap-3 md:grid-cols-2">

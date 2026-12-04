@@ -456,7 +456,7 @@ function RecipePage() {
         });
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => {});
       }
-      await queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
     } catch {
       toast.error("Couldn't update favorites");
     } finally {
@@ -471,7 +471,7 @@ function RecipePage() {
     setSavingCollection(true);
     try {
       const updated = await toggleRecipeInCollection(target, r.id);
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
       const added = updated.recipe_ids.includes(r.id);
       toast.success(added ? `Added to "${updated.name}"` : `Removed from "${updated.name}"`);
       if (added) {
@@ -495,7 +495,7 @@ function RecipePage() {
         initialRecipeId: r.id,
       });
       setNewCollectionName("");
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
       toast.success(`Created "${created.name}" and added ${r.name}`);
       mia?.reactToAction("collection_created", { collectionName: created.name });
       void dispatchAnalyticsEvent({
@@ -529,7 +529,7 @@ function RecipePage() {
       }));
       const { error } = await firebaseData.from("grocery_items").insert(rows);
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["grocery"] });
+      void queryClient.invalidateQueries({ queryKey: ["grocery"] }).catch(() => undefined);
       toast.success("Added to your grocery list", {
         action: { label: "View", onClick: () => navigate({ to: "/list" }) },
       });
@@ -556,7 +556,7 @@ function RecipePage() {
       }));
       const { error } = await firebaseData.from("pantry_items").insert(rows);
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["pantry"] });
+      void queryClient.invalidateQueries({ queryKey: ["pantry"] }).catch(() => undefined);
       toast.success(`Added ${rows.length} ingredients to your pantry`, {
         action: { label: "View pantry", onClick: () => navigate({ to: "/pantry" }) },
       });
@@ -582,7 +582,7 @@ function RecipePage() {
         custom_name: r.name,
       });
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["planner"] });
+      void queryClient.invalidateQueries({ queryKey: ["planner"] }).catch(() => undefined);
       setPlannerOpen(false);
       toast.success(`Scheduled ${r.name} for ${planMealType}`, {
         action: { label: "Open planner", onClick: () => navigate({ to: "/planner" }) },

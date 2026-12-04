@@ -191,9 +191,9 @@ export function AboutPage() {
       </div>
 
       <header className="mt-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <div className="flex items-center gap-3.5">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
           <MealMateLogo imageClassName="size-11 rounded-xl border border-border" />
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--periwinkle)]">
               Taz Technologies · MealMate Consumer
             </span>

@@ -8,8 +8,8 @@ const loadPremiumService = createServerOnlyFn(() => import("@/server/revenuecat"
 
 // Historical allowance labels retained for usage UI; access now requires verified Premium.
 export const FREE_LIMITS = {
-  ai_chat: { max: 10, period: "day" as const, label: "AI Chef chats" },
-  recipe_gen: { max: 5, period: "day" as const, label: "recipe generations" },
+  ai_chat: { max: 3, period: "day" as const, label: "AI Chef chats" },
+  recipe_gen: { max: 2, period: "day" as const, label: "recipe generations" },
   meal_plan: { max: 3, period: "month" as const, label: "meal plans" },
 };
 export type FeatureKey = keyof typeof FREE_LIMITS;

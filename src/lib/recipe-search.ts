@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { generateRecipe } from "@/lib/ai.functions";
+import { RECIPE_FREE_LIMIT_MESSAGE } from "@/lib/freemium";
 import { recipesByCategoryQuery, type RecipeRecord } from "@/lib/queries";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
 
@@ -52,7 +53,7 @@ export async function searchOrGenerateRecipe({
   const promptQuery = buildRecipeGenerationPrompt(term, activeCategory);
   const generator = generateFn ?? ((q) => generateRecipe({ data: { query: q } }));
   const { slug } = await generator(promptQuery);
-  await queryClient.invalidateQueries({ queryKey: ["recipes"] });
+  void queryClient.invalidateQueries({ queryKey: ["recipes"] }).catch(() => undefined);
   return { kind: "generated", slug };
 }
 
@@ -66,8 +67,7 @@ export function toastRecipeGenerationError(err: unknown) {
   }
   if (/free recipe generations|MEALMATE_LIMIT_RECIPE/i.test(message)) {
     toast.message("Daily recipe limit reached", {
-      description:
-        "You've used your 4 free recipe generations today. Upgrade to MealMate Premium for unlimited recipes.",
+      description: RECIPE_FREE_LIMIT_MESSAGE,
       action: { label: "Upgrade", onClick: () => (window.location.href = "/premium") },
     });
     return;

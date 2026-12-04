@@ -97,6 +97,7 @@ function mount(children: ReactNode) {
 beforeEach(() => {
   vi.clearAllMocks();
   onlineManager.setOnline(true);
+  Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   localStorage.clear();
   mocks.session = { user: { id: "free-user", email: "chef@example.com" }, loading: false };
   mocks.access = { isPremium: false, loading: false, error: null, retry: vi.fn() };
@@ -194,7 +195,7 @@ describe("Hide First two-stage paywall and Free Mode entry", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mount(<PremiumPaywall />);
 
-    expect(await screen.findByText(/Make every meal count\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Your kitchen deserves an upgrade\./i)).toBeInTheDocument();
     // X button hidden initially on Paywall 1
     expect(screen.queryByRole("button", { name: "Close offer" })).not.toBeInTheDocument();
 
@@ -206,7 +207,7 @@ describe("Hide First two-stage paywall and Free Mode entry", () => {
     fireEvent.click(closePrimary);
 
     // Paywall 2 (Exit Offer) slides up with X hidden for 2s
-    expect(await screen.findByText(/Wait — take 20% off Year 1/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\$63\.99/).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("button", { name: "Continue with limited free mode" }),
@@ -350,7 +351,7 @@ describe("Paywall promo code entry & Whop discount handoff", () => {
     });
 
     mount(<PremiumPaywall />);
-    expect(await screen.findByText(/Make every meal count\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Your kitchen deserves an upgrade\./i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Have a promo code\?/i }));
     const input = screen.getByLabelText("Promo code");

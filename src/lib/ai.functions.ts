@@ -1,7 +1,7 @@
 import { aiProfile } from "@/lib/ai-profile";
 import { preferenceSummary } from "@/lib/preferences";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAiCredit } from "@/lib/ai-credits.server";
+import { assertAiCreditAvailable, requireAiCredit } from "@/lib/ai-credits.server";
 import {
   aiRequestFingerprint,
   deduplicateAiRequest,
@@ -139,6 +139,10 @@ export const surpriseMe = createServerFn({ method: "POST" })
     const theme = themes[Math.floor(Math.random() * themes.length)];
     const t0 = Date.now();
     try {
+      await assertAiCreditAvailable(context.userId, {
+        feature: "recipe",
+        email: typeof context.claims?.email === "string" ? context.claims.email : null,
+      });
       const recipe = await callModel(
         `Surprise the user with ${theme}. Pick something delightful and specific, not generic. Include one fun fact. Saved preferences: ${profile ? preferenceSummary(profile.preferences) : "none specified"}. Dietary preferences: ${(profile?.dietary_preferences ?? []).join(", ") || "none specified"}. Allergies that must be excluded: ${(profile?.allergies ?? []).join(", ") || "none specified"}.`,
       );
@@ -257,6 +261,10 @@ export const generateRecipe = createServerFn({ method: "POST" })
         const profile = aiProfile(savedProfile);
         const allergies = (profile?.allergies ?? []) as string[];
         const dietaryPreferences = (profile?.dietary_preferences ?? []) as string[];
+        await assertAiCreditAvailable(context.userId, {
+          feature: "recipe",
+          email: typeof context.claims?.email === "string" ? context.claims.email : null,
+        });
         const recipe = await callModel(
           [
             `Create a real, authentic recipe for: "${data.query}". If the dish exists in any culture, use the traditional version. Be specific and accurate.`,

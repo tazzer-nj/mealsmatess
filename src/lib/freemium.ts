@@ -1,5 +1,5 @@
 export const FREE_MIA_SEARCH_LIMIT = 3;
-export const FREE_RECIPE_GENERATION_LIMIT = 4;
+export const FREE_RECIPE_GENERATION_LIMIT = 2;
 
 export const MIA_FREE_LIMIT_ERROR_CODE = "MIA_FREE_LIMIT" as const;
 export const RECIPE_FREE_LIMIT_ERROR_CODE = "RECIPE_FREE_LIMIT" as const;
@@ -8,7 +8,7 @@ export const MIA_FREE_LIMIT_MESSAGE =
   "You've used your 3 free Mia messages today. Upgrade to MealMate Premium for unlimited cooking help.";
 
 export const RECIPE_FREE_LIMIT_MESSAGE =
-  "You've used your 4 free recipe generations today. Upgrade to MealMate Premium for unlimited recipes.";
+  "You've used your 2 free recipe generations today. Upgrade to MealMate Premium for unlimited recipes.";
 
 export type MiaQuotaSnapshot = {
   isPremium: boolean;

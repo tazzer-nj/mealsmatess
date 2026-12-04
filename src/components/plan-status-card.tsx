@@ -85,7 +85,7 @@ export function PlanStatusCard() {
             MealMate Free
           </p>
           <p className="mt-0.5 font-display text-xl leading-tight text-foreground">
-            3 Mia messages + 4 recipes daily
+            3 Mia messages + 2 recipes daily
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">

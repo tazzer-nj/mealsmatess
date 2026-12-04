@@ -242,7 +242,9 @@ function Index() {
         },
       });
       if (result.kind === "generated") {
-        void queryClient.invalidateQueries({ queryKey: ["free-quota", "recipe"] });
+        void queryClient
+          .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
+          .catch(() => undefined);
         await navigate({ to: "/recipe/$slug", params: { slug: result.slug } });
       } else {
         await navigate({ to: "/recipes", search: { q } });
@@ -266,8 +268,10 @@ function Index() {
       const res = await surpriseMe();
       if (res?.slug) {
         mia?.setMood("excited");
-        void queryClient.invalidateQueries({ queryKey: ["free-quota", "recipe"] });
-        await queryClient.invalidateQueries({ queryKey: ["recipes"] });
+        void queryClient
+          .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
+          .catch(() => undefined);
+        void queryClient.invalidateQueries({ queryKey: ["recipes"] }).catch(() => undefined);
         await navigate({ to: "/recipe/$slug", params: { slug: res.slug } });
         return;
       }
@@ -310,7 +314,7 @@ function Index() {
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => {});
         toast.success("Saved to your cookbook");
       }
-      await queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
     } catch {
       toast.error("Could not update saved recipes.");
     }
@@ -321,7 +325,7 @@ function Index() {
     setTogglingMealId(mealId);
     try {
       await togglePlannedMealCompleted(mealId, nextCompleted);
-      await queryClient.invalidateQueries({ queryKey: ["planner"] });
+      void queryClient.invalidateQueries({ queryKey: ["planner"] }).catch(() => undefined);
       if (nextCompleted) {
         mia?.reactToAction("meal_completed", { recipeName: mealName });
         void dispatchAnalyticsEvent({
@@ -333,7 +337,9 @@ function Index() {
           .then((res) => {
             if (res.awarded) {
               toast.success(`+${res.points} XP for cooking ${mealName}!`);
-              void queryClient.invalidateQueries({ queryKey: ["gamification"] });
+              void queryClient
+                .invalidateQueries({ queryKey: ["gamification"] })
+                .catch(() => undefined);
             }
           })
           .catch(() => {});

@@ -61,6 +61,7 @@ function mount(children: ReactNode) {
 beforeEach(() => {
   vi.clearAllMocks();
   onlineManager.setOnline(true);
+  Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   localStorage.clear();
   mocks.session.user = null;
   mocks.path = "/planner";
@@ -309,6 +310,21 @@ describe("Consumer route enforcement", () => {
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/onboarding", replace: true }),
     );
     expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+  });
+
+  it("never shows a paywall before onboarding on /premium", async () => {
+    mocks.session.user = { id: "new-user-on-premium" };
+    mocks.prefs.mockResolvedValue(null);
+    mocks.path = "/premium";
+    mount(
+      <ConsumerAccessGate>
+        <div>Paywall Screen</div>
+      </ConsumerAccessGate>,
+    );
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/onboarding", replace: true }),
+    );
+    expect(screen.queryByText("Paywall Screen")).not.toBeInTheDocument();
   });
 
   it("redirects completed onboarding without premium to /premium", async () => {

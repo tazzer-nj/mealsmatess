@@ -691,7 +691,7 @@ function startOfUtcMonth(date = new Date()) {
 
 const FREE_DAILY_LIMITS = {
   mia: 3,
-  recipe: 4,
+  recipe: 2,
 } as const;
 
 type FreeFeature = keyof typeof FREE_DAILY_LIMITS;

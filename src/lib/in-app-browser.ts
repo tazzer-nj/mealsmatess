@@ -61,7 +61,10 @@ export function isAndroid(userAgent?: string | null): boolean {
 
 export function isIOS(userAgent?: string | null): boolean {
   const ua = userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
-  return /\b(iPhone|iPad|iPod)\b/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
+  return (
+    /\b(iPhone|iPad|iPod)\b/i.test(ua) ||
+    (/Macintosh/.test(ua) && typeof document !== "undefined" && "ontouchend" in document)
+  );
 }
 
 /**
