@@ -179,6 +179,6 @@ describe("Admin direct login access", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^Sign in$/i }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ href: "/", replace: true }));
   });
 });

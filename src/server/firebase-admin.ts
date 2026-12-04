@@ -132,9 +132,10 @@ export function getFirebaseAdminConfigStatus() {
   let databaseIdSource: "env" | "preview-config" | "default" | "none" = envDb ? "env" : "none";
 
   if (!envDb) {
-    if (isCustomProject) {
-      error =
-        "Missing FIREBASE_FIRESTORE_DATABASE_ID and VITE_FIREBASE_FIRESTORE_DATABASE_ID for target project.";
+    if (isCustomProject || (vercelProd && !isOfficialProject)) {
+      error = isCustomProject
+        ? "Missing FIREBASE_FIRESTORE_DATABASE_ID and VITE_FIREBASE_FIRESTORE_DATABASE_ID for target project."
+        : "Missing FIREBASE_FIRESTORE_DATABASE_ID and VITE_FIREBASE_FIRESTORE_DATABASE_ID in Vercel production.";
     } else if (isOfficialProject) {
       databaseId = "default";
       databaseIdSource = "default";

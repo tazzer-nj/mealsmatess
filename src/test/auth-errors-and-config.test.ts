@@ -64,10 +64,10 @@ describe("Firebase Auth error mapping", () => {
     vi.doUnmock("firebase/auth");
   });
 
-  it("uses redirect directly on Android instead of opening a popup", async () => {
+  it("opens a popup on Android before falling back to redirect", async () => {
     vi.resetModules();
-    const signInWithPopupMock = vi.fn();
-    const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
+    const signInWithPopupMock = vi.fn().mockResolvedValue({ user: { uid: "android" } });
+    const signInWithRedirectMock = vi.fn();
 
     vi.doMock("@/lib/in-app-browser", () => ({
       isInAppBrowser: () => false,
@@ -85,17 +85,46 @@ describe("Firebase Auth error mapping", () => {
     });
 
     const { signInWithGoogle } = await import("@/lib/firebase");
-    await expect(signInWithGoogle()).resolves.toBeNull();
-    expect(signInWithPopupMock).not.toHaveBeenCalled();
-    expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
+    await expect(signInWithGoogle()).resolves.toEqual({ user: { uid: "android" } });
+    expect(signInWithPopupMock).toHaveBeenCalledTimes(1);
+    expect(signInWithRedirectMock).not.toHaveBeenCalled();
 
     vi.doUnmock("firebase/auth");
     vi.doUnmock("@/lib/in-app-browser");
   });
 
-  it("uses redirect directly on iOS Safari instead of opening a popup", async () => {
+  it("opens a popup on iOS Safari before falling back to redirect", async () => {
     vi.resetModules();
-    const signInWithPopupMock = vi.fn();
+    const signInWithPopupMock = vi.fn().mockResolvedValue({ user: { uid: "ios" } });
+    const signInWithRedirectMock = vi.fn();
+
+    vi.doMock("@/lib/in-app-browser", () => ({
+      isInAppBrowser: () => false,
+      isAndroid: () => false,
+      isIOS: () => true,
+      detectInAppBrowser: () => null,
+    }));
+    vi.doMock("firebase/auth", async () => {
+      const actual = await vi.importActual<typeof import("firebase/auth")>("firebase/auth");
+      return {
+        ...actual,
+        signInWithPopup: signInWithPopupMock,
+        signInWithRedirect: signInWithRedirectMock,
+      };
+    });
+
+    const { signInWithGoogle } = await import("@/lib/firebase");
+    await expect(signInWithGoogle()).resolves.toEqual({ user: { uid: "ios" } });
+    expect(signInWithPopupMock).toHaveBeenCalledTimes(1);
+    expect(signInWithRedirectMock).not.toHaveBeenCalled();
+
+    vi.doUnmock("firebase/auth");
+    vi.doUnmock("@/lib/in-app-browser");
+  });
+
+  it("falls back to redirect on iOS when the popup is blocked", async () => {
+    vi.resetModules();
+    const signInWithPopupMock = vi.fn().mockRejectedValue({ code: "auth/popup-blocked" });
     const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
 
     vi.doMock("@/lib/in-app-browser", () => ({
@@ -115,7 +144,7 @@ describe("Firebase Auth error mapping", () => {
 
     const { signInWithGoogle } = await import("@/lib/firebase");
     await expect(signInWithGoogle()).resolves.toBeNull();
-    expect(signInWithPopupMock).not.toHaveBeenCalled();
+    expect(signInWithPopupMock).toHaveBeenCalledTimes(1);
     expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
 
     vi.doUnmock("firebase/auth");

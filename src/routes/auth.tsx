@@ -384,23 +384,23 @@ function AuthPage() {
       .then(async (result) => {
         if (!active || !result?.user) return;
         try {
-          const { isNewUser } = await withTimeout(
-            ensureUserProfile(result.user),
-            POST_AUTH_TIMEOUT_MS,
-            { isNewUser: false },
-          );
-          if (isNewUser) {
-            void dispatchAnalyticsEvent({
-              userId: result.user.uid,
-              eventName: "signup_completed",
-              dedupeKey: "signup",
-              metadata: { provider: "google_redirect" },
-            });
-          }
+          const profilePromise = ensureUserProfile(result.user);
+          void profilePromise
+            .then(({ isNewUser }) => {
+              if (!isNewUser) return;
+              void dispatchAnalyticsEvent({
+                userId: result.user.uid,
+                eventName: "signup_completed",
+                dedupeKey: "signup",
+                metadata: { provider: "google_redirect" },
+              });
+            })
+            .catch(() => undefined);
+          await withTimeout(profilePromise, POST_AUTH_TIMEOUT_MS, { isNewUser: false });
           toast.success("Welcome to MealMate!");
           const dest =
             consumeAuthRedirect() ?? (await resolveDestination(result.user.uid, result.user.email));
-          if (active) navigate({ to: dest as "/", replace: true });
+          if (active) navigate({ href: dest, replace: true });
         } catch (error) {
           console.error("[Auth] Google redirect completion failed:", error);
           toast.error("Google sign-in completed, but your profile could not be loaded.");
@@ -437,7 +437,7 @@ function AuthPage() {
     let active = true;
     void (async () => {
       const dest = consumeAuthRedirect() ?? (await resolveDestination(user.id, user.email));
-      if (active) navigate({ to: dest as "/", replace: true });
+      if (active) navigate({ href: dest, replace: true });
     })();
     return () => {
       active = false;
@@ -471,26 +471,26 @@ function AuthPage() {
       const cred = await signInWithFirebaseGoogle();
       if (cred?.user) {
         try {
-          const { isNewUser } = await withTimeout(
-            ensureUserProfile(cred.user),
-            POST_AUTH_TIMEOUT_MS,
-            { isNewUser: false },
-          );
-          if (isNewUser) {
-            void dispatchAnalyticsEvent({
-              userId: cred.user.uid,
-              eventName: "signup_completed",
-              dedupeKey: "signup",
-              metadata: { provider: "google" },
-            });
-          }
+          const profilePromise = ensureUserProfile(cred.user);
+          void profilePromise
+            .then(({ isNewUser }) => {
+              if (!isNewUser) return;
+              void dispatchAnalyticsEvent({
+                userId: cred.user.uid,
+                eventName: "signup_completed",
+                dedupeKey: "signup",
+                metadata: { provider: "google" },
+              });
+            })
+            .catch(() => undefined);
+          await withTimeout(profilePromise, POST_AUTH_TIMEOUT_MS, { isNewUser: false });
         } catch (dbErr) {
           console.warn("[Auth] Could not create Firestore profile:", dbErr);
         }
         toast.success("Welcome to MealMate!");
         const dest =
           consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
-        navigate({ to: dest as "/", replace: true });
+        navigate({ href: dest, replace: true });
         return;
       }
     } catch (error) {
@@ -600,7 +600,7 @@ function AuthPage() {
             }
             const dest =
               consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
-            navigate({ to: dest as "/", replace: true });
+            navigate({ href: dest, replace: true });
             return;
           }
         } catch (fbErr: unknown) {
@@ -625,7 +625,7 @@ function AuthPage() {
             toast.success("Welcome back!");
             const dest =
               consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
-            navigate({ to: dest as "/", replace: true });
+            navigate({ href: dest, replace: true });
             return;
           }
         } catch (fbErr: unknown) {

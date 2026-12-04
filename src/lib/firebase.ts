@@ -90,9 +90,10 @@ const isCustomClientProject =
   !isOfficialProject;
 
 let clientConfigError: string | null = null;
-if (!rawEnvDatabaseId && isCustomClientProject) {
-  clientConfigError =
-    "VITE_FIREBASE_FIRESTORE_DATABASE_ID is required when overriding VITE_FIREBASE_PROJECT_ID.";
+if (!rawEnvDatabaseId && (isCustomClientProject || (isClientVercelProd && !isOfficialProject))) {
+  clientConfigError = isCustomClientProject
+    ? "VITE_FIREBASE_FIRESTORE_DATABASE_ID is required when overriding VITE_FIREBASE_PROJECT_ID."
+    : "Missing VITE_FIREBASE_FIRESTORE_DATABASE_ID in Vercel production environment.";
 } else if (isClientVercelProd && previewDatabaseId && rawEnvDatabaseId === previewDatabaseId) {
   clientConfigError =
     "Production deployment cannot use the AI Studio preview database ID in VITE_FIREBASE_FIRESTORE_DATABASE_ID.";
@@ -271,13 +272,6 @@ export async function signInWithGoogle() {
     throw inAppBrowserError();
   }
 
-  // Redirect is the most reliable flow on mobile browsers, where popups are
-  // frequently dismissed by the OS and partitioned storage breaks the return.
-  if (isAndroid() || isIOS()) {
-    await signInWithRedirect(auth, googleProvider);
-    return null;
-  }
-
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (error) {
@@ -287,9 +281,11 @@ export async function signInWithGoogle() {
       throw error;
     }
 
-    // Some desktop browsers block the popup or lose its opener. A full-page
-    // redirect preserves the OAuth state and gets the user back to /auth.
-    if (GOOGLE_REDIRECT_FALLBACK_CODES.has(code)) {
+    // Mobile browsers can dismiss popups; a full-page redirect preserves the
+    // OAuth state. Popup-first avoids the cross-origin authDomain storage
+    // restrictions that break redirects on iOS Safari and third-party-cookie
+    // blocking browsers.
+    if (isAndroid() || isIOS() || GOOGLE_REDIRECT_FALLBACK_CODES.has(code)) {
       try {
         await signInWithRedirect(auth, googleProvider);
         return null;
