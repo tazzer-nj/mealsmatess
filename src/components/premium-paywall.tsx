@@ -1172,7 +1172,9 @@ export function PremiumPaywall() {
                 </dt>
                 <dd className="mt-1 text-sm font-semibold text-primary">
                   {entitlement?.trialActive || trialActive
-                    ? "3-day free trial active"
+                    ? plan?.trialDays
+                      ? `${plan.trialDays}-day free trial active`
+                      : "Free trial active"
                     : isManualGrant
                       ? "Complimentary access"
                       : autoRenew
