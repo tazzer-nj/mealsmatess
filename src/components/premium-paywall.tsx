@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { usePremium } from "@/hooks/use-premium";
+import { usePreferences } from "@/hooks/use-preferences";
 import {
   createPurchaseSession,
   getIntroCompletion,
@@ -182,11 +183,11 @@ function CollagePhotoTile({ tile }: { tile: CollageTile }) {
   const src = RECIPE_PHOTOS[tile.slug]?.card;
 
   return (
-    <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-[#101f17]">
+    <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-[#0f172a]">
       {errored || !src ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#16291d] to-[#0f1b14] p-2 text-center">
-          <UtensilsCrossed className="h-4 w-4 text-[#7fa98a]" aria-hidden="true" />
-          <span className="line-clamp-1 text-[10px] font-medium text-stone-300">{tile.title}</span>
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#162241] to-[#0b1120] p-2 text-center">
+          <UtensilsCrossed className="h-4 w-4 text-[#818cf8]" aria-hidden="true" />
+          <span className="line-clamp-1 text-[10px] font-medium text-slate-300">{tile.title}</span>
         </div>
       ) : (
         <img
@@ -201,9 +202,9 @@ function CollagePhotoTile({ tile }: { tile: CollageTile }) {
       )}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a140e]/80 via-[#0a140e]/15 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060913]/80 via-[#060913]/15 to-transparent"
       />
-      <span className="pointer-events-none absolute bottom-1.5 left-2 right-2 truncate text-[10px] font-medium text-stone-200">
+      <span className="pointer-events-none absolute bottom-1.5 left-2 right-2 truncate text-[10px] font-medium text-slate-200">
         {tile.caption}
       </span>
     </div>
@@ -326,6 +327,65 @@ export function PremiumPaywall() {
   const showManageView = Boolean(
     userId && (isPremium || identityActive || (manageRequested && entitlement?.isPremium)),
   );
+
+  const { preferences } = usePreferences();
+  const paywall1Headline = useMemo(() => {
+    const challenges = (preferences.challenges ?? []).map((c) => c.toLowerCase());
+    const preferredName = preferences.preferred_name?.trim();
+    if (
+      challenges.some((c) => c.includes("takeaway") || c.includes("spend") || c.includes("budget"))
+    ) {
+      return preferredName
+        ? `${preferredName}, stop takeaway spending with home cooking.`
+        : "Stop takeaway spending with home cooking tailored for you.";
+    }
+    if (challenges.some((c) => c.includes("time") || c.includes("busy"))) {
+      return preferredName
+        ? `${preferredName}, reclaim your evenings with 15-minute meal plans.`
+        : "Reclaim your evenings with 15-minute smart meal plans.";
+    }
+    if (preferences.dietary_restrictions?.length || preferences.health_goals?.length) {
+      return preferredName
+        ? `${preferredName}, make healthy eating effortless.`
+        : "Make healthy eating effortless every day.";
+    }
+    return preferredName ? `${preferredName}, make every meal count.` : "Make every meal count.";
+  }, [preferences]);
+
+  const exitPersonalizedMessage = useMemo(() => {
+    const challenges = (preferences.challenges ?? []).map((c) => c.toLowerCase());
+    if (
+      challenges.some((c) => c.includes("takeaway") || c.includes("spend") || c.includes("budget"))
+    ) {
+      return "Save more while making meals you love without the takeaway markup.";
+    }
+    if (preferences.dietary_restrictions?.length || preferences.health_goals?.length) {
+      return "Make healthy eating easier every day with personalised nutrition guidance.";
+    }
+    if (challenges.some((c) => c.includes("time") || c.includes("busy"))) {
+      return "Spend less time planning and more time enjoying delicious home-cooked meals.";
+    }
+    return "Unlock unlimited AI cooking assistance and smart meal planning at 20% off.";
+  }, [preferences]);
+
+  const sortedCollageTiles = useMemo(() => {
+    const cuisines = (preferences.preferred_cuisines ?? []).map((c) => c.toLowerCase());
+    if (cuisines.length === 0) return COLLAGE_TILES;
+    const matches: CollageTile[] = [];
+    const others: CollageTile[] = [];
+    for (const tile of COLLAGE_TILES) {
+      if (
+        cuisines.some(
+          (c) => tile.caption.toLowerCase().includes(c) || tile.title.toLowerCase().includes(c),
+        )
+      ) {
+        matches.push(tile);
+      } else {
+        others.push(tile);
+      }
+    }
+    return [...matches, ...others];
+  }, [preferences]);
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -983,7 +1043,7 @@ export function PremiumPaywall() {
           <header className="flex flex-wrap items-center justify-between gap-3 py-2">
             <Link
               to="/settings"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0f1b14] px-3.5 text-xs font-medium text-stone-200 transition-colors hover:border-white/30 hover:text-white"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0b1120] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/30 hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Settings
@@ -997,7 +1057,7 @@ export function PremiumPaywall() {
               type="button"
               onClick={() => void handleRefreshStatus()}
               disabled={busy || !online}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#0f1b14] px-3.5 text-xs font-medium text-stone-200 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#0b1120] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
               Refresh status
@@ -1017,7 +1077,7 @@ export function PremiumPaywall() {
           {/* Current Subscription Overview */}
           <section
             aria-labelledby="manage-premium-heading"
-            className="mt-4 rounded-3xl border border-emerald-400/30 bg-gradient-to-br from-[#123021] via-[#12231a] to-[#0f1b14] p-6 shadow-xl"
+            className="mt-4 rounded-3xl border border-emerald-400/30 bg-gradient-to-br from-[#0e2618] via-[#0f1c18] to-[#0b1120] p-6 shadow-xl"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -1031,7 +1091,7 @@ export function PremiumPaywall() {
                 >
                   {tierLabel(activeTier)}
                 </h1>
-                <p className="mt-1 text-sm text-stone-300">
+                <p className="mt-1 text-sm text-slate-300">
                   Manage your MealMate Premium membership, billing schedule, and plan tier.
                 </p>
               </div>
@@ -1047,13 +1107,13 @@ export function PremiumPaywall() {
 
             <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Current Plan
                 </dt>
                 <dd className="mt-1 text-sm font-semibold text-white">{tierLabel(activeTier)}</dd>
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {autoRenew ? "Next Renewal / End" : "Access Ends"}
                 </dt>
                 <dd className="mt-1 text-sm font-semibold text-white tabular-nums">
@@ -1065,7 +1125,7 @@ export function PremiumPaywall() {
                 </dd>
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Payment Method &amp; Store
                 </dt>
                 <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-white">
@@ -1074,12 +1134,12 @@ export function PremiumPaywall() {
                 </dd>
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Trial &amp; Payment Status
                 </dt>
                 <dd className="mt-1 text-sm font-semibold text-emerald-300">
                   {entitlement?.trialActive || trialActive
-                    ? "Free trial active"
+                    ? "3-day free trial active"
                     : isManualGrant
                       ? "Complimentary access"
                       : autoRenew
@@ -1117,7 +1177,7 @@ export function PremiumPaywall() {
                 >
                   Available plans ({currency})
                 </h2>
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-slate-400">
                   Compare Monthly, Yearly, and Family plans or switch your subscription tier.
                 </p>
               </div>
@@ -1128,20 +1188,20 @@ export function PremiumPaywall() {
                 {[0, 1, 2].map((idx) => (
                   <div
                     key={idx}
-                    className="h-20 animate-pulse rounded-2xl border border-white/10 bg-[#0f1b14]"
+                    className="h-20 animate-pulse rounded-2xl border border-white/10 bg-[#0b1120]"
                   />
                 ))}
               </div>
             ) : loadError || !store ? (
-              <div className="rounded-2xl border border-white/15 bg-[#0f1b14] p-5 text-center">
-                <p className="text-sm text-stone-300">
+              <div className="rounded-2xl border border-white/15 bg-[#0b1120] p-5 text-center">
+                <p className="text-sm text-slate-300">
                   {loadError ?? "Couldn't load store pricing right now."}
                 </p>
                 <button
                   type="button"
                   disabled={!online}
                   onClick={() => setAttempt((n) => n + 1)}
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7fa98a] px-4 text-xs font-semibold text-[#0a140e]"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#818cf8] px-4 text-xs font-semibold text-[#060913]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Retry loading plans
@@ -1162,8 +1222,8 @@ export function PremiumPaywall() {
                       key={option.id}
                       className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
                         isCurrent
-                          ? "border-emerald-400/50 bg-[#143423]"
-                          : "border-white/10 bg-[#0f1b14]"
+                          ? "border-emerald-400/50 bg-[#0f2419]"
+                          : "border-white/10 bg-[#0b1120]"
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -1177,12 +1237,12 @@ export function PremiumPaywall() {
                             </span>
                           )}
                           {option.kind === "yearly" && annualSavingsPct !== null && !isCurrent && (
-                            <span className="text-xs font-semibold text-[#a9c4ae]">
+                            <span className="text-xs font-semibold text-[#a5b4fc]">
                               Save {annualSavingsPct}%
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-stone-300">
+                        <p className="mt-1 text-xs text-slate-300">
                           {option.price} / {option.period}
                           {monthlyEq ? ` (${monthlyEq})` : ""} ·{" "}
                           {option.trialDays > 0
@@ -1190,7 +1250,7 @@ export function PremiumPaywall() {
                             : "Auto-renewing"}
                         </p>
                         {option.billingNote && (
-                          <p className="mt-0.5 text-[11px] text-stone-400">{option.billingNote}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{option.billingNote}</p>
                         )}
                       </div>
 
@@ -1201,13 +1261,13 @@ export function PremiumPaywall() {
                             Active
                           </span>
                         ) : isManualGrant ? (
-                          <span className="text-xs text-stone-400">Managed by admin</span>
+                          <span className="text-xs text-slate-400">Managed by admin</span>
                         ) : (
                           <button
                             type="button"
                             disabled={!online || busy}
                             onClick={() => void perform("purchase", option)}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-semibold text-stone-950 transition-opacity hover:opacity-90 disabled:opacity-40"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-semibold text-slate-950 transition-opacity hover:opacity-90 disabled:opacity-40"
                           >
                             {isUpgrade ? "Upgrade" : "Switch plan"}
                             <ArrowRight className="h-3.5 w-3.5" />
@@ -1224,19 +1284,19 @@ export function PremiumPaywall() {
           {/* Cancel / Store Management Controls */}
           <section
             aria-labelledby="cancel-sub-heading"
-            className="mt-7 rounded-3xl border border-white/10 bg-[#0f1b14] p-5 sm:p-6"
+            className="mt-7 rounded-3xl border border-white/10 bg-[#0b1120] p-5 sm:p-6"
           >
             <h2 id="cancel-sub-heading" className="text-base font-semibold text-white">
               Manage or cancel subscription
             </h2>
             {isManualGrant ? (
-              <p className="mt-1.5 text-sm text-stone-300">
+              <p className="mt-1.5 text-sm text-slate-300">
                 Your account has MealMate admin or promotional access, so there is no recurring
                 store charge to cancel.
               </p>
             ) : isWhopSub ? (
               <div className="mt-2 space-y-3">
-                <p className="text-sm text-stone-300">
+                <p className="text-sm text-slate-300">
                   {autoRenew
                     ? "Cancel anytime. Stopping auto-renewal keeps your Premium access until the end of your current billing period or trial."
                     : `Auto-renewal is already turned off. Your access remains active until ${formatSubscriptionDate(renewalIso)}.`}
@@ -1279,7 +1339,7 @@ export function PremiumPaywall() {
               </div>
             ) : isPlaySub ? (
               <div className="mt-2 space-y-3">
-                <p className="text-sm text-stone-300">
+                <p className="text-sm text-slate-300">
                   Google Play manages billing and cancellations for this subscription. Opening
                   Google Play lets you cancel or change renewal settings directly.
                 </p>
@@ -1295,7 +1355,7 @@ export function PremiumPaywall() {
               </div>
             ) : isAppleSub ? (
               <div className="mt-2 space-y-3">
-                <p className="text-sm text-stone-300">
+                <p className="text-sm text-slate-300">
                   Apple App Store manages billing and cancellations for this subscription.
                 </p>
                 <a
@@ -1330,7 +1390,7 @@ export function PremiumPaywall() {
                 </a>
                 <Link
                   to="/support"
-                  className="inline-flex min-h-[42px] items-center rounded-xl border border-white/15 px-4 text-xs font-medium text-stone-300 hover:text-white"
+                  className="inline-flex min-h-[42px] items-center rounded-xl border border-white/15 px-4 text-xs font-medium text-slate-300 hover:text-white"
                 >
                   Billing support
                 </Link>
@@ -1352,14 +1412,14 @@ export function PremiumPaywall() {
                 return (
                   <div
                     key={benefit.title}
-                    className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#0f1b14] p-4"
+                    className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#0b1120] p-4"
                   >
-                    <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-[#a9c4ae]">
+                    <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-[#a5b4fc]">
                       <Icon size={17} aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-white">{benefit.title}</h3>
-                      <p className="mt-0.5 text-xs leading-relaxed text-stone-300">
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
                         {benefit.description}
                       </p>
                     </div>
@@ -1415,7 +1475,7 @@ export function PremiumPaywall() {
                   aria-label="Continue with limited free mode"
                   disabled={exitingFree || busy}
                   onClick={() => void dismissToFreeMode()}
-                  className="paywall-close-fade flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 bg-[#0f1b14]/90 text-stone-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
+                  className="paywall-close-fade flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 bg-[#0b1120]/90 text-slate-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -1425,9 +1485,9 @@ export function PremiumPaywall() {
 
           <section
             aria-labelledby="exit-offer-heading"
-            className="mt-4 overflow-hidden rounded-3xl border border-[#7fa98a]/40 bg-gradient-to-b from-[#14261b] via-[#0f1b14] to-[#0a140e] p-6 sm:p-8"
+            className="mt-4 overflow-hidden rounded-3xl border border-[#818cf8]/40 bg-gradient-to-b from-[#131d3b] via-[#0b1120] to-[#060913] p-6 sm:p-8"
           >
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#7fa98a]/40 bg-[#7fa98a]/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#a9c4ae]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#818cf8]/40 bg-[#818cf8]/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#a5b4fc]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               20% Off Year 1
             </div>
@@ -1438,13 +1498,12 @@ export function PremiumPaywall() {
             >
               Wait — take 20% off Year 1
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-stone-300 sm:text-base">
-              Unlock unlimited Mia AI kitchen coaching, weekly meal planning, food photo scanning,
-              and personalised recipes before you go.
+            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+              {exitPersonalizedMessage}
             </p>
 
             {exitCheckoutPlan ? (
-              <div className="mt-6 rounded-2xl border border-[#7fa98a]/50 bg-[#0f1b14]/90 p-5">
+              <div className="mt-6 rounded-2xl border border-[#818cf8]/50 bg-[#0b1120]/90 p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <div>
                     <p className="text-base font-semibold text-white">
@@ -1460,27 +1519,27 @@ export function PremiumPaywall() {
                     {exitDiscountedDisplay && (
                       <div className="text-2xl font-bold text-white tabular-nums">
                         {exitDiscountedDisplay}
-                        <span className="text-xs font-normal text-stone-400">
+                        <span className="text-xs font-normal text-slate-400">
                           {" "}
                           / {exitCheckoutPlan.period}
                         </span>
                       </div>
                     )}
                     {yearlyPlan && !store?.exitOfferPlan && (
-                      <div className="text-xs text-stone-400 tabular-nums">
+                      <div className="text-xs text-slate-400 tabular-nums">
                         <span className="line-through">{yearlyPlan.price}</span> standard rate · 20%
                         off reference
                       </div>
                     )}
                     {store?.exitOfferPlan && yearlyPlan && (
-                      <div className="text-xs text-stone-400 line-through tabular-nums">
+                      <div className="text-xs text-slate-400 line-through tabular-nums">
                         {yearlyPlan.price} / {yearlyPlan.period}
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-white/10 pt-3.5 text-xs leading-relaxed text-stone-300">
+                <div className="mt-4 border-t border-white/10 pt-3.5 text-xs leading-relaxed text-slate-300">
                   {exitHasTrial ? (
                     <span>
                       Pay <strong className="text-white">{exitZeroToday}</strong> today. Your{" "}
@@ -1501,13 +1560,13 @@ export function PremiumPaywall() {
                 </div>
               </div>
             ) : (
-              <div className="mt-6 rounded-2xl border border-white/10 bg-[#0f1b14] p-5 text-sm text-stone-300">
+              <div className="mt-6 rounded-2xl border border-white/10 bg-[#0b1120] p-5 text-sm text-slate-300">
                 Live store pricing couldn’t be loaded right now. You can retry loading plans or
                 dismiss to explore MealMate’s Dining features.
               </div>
             )}
 
-            <ul className="mt-6 space-y-2.5 text-sm text-stone-200">
+            <ul className="mt-6 space-y-2.5 text-sm text-slate-200">
               <li className="flex items-center gap-2.5">
                 <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                 Unlimited Mia AI chef &amp; voice cooking guidance
@@ -1597,7 +1656,7 @@ export function PremiumPaywall() {
               type="button"
               onClick={() => void perform("restore")}
               disabled={busy || loading || !online || !store}
-              className="min-h-[44px] px-2 text-xs font-medium text-stone-300 underline underline-offset-4 transition-colors hover:text-white disabled:opacity-40"
+              className="min-h-[44px] px-2 text-xs font-medium text-slate-300 underline underline-offset-4 transition-colors hover:text-white disabled:opacity-40"
             >
               Restore Purchases
             </button>
@@ -1614,7 +1673,7 @@ export function PremiumPaywall() {
                       void navigate({ to: "/auth", replace: true });
                     });
                 }}
-                className="min-h-[44px] px-2 text-xs font-medium text-stone-400 transition-colors hover:text-white disabled:opacity-40"
+                className="min-h-[44px] px-2 text-xs font-medium text-slate-400 transition-colors hover:text-white disabled:opacity-40"
               >
                 Switch account
               </button>
@@ -1622,7 +1681,7 @@ export function PremiumPaywall() {
               <Link
                 to="/auth"
                 search={{ mode: "signin" }}
-                className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-stone-300 transition-colors hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-slate-300 transition-colors hover:text-white"
               >
                 Sign in
               </Link>
@@ -1634,9 +1693,17 @@ export function PremiumPaywall() {
                 disabled={busy}
                 onClick={() => {
                   setMessage("");
+                  if (userId) {
+                    void dispatchAnalyticsEvent({
+                      userId,
+                      eventName: "paywall_dismissed",
+                      dedupeKey: `paywall_primary_${new Date().toISOString().slice(0, 10)}`,
+                      metadata: { stage: "primary" },
+                    });
+                  }
                   setStage("exit");
                 }}
-                className="paywall-close-fade flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 bg-[#0f1b14]/90 text-stone-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
+                className="paywall-close-fade flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 bg-[#0b1120]/90 text-slate-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -1645,26 +1712,26 @@ export function PremiumPaywall() {
         </header>
 
         {/* Hero Section: Horizontal Food Photography Collage + Editorial Heading */}
-        <section className="relative mt-2 overflow-hidden rounded-3xl border border-white/10 bg-[#0f1b14] p-4 sm:p-6">
+        <section className="relative mt-2 overflow-hidden rounded-3xl border border-white/10 bg-[#0b1120] p-4 sm:p-6">
           <div className="paywall-collage-track">
-            {COLLAGE_TILES.map((tile) => (
+            {sortedCollageTiles.map((tile) => (
               <CollagePhotoTile key={tile.slug} tile={tile} />
             ))}
           </div>
 
           <div
             aria-hidden="true"
-            className="pointer-events-none -mt-12 h-12 bg-gradient-to-t from-[#0f1b14] to-transparent"
+            className="pointer-events-none -mt-12 h-12 bg-gradient-to-t from-[#0b1120] to-transparent"
           />
 
           <div className="relative mt-1 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a9c4ae]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a5b4fc]">
               MealMate Premium
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
-              Make every meal count.
+              {paywall1Headline}
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-stone-300 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
               Discover recipes, plan your meals, organise your kitchen and enjoy smarter cooking
               with MealMate Premium.
             </p>
@@ -1684,7 +1751,7 @@ export function PremiumPaywall() {
               <button
                 type="button"
                 onClick={() => setAllPlansOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#a9c4ae] underline underline-offset-4 transition-colors hover:text-white"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#a5b4fc] underline underline-offset-4 transition-colors hover:text-white"
               >
                 View all plans
               </button>
@@ -1706,20 +1773,20 @@ export function PremiumPaywall() {
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="h-20 animate-pulse rounded-2xl border border-white/10 bg-[#0f1b14]"
+                  className="h-20 animate-pulse rounded-2xl border border-white/10 bg-[#0b1120]"
                 />
               ))}
             </div>
           ) : loadError || !store ? (
             <div
               role="alert"
-              className="rounded-2xl border border-white/15 bg-[#0f1b14] p-5 text-center"
+              className="rounded-2xl border border-white/15 bg-[#0b1120] p-5 text-center"
             >
-              <Crown className="mx-auto h-7 w-7 text-[#7fa98a]" aria-hidden="true" />
+              <Crown className="mx-auto h-7 w-7 text-[#818cf8]" aria-hidden="true" />
               <h3 className="mt-3 text-base font-semibold text-white">
                 Subscription plans unavailable
               </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-stone-300">
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-300">
                 {loadError ??
                   "We couldn’t retrieve live subscription offerings from RevenueCat. Please try again."}
               </p>
@@ -1728,7 +1795,7 @@ export function PremiumPaywall() {
                   type="button"
                   disabled={!online}
                   onClick={() => setAttempt((n) => n + 1)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#7fa98a] px-5 text-sm font-semibold text-[#0a140e] transition-opacity hover:opacity-90 disabled:opacity-40"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#818cf8] px-5 text-sm font-semibold text-[#060913] transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   Retry loading plans
@@ -1761,8 +1828,8 @@ export function PremiumPaywall() {
                       <span
                         className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                           isSelected
-                            ? "border-[#7fa98a] bg-[#7fa98a] text-[#0a140e]"
-                            : "border-stone-500 bg-transparent"
+                            ? "border-[#818cf8] bg-[#818cf8] text-[#060913]"
+                            : "border-slate-500 bg-transparent"
                         }`}
                       >
                         {isSelected && <Check size={12} strokeWidth={3} />}
@@ -1774,16 +1841,16 @@ export function PremiumPaywall() {
                             {planDisplayName(option.kind, option.title)}
                           </span>
                           {showYearlyBadge && (
-                            <span className="text-xs font-semibold tracking-wide text-[#a9c4ae]">
+                            <span className="text-xs font-semibold tracking-wide text-[#a5b4fc]">
                               · BEST VALUE · Save {annualSavingsPct}%
                             </span>
                           )}
                           {option.kind === "family" && (
-                            <span className="text-xs text-stone-400">· Household sharing</span>
+                            <span className="text-xs text-slate-400">· Household sharing</span>
                           )}
                         </div>
 
-                        <p className="mt-0.5 text-xs text-stone-300">
+                        <p className="mt-0.5 text-xs text-slate-300">
                           {option.trialDays > 0 ? (
                             <span className="font-medium text-emerald-300">
                               {option.trialDays}-day free trial available
@@ -1793,7 +1860,7 @@ export function PremiumPaywall() {
                           )}
                         </p>
                         {option.billingNote && (
-                          <p className="mt-0.5 text-[11px] text-stone-400">{option.billingNote}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{option.billingNote}</p>
                         )}
                       </div>
                     </div>
@@ -1805,20 +1872,20 @@ export function PremiumPaywall() {
                             <span>
                               {formatDiscountedPriceDisplay(option, appliedPromo.percentOff)}
                             </span>
-                            <span className="ml-1.5 text-xs font-normal text-stone-400 line-through">
+                            <span className="ml-1.5 text-xs font-normal text-slate-400 line-through">
                               {option.price}
                             </span>
                           </>
                         ) : (
                           option.price
                         )}
-                        <span className="text-xs font-normal text-stone-400">
+                        <span className="text-xs font-normal text-slate-400">
                           {" "}
                           / {option.period}
                         </span>
                       </div>
                       {monthlyEq && (
-                        <div className="text-xs font-medium text-[#a9c4ae] tabular-nums">
+                        <div className="text-xs font-medium text-[#a5b4fc] tabular-nums">
                           {monthlyEq}
                         </div>
                       )}
@@ -1831,14 +1898,14 @@ export function PremiumPaywall() {
 
           {/* Honest Trial Explanation Card */}
           {plan && (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#0f1b14] p-4 sm:p-5">
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[#0b1120] p-4 sm:p-5">
               {plan.trialDays > 0 ? (
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <ShieldCheck className="h-4 w-4 text-[#7fa98a]" aria-hidden="true" />
+                    <ShieldCheck className="h-4 w-4 text-[#818cf8]" aria-hidden="true" />
                     <span>Start your {plan.trialDays}-day free trial.</span>
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-stone-300">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
                     Pay <span className="font-semibold text-white tabular-nums">{zeroToday}</span>{" "}
                     today. After your trial ends on{" "}
                     <span className="font-semibold text-white">
@@ -1850,7 +1917,7 @@ export function PremiumPaywall() {
                     </span>{" "}
                     per {plan.period} unless cancelled.
                   </p>
-                  <p className="mt-1.5 text-xs text-stone-400">
+                  <p className="mt-1.5 text-xs text-slate-400">
                     Cancel at least 24 hours before renewal in Google Play Subscriptions, Apple
                     Account Settings, or MealMate Profile.
                   </p>
@@ -1858,10 +1925,10 @@ export function PremiumPaywall() {
               ) : (
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <ShieldCheck className="h-4 w-4 text-[#7fa98a]" aria-hidden="true" />
+                    <ShieldCheck className="h-4 w-4 text-[#818cf8]" aria-hidden="true" />
                     <span>Transparent billing from day one</span>
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-stone-300">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
                     <span className="font-semibold text-white tabular-nums">
                       {effectivePlanPrice}
                     </span>{" "}
@@ -1879,7 +1946,7 @@ export function PremiumPaywall() {
                 <div className="mt-4 border-t border-white/10 pt-3.5">
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-2.5">
-                      <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#a9c4ae]" aria-hidden="true" />
+                      <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#a5b4fc]" aria-hidden="true" />
                       <div>
                         <label
                           htmlFor="trial-reminder-toggle"
@@ -1887,7 +1954,7 @@ export function PremiumPaywall() {
                         >
                           Remind me before my trial ends.
                         </label>
-                        <p className="text-xs text-stone-400">
+                        <p className="text-xs text-slate-400">
                           We’ll send a reminder before renewal when notifications are enabled.
                         </p>
                       </div>
@@ -1901,10 +1968,10 @@ export function PremiumPaywall() {
                       aria-label="Remind me before my trial ends."
                       disabled={reminderBusy}
                       onClick={() => void handleToggleReminder()}
-                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fa98a] disabled:opacity-50 ${
+                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#818cf8] disabled:opacity-50 ${
                         reminderEnabled
-                          ? "border-[#7fa98a] bg-[#7fa98a]"
-                          : "border-white/20 bg-stone-800"
+                          ? "border-[#818cf8] bg-[#818cf8]"
+                          : "border-white/20 bg-slate-800"
                       }`}
                     >
                       <span
@@ -1929,7 +1996,7 @@ export function PremiumPaywall() {
           )}
 
           {/* Promo Code Entry */}
-          <div className="mt-4 rounded-2xl border border-white/10 bg-[#0f1b14] p-4">
+          <div className="mt-4 rounded-2xl border border-white/10 bg-[#0b1120] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -1937,7 +2004,7 @@ export function PremiumPaywall() {
                   setPromoOpen((prev) => !prev);
                   setPromoFeedback(null);
                 }}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[#a9c4ae] transition-colors hover:text-white"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[#a5b4fc] transition-colors hover:text-white"
               >
                 <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{promoOpen ? "Hide promo code" : "Have a promo code?"}</span>
@@ -1980,12 +2047,12 @@ export function PremiumPaywall() {
                   aria-label="Promo code"
                   maxLength={40}
                   disabled={promoBusy || !online}
-                  className="h-11 flex-1 rounded-xl border border-white/15 bg-[#0a140e] px-3.5 text-sm uppercase tracking-wide text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-stone-500 focus:border-[#7fa98a] focus:outline-none disabled:opacity-50"
+                  className="h-11 flex-1 rounded-xl border border-white/15 bg-[#060913] px-3.5 text-sm uppercase tracking-wide text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500 focus:border-[#818cf8] focus:outline-none disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={promoBusy || !online || promoCodeInput.trim().length < 2}
-                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#7fa98a] px-5 text-sm font-semibold text-[#0a140e] transition-opacity hover:opacity-90 disabled:opacity-40"
+                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#818cf8] px-5 text-sm font-semibold text-[#060913] transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
                   {promoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply code"}
                 </button>
@@ -2027,7 +2094,7 @@ export function PremiumPaywall() {
           >
             Everything included with MealMate Premium
           </h2>
-          <p className="mt-1 text-sm text-stone-300">
+          <p className="mt-1 text-sm text-slate-300">
             Practical everyday cooking tools designed around your preferences and kitchen.
           </p>
 
@@ -2037,14 +2104,14 @@ export function PremiumPaywall() {
               return (
                 <div
                   key={benefit.title}
-                  className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#0f1b14] p-4"
+                  className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#0b1120] p-4"
                 >
-                  <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-[#a9c4ae]">
+                  <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-[#a5b4fc]">
                     <Icon size={17} aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-white">{benefit.title}</h3>
-                    <p className="mt-0.5 text-xs leading-relaxed text-stone-300">
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
                       {benefit.description}
                     </p>
                   </div>
@@ -2054,10 +2121,10 @@ export function PremiumPaywall() {
           </div>
 
           {/* Transparent Free vs Premium Comparison (No fake prices) */}
-          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#0f1b14]">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1120]">
             <div className="border-b border-white/10 px-4 py-3 sm:px-5">
               <h3 className="text-sm font-semibold text-white">Compare Free vs MealMate Premium</h3>
-              <p className="mt-0.5 text-xs text-stone-400">
+              <p className="mt-0.5 text-xs text-slate-400">
                 Keep cooking with generous free recipes, or unlock Mia&apos;s full kitchen planner.
               </p>
             </div>
@@ -2097,9 +2164,9 @@ export function PremiumPaywall() {
                   key={row.feature}
                   className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 px-4 py-3 sm:px-5"
                 >
-                  <span className="font-medium text-stone-200">{row.feature}</span>
-                  <span className="text-stone-400">{row.free}</span>
-                  <span className="font-semibold text-[#a9c4ae] tabular-nums">{row.premium}</span>
+                  <span className="font-medium text-slate-200">{row.feature}</span>
+                  <span className="text-slate-400">{row.free}</span>
+                  <span className="font-semibold text-[#a5b4fc] tabular-nums">{row.premium}</span>
                 </div>
               ))}
             </div>
@@ -2107,15 +2174,15 @@ export function PremiumPaywall() {
         </section>
 
         {/* Trust & Transparency Footer */}
-        <footer className="mt-8 rounded-2xl border border-white/10 bg-[#0f1b14] p-4 text-xs leading-relaxed text-stone-400 sm:p-5">
+        <footer className="mt-8 rounded-2xl border border-white/10 bg-[#0b1120] p-4 text-xs leading-relaxed text-slate-400 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
-            <span className="inline-flex items-center gap-1.5 font-medium text-stone-200">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
               <Lock size={13} className="text-emerald-400" aria-hidden="true" />
               {store?.provider === "whop"
                 ? "Verified Whop checkout & subscription billing"
                 : "Verified RevenueCat & store billing"}
             </span>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-300">
               <button
                 type="button"
                 onClick={() => void perform("restore")}
@@ -2148,9 +2215,9 @@ export function PremiumPaywall() {
       {/* Persistent Bottom Sticky Purchase Panel */}
       <div className="paywall-sticky-dock">
         <div className="mx-auto max-w-4xl">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-300">
-            <span className="inline-flex items-center gap-1.5 font-medium text-stone-200">
-              <Lock size={12} className="text-[#7fa98a]" aria-hidden="true" />
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+              <Lock size={12} className="text-[#818cf8]" aria-hidden="true" />
               Secure subscription. Manage or cancel anytime.
             </span>
             {plan && (
@@ -2181,7 +2248,7 @@ export function PremiumPaywall() {
           </button>
 
           {plan && (
-            <p className="mt-1.5 text-center text-[11px] text-stone-400">
+            <p className="mt-1.5 text-center text-[11px] text-slate-400">
               {hasTrial
                 ? `${plan.trialDays}-day free trial, then ${effectivePlanPrice}/${plan.period}. Auto-renews unless cancelled.`
                 : `Billed ${effectivePlanPrice} per ${plan.period}. Auto-renews unless cancelled.`}
@@ -2200,7 +2267,7 @@ export function PremiumPaywall() {
           onClick={() => setAllPlansOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-t-3xl border border-white/15 bg-[#0f1b14] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:rounded-3xl sm:p-6"
+            className="w-full max-w-lg rounded-t-3xl border border-white/15 bg-[#0b1120] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:rounded-3xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
@@ -2208,7 +2275,7 @@ export function PremiumPaywall() {
                 <h2 id="all-plans-title" className="text-lg font-semibold text-white">
                   All MealMate Premium plans
                 </h2>
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-slate-400">
                   Live pricing from RevenueCat offering ({store?.offeringId ?? "default"})
                 </p>
               </div>
@@ -2216,7 +2283,7 @@ export function PremiumPaywall() {
                 type="button"
                 aria-label="Close all plans"
                 onClick={() => setAllPlansOpen(false)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-[#111a2e] text-stone-300 hover:text-white"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-[#111a2e] text-slate-300 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2236,8 +2303,8 @@ export function PremiumPaywall() {
                     }}
                     className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? "border-[#7fa98a] bg-[#162040]"
-                        : "border-white/10 bg-[#101f17] hover:border-white/25"
+                        ? "border-[#818cf8] bg-[#162040]"
+                        : "border-white/10 bg-[#0f172a] hover:border-white/25"
                     }`}
                   >
                     <div className="min-w-0">
@@ -2246,16 +2313,16 @@ export function PremiumPaywall() {
                           {planDisplayName(option.kind, option.title)}
                         </span>
                         {isSelected && (
-                          <span className="text-xs font-semibold text-[#a9c4ae]">· Selected</span>
+                          <span className="text-xs font-semibold text-[#a5b4fc]">· Selected</span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-stone-300">
+                      <p className="mt-0.5 text-xs text-slate-300">
                         {option.trialDays > 0
                           ? `${option.trialDays}-day free trial · Then ${option.price}/${option.period}`
                           : `Billed every ${option.period} · No trial`}
                       </p>
                       {option.productId && (
-                        <p className="mt-0.5 text-[11px] text-stone-500">
+                        <p className="mt-0.5 text-[11px] text-slate-500">
                           Product ID: {option.productId}
                         </p>
                       )}
@@ -2265,9 +2332,9 @@ export function PremiumPaywall() {
                       <div className="text-base font-bold text-white tabular-nums">
                         {option.price}
                       </div>
-                      <div className="text-[11px] text-stone-400">per {option.period}</div>
+                      <div className="text-[11px] text-slate-400">per {option.period}</div>
                       {monthlyEq && (
-                        <div className="text-[11px] font-medium text-[#a9c4ae] tabular-nums">
+                        <div className="text-[11px] font-medium text-[#a5b4fc] tabular-nums">
                           {monthlyEq}
                         </div>
                       )}

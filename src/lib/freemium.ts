@@ -1,4 +1,4 @@
-export const FREE_MIA_SEARCH_LIMIT = 2;
+export const FREE_MIA_SEARCH_LIMIT = 3;
 
 export const MIA_FREE_LIMIT_ERROR_CODE = "MIA_FREE_LIMIT" as const;
 
