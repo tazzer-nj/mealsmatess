@@ -24,6 +24,7 @@ import {
   sanitizeAuthRedirect,
 } from "@/lib/auth-redirect";
 import { isInAppBrowser, openInExternalBrowser } from "@/lib/in-app-browser";
+import { getAuthErrorMessage } from "@/lib/auth-errors";
 import {
   getRedirectResult,
   auth,
@@ -644,22 +645,7 @@ function AuthPage() {
       }
     } catch (err) {
       console.error("[Auth] submit error:", err);
-      const message = extractErrorMessage(err, "Authentication failed").toLowerCase();
-      const friendly =
-        message.includes("invalid login credentials") ||
-        message.includes("invalid email or password") ||
-        message.includes("auth/wrong-password") ||
-        message.includes("auth/user-not-found")
-          ? "Invalid email or password."
-          : message.includes("email not confirmed")
-            ? "Please verify your email before signing in."
-            : message.includes("already registered") || message.includes("already exists")
-              ? "An account with this email already exists. Sign in instead."
-              : message.includes("pwned") || message.includes("weak")
-                ? "That password is too weak. Choose a stronger password."
-                : message.includes("rate limit") || message.includes("too-many-requests")
-                  ? "Too many attempts. Please wait a minute and try again."
-                  : "Unable to sign in right now. Please check your details and try again.";
+      const friendly = getAuthErrorMessage(err, view === "signup" ? "signup" : "signin");
       setFormError(friendly);
       toast.error(friendly);
     } finally {
