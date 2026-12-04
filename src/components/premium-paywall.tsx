@@ -45,6 +45,7 @@ import {
   type PlanKind,
 } from "@/lib/billing-client";
 import { useCurrency } from "@/lib/currency";
+import { withTimeout } from "@/lib/async-timeout";
 import { assertServerObject } from "@/lib/server-result";
 import { RECIPE_PHOTOS } from "@/assets/recipes/manifest";
 import { MealMateLogo } from "@/components/mealmate-logo";
@@ -599,7 +600,11 @@ export function PremiumPaywall() {
         tier?: string;
         store?: string;
       }>(
-        userId ? await verifyMyPremium() : await verifyCheckout(),
+        await withTimeout(
+          userId ? verifyMyPremium() : verifyCheckout(),
+          15_000,
+          "Subscription verification timed out. Please try again.",
+        ),
         "Could not verify your subscription. Please try again.",
       );
       if (access.isPremium) {
@@ -993,7 +998,11 @@ export function PremiumPaywall() {
     setStatusNotice("");
     try {
       const access = assertServerObject<{ isPremium: boolean }>(
-        userId ? await verifyMyPremium() : await verifyCheckout(),
+        await withTimeout(
+          userId ? verifyMyPremium() : verifyCheckout(),
+          15_000,
+          "Subscription verification timed out. Please try again.",
+        ),
         "Could not refresh subscription status right now.",
       );
       if (userId) {
