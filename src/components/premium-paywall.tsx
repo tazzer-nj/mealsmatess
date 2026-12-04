@@ -928,15 +928,11 @@ export function PremiumPaywall() {
     return `${prefix} ${monthly.toFixed(0)}/mo`;
   };
 
-  const exitCheckoutPlan = store?.exitOfferPlan ?? yearlyPlan ?? plans[0] ?? null;
-  const exitDiscountedDisplay = useMemo(() => {
-    if (store?.exitOfferPlan) return store.exitOfferPlan.price;
-    const base = yearlyPlan ?? plans[0];
-    if (!base?.priceAmount || base.priceAmount <= 0) return null;
-    const discounted = (base.priceAmount * 0.8).toFixed(2);
-    const prefix = base.price.match(/^[^\d\s-]+/)?.[0] ?? "";
-    return `${prefix}${discounted}`;
-  }, [plans, store?.exitOfferPlan, yearlyPlan]);
+  // Only show the 20% offer when the store returns a real discounted product.
+  // Falling back to a computed price here would advertise a discount the
+  // checkout cannot honour.
+  const exitCheckoutPlan = store?.exitOfferPlan ?? null;
+  const exitDiscountedDisplay = store?.exitOfferPlan?.price ?? null;
   const effectivePlanPrice = useMemo(() => {
     if (!plan) return "";
     if (!appliedPromo) return plan.price;
@@ -1429,18 +1425,21 @@ export function PremiumPaywall() {
           >
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#7fa98a]/40 bg-[#7fa98a]/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#a9c4ae]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              20% Off Year 1
+              {exitCheckoutPlan ? "20% Off Year 1" : "A little more time"}
             </div>
 
             <h1
               id="exit-offer-heading"
               className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-4xl"
             >
-              Wait — take 20% off Year 1
+              {exitCheckoutPlan
+                ? "Wait — take 20% off Year 1"
+                : "Before you go, here's what Premium unlocks."}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-stone-300 sm:text-base">
-              Unlock unlimited Mia AI kitchen coaching, weekly meal planning, food photo scanning,
-              and personalised recipes before you go.
+              {exitCheckoutPlan
+                ? "Unlock unlimited Mia AI kitchen coaching, weekly meal planning, food photo scanning, and personalised recipes before you go."
+                : "Your personalised discount isn't available right now, so we won't show a price we can't honour. You can still review the standard plans or continue with MealMate Free."}
             </p>
 
             {exitCheckoutPlan ? (
@@ -1464,12 +1463,6 @@ export function PremiumPaywall() {
                           {" "}
                           / {exitCheckoutPlan.period}
                         </span>
-                      </div>
-                    )}
-                    {yearlyPlan && !store?.exitOfferPlan && (
-                      <div className="text-xs text-stone-400 tabular-nums">
-                        <span className="line-through">{yearlyPlan.price}</span> standard rate · 20%
-                        off reference
                       </div>
                     )}
                     {store?.exitOfferPlan && yearlyPlan && (
@@ -1502,8 +1495,27 @@ export function PremiumPaywall() {
               </div>
             ) : (
               <div className="mt-6 rounded-2xl border border-white/10 bg-[#0f1b14] p-5 text-sm text-stone-300">
-                Live store pricing couldn’t be loaded right now. You can retry loading plans or
-                dismiss to explore MealMate’s Dining features.
+                <p>
+                  No valid discounted product is configured for this account right now. We won't
+                  invent a discount or a crossed-out price.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setStage("primary")}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/15"
+                  >
+                    Review standard plans
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exitingFree}
+                    onClick={() => void dismissToFreeMode()}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium text-stone-300 underline underline-offset-4 hover:text-white disabled:opacity-40"
+                  >
+                    Continue with Free
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1535,32 +1547,50 @@ export function PremiumPaywall() {
 
         <div className="paywall-sticky-dock">
           <div className="mx-auto max-w-2xl">
-            <button
-              type="button"
-              className="paywall-cta"
-              disabled={!online || busy || !exitCheckoutPlan}
-              onClick={() =>
-                void perform(
-                  pendingVerification ? "verify" : "purchase",
-                  exitCheckoutPlan ?? undefined,
-                )
-              }
-            >
-              {busy ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <>
-                  <span>
-                    {pendingVerification
-                      ? "Check subscription access"
-                      : exitHasTrial
-                        ? "Claim 20% off Year 1 + Free Trial"
-                        : "Claim 20% off Year 1"}
-                  </span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </>
-              )}
-            </button>
+            {exitCheckoutPlan ? (
+              <button
+                type="button"
+                className="paywall-cta"
+                disabled={!online || busy}
+                onClick={() =>
+                  void perform(
+                    pendingVerification ? "verify" : "purchase",
+                    exitCheckoutPlan ?? undefined,
+                  )
+                }
+              >
+                {busy ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    <span>
+                      {pendingVerification
+                        ? "Check subscription access"
+                        : exitHasTrial
+                          ? "Claim 20% off Year 1 + Free Trial"
+                          : "Claim 20% off Year 1"}
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="paywall-cta"
+                disabled={exitingFree}
+                onClick={() => void dismissToFreeMode()}
+              >
+                {exitingFree ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    <span>Continue with MealMate Free</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </main>
@@ -1662,11 +1692,13 @@ export function PremiumPaywall() {
               MealMate Premium
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
-              Make every meal count.
+              {plan?.trialDays
+                ? `Enjoy ${plan.trialDays} days of MealMate Premium on us.`
+                : "Make every meal count."}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-stone-300 sm:text-base">
-              Discover recipes, plan your meals, organise your kitchen and enjoy smarter cooking
-              with MealMate Premium.
+              Discover recipes, plan your meals and experience everything Mia can do for you.
+              {plan?.trialDays ? ` Your first ${plan.trialDays} days are free.` : ""}
             </p>
           </div>
         </section>
@@ -2070,8 +2102,13 @@ export function PremiumPaywall() {
                 },
                 {
                   feature: "Mia AI cooking guidance",
-                  free: "10 prompts / day",
+                  free: "3 messages / day",
                   premium: "Unlimited + Voice Mode",
+                },
+                {
+                  feature: "AI recipe generation",
+                  free: "4 recipes / day",
+                  premium: "Unlimited",
                 },
                 {
                   feature: "Weekly meal planner & auto grocery lists",

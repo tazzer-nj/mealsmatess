@@ -2,6 +2,7 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";
+import { FREE_MIA_SEARCH_LIMIT, FREE_RECIPE_GENERATION_LIMIT } from "@/lib/freemium";
 
 const loadPremiumService = createServerOnlyFn(() => import("@/server/revenuecat"));
 
@@ -21,6 +22,55 @@ export const getMyEntitlement = createServerFn({ method: "GET" })
     return verifyAccountAccess(context.userId, undefined, context.claims);
   });
 
+type FreeQuotaResult = {
+  isPremium: boolean;
+  trialActive: boolean;
+  freeUsed: number;
+  freeLimit: number;
+  freeRemaining: number;
+  resetsAt?: string | null;
+};
+
+function emptyFreeQuota(limit: number): FreeQuotaResult {
+  return {
+    isPremium: false,
+    trialActive: false,
+    freeUsed: 0,
+    freeLimit: limit,
+    freeRemaining: limit,
+    resetsAt: null,
+  };
+}
+
+async function loadFreeQuota(
+  context: {
+    userId: string;
+    claims?: Record<string, unknown>;
+    firebase: {
+      rpc: (
+        name: string,
+        params?: Record<string, unknown>,
+      ) => Promise<{ data: unknown; error: unknown }>;
+    };
+  },
+  feature: "mia" | "recipe",
+  deviceFingerprint?: string,
+): Promise<FreeQuotaResult> {
+  const fallbackLimit = feature === "recipe" ? FREE_RECIPE_GENERATION_LIMIT : FREE_MIA_SEARCH_LIMIT;
+  try {
+    const { data: quotaData, error } = await context.firebase.rpc("get_free_quota", {
+      _user_id: context.userId,
+      _feature: feature,
+      _device_fingerprint: deviceFingerprint ?? null,
+      _email: typeof context.claims?.["email"] === "string" ? context.claims["email"] : null,
+    });
+    if (error || !quotaData) return emptyFreeQuota(fallbackLimit);
+    return quotaData as FreeQuotaResult;
+  } catch {
+    return emptyFreeQuota(fallbackLimit);
+  }
+}
+
 export const getMyMiaQuota = createServerFn({ method: "GET" })
   .middleware([requireFirebaseAuth])
   .validator((value: unknown) =>
@@ -29,39 +79,17 @@ export const getMyMiaQuota = createServerFn({ method: "GET" })
       .optional()
       .parse(value),
   )
-  .handler(async ({ data, context }) => {
-    try {
-      const { data: quotaData, error } = await context.firebase.rpc("get_mia_quota", {
-        _user_id: context.userId,
-        _device_fingerprint: data?.deviceFingerprint ?? null,
-        _email: typeof context.claims?.["email"] === "string" ? context.claims["email"] : null,
-      });
-      if (error || !quotaData) {
-        return {
-          isPremium: false,
-          trialActive: false,
-          freeUsed: 0,
-          freeLimit: 2,
-          freeRemaining: 2,
-        };
-      }
-      return quotaData as {
-        isPremium: boolean;
-        trialActive: boolean;
-        freeUsed: number;
-        freeLimit: number;
-        freeRemaining: number;
-      };
-    } catch {
-      return {
-        isPremium: false,
-        trialActive: false,
-        freeUsed: 0,
-        freeLimit: 2,
-        freeRemaining: 2,
-      };
-    }
-  });
+  .handler(async ({ data, context }) => loadFreeQuota(context, "mia", data?.deviceFingerprint));
+
+export const getMyRecipeQuota = createServerFn({ method: "GET" })
+  .middleware([requireFirebaseAuth])
+  .validator((value: unknown) =>
+    z
+      .object({ deviceFingerprint: z.string().max(128).optional() })
+      .optional()
+      .parse(value),
+  )
+  .handler(async ({ data, context }) => loadFreeQuota(context, "recipe", data?.deviceFingerprint));
 
 // ---------- Usage ----------
 // Plan allowance summary (server-calculated from the database; limits are configurable in app_settings).

@@ -150,7 +150,7 @@ export async function postAuthenticatedAi<T>(
   const data = (await response.json().catch(() => null)) as ApiResponse | null;
   if (!response.ok) {
     if (response.status === 402 || data?.code === MIA_FREE_LIMIT_ERROR_CODE) {
-      const freeLimit = typeof data?.freeLimit === "number" ? (data.freeLimit as number) : 2;
+      const freeLimit = typeof data?.freeLimit === "number" ? (data.freeLimit as number) : 3;
       const freeUsed = typeof data?.freeUsed === "number" ? (data.freeUsed as number) : freeLimit;
       const freeRemaining =
         typeof data?.freeRemaining === "number" ? (data.freeRemaining as number) : 0;

@@ -23,7 +23,7 @@ He established MealMate with a clear vision: to make cooking, meal discovery, gr
 
 ## 3. Core MealMate Features & Capabilities
 
-MealMate connects every stage of the daily food workflow inside a cohesive cross-platform experience (Web, iOS, and Android), with a 3-day free trial included across Monthly, Annual, and Family plans:
+MealMate connects every stage of the daily food workflow inside a cohesive cross-platform experience (Web, iOS, and Android), with a 7-day free trial included across Monthly, Annual, and Family plans:
 
 1. **Mia (AI Voice Sous Chef)**: Hands-free, voice-first and visual kitchen assistant guiding users step-by-step while cooking, answering ingredient questions, and pacing prep.
 2. **Fridge & Ingredient Photo Scanner**: Camera-powered scanning that recognizes ingredients on hand and matches or generates complete recipes in seconds.

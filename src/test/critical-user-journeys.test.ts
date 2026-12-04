@@ -73,16 +73,16 @@ describe("Critical User Journeys (12 Core Flows)", () => {
 
   // Journey 3: View the paywall
   describe("Journey 3: View the paywall", () => {
-    it("configures Yearly, Monthly, and Family subscription options with 3-day trial", () => {
+    it("configures Yearly, Monthly, and Family subscription options with 7-day trial", () => {
       const plans = [
-        { id: "premium_yearly", kind: "yearly", price: "R399.00", period: "year", trialDays: 3 },
-        { id: "premium_monthly", kind: "monthly", price: "R189.00", period: "month", trialDays: 3 },
-        { id: "premium_family", kind: "family", price: "R249.00", period: "month", trialDays: 3 },
+        { id: "premium_yearly", kind: "yearly", price: "R399.00", period: "year", trialDays: 7 },
+        { id: "premium_monthly", kind: "monthly", price: "R189.00", period: "month", trialDays: 7 },
+        { id: "premium_family", kind: "family", price: "R249.00", period: "month", trialDays: 7 },
       ];
 
       expect(plans).toHaveLength(3);
       plans.forEach((plan) => {
-        expect(plan.trialDays).toBe(3);
+        expect(plan.trialDays).toBe(7);
         expect(plan.price).toMatch(/R\d+/);
       });
 

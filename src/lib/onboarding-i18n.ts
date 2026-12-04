@@ -81,38 +81,43 @@ export const ONBOARDING_EN: OnboardingLocaleBundle = {
   steps: [
     {
       stepName: "Welcome",
-      title: "Personalize your kitchen",
-      desc: "Let's make mealtime better. Tailor MealMate to your household, tastes, and rhythm.",
+      title: "Let's get you cooking.",
+      desc: "A few quick questions and Mia will tailor recipes, meal plans and pantry ideas to your household. It takes about two minutes.",
     },
     {
       stepName: "Goals",
-      title: "Set your cooking goals",
+      title: "What are your food goals?",
       desc: "Tell us what matters most so every recipe and weekly plan fits your life.",
     },
     {
-      stepName: "Dietary preferences",
-      title: "Dietary preferences",
-      desc: "From plant-based to halal or keto, keep your daily recipe feed aligned with how you eat.",
+      stepName: "Health",
+      title: "How do you want to feel?",
+      desc: "Optional health goals help Mia keep nutrition guidance practical and age-appropriate.",
     },
     {
-      stepName: "Allergies",
-      title: "Allergies & intolerances",
-      desc: "Keep your kitchen safe. MealMate filters out unsafe ingredients automatically.",
+      stepName: "Habits",
+      title: "What does mealtime look like?",
+      desc: "Your cooking rhythm helps us suggest meals that fit your real week.",
     },
     {
-      stepName: "Flavours",
-      title: "Favourite flavours",
-      desc: "Choose the cuisines you crave most, from South African staples to world classics.",
+      stepName: "Dietary needs",
+      title: "Dietary preferences & allergies",
+      desc: "Keep your kitchen safe. MealMate filters out ingredients that conflict with your needs.",
     },
     {
       stepName: "Cooking style",
-      title: "Skill level & pace",
-      desc: "We'll recommend meals matched to your comfort in the kitchen and available time.",
+      title: "How confident are you in the kitchen?",
+      desc: "We'll recommend meals matched to your comfort, available time and food budget.",
     },
     {
       stepName: "Discovery",
       title: "How did you discover MealMate?",
       desc: "Let us know how you found us and preview your tailored kitchen setup before diving in.",
+    },
+    {
+      stepName: "Ready",
+      title: "Your kitchen, personalised.",
+      desc: "Here's what MealMate learned about you. You can change any of it later in Settings.",
     },
   ],
   fields: {

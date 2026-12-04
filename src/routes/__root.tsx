@@ -228,7 +228,7 @@ const MEALMATE_SCHEMA_JSON_LD = JSON.stringify({
     "@type": "Offer",
     price: "0",
     priceCurrency: "USD",
-    description: "3-day free trial included across Monthly, Annual, and Family plans",
+    description: "7-day free trial included across Monthly, Annual, and Family plans",
   },
 });
 

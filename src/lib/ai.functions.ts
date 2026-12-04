@@ -13,6 +13,7 @@ import { z } from "zod";
 import { slugify } from "@/lib/slug";
 import { curatedRecipeImageUrl } from "@/lib/recipe-image";
 import { requirePremium } from "@/lib/premium-middleware";
+import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";
 import { enforceRateLimit, auditLog, trackEvent } from "@/lib/security.server";
 
@@ -117,9 +118,8 @@ function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
 
 // Surprise Me — signed-in users only, rate limited to 10/min per user
 export const surpriseMe = createServerFn({ method: "POST" })
-  .middleware([requirePremium])
+  .middleware([requireFirebaseAuth])
   .handler(async ({ context }) => {
-    await requireAiCredit(context.userId);
     await enforceRateLimit("ai_generate", context.userId, 10);
     const { firebaseAdmin } = await loadFirebaseAdmin();
     const { data: savedProfile } = await firebaseAdmin
@@ -142,6 +142,11 @@ export const surpriseMe = createServerFn({ method: "POST" })
       const recipe = await callModel(
         `Surprise the user with ${theme}. Pick something delightful and specific, not generic. Include one fun fact. Saved preferences: ${profile ? preferenceSummary(profile.preferences) : "none specified"}. Dietary preferences: ${(profile?.dietary_preferences ?? []).join(", ") || "none specified"}. Allergies that must be excluded: ${(profile?.allergies ?? []).join(", ") || "none specified"}.`,
       );
+      await requireAiCredit(context.userId, {
+        allowFreeTier: true,
+        feature: "recipe",
+        email: typeof context.claims?.email === "string" ? context.claims.email : null,
+      });
       const row = toDbRecipe(recipe, context.userId);
       const { data, error } = await firebaseAdmin
         .from("recipes")
@@ -188,7 +193,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
 
 // Search / generate a specific recipe — signed-in users only, rate limited.
 export const generateRecipe = createServerFn({ method: "POST" })
-  .middleware([requirePremium])
+  .middleware([requireFirebaseAuth])
   .validator((v: unknown) =>
     z
       .object({
@@ -244,7 +249,6 @@ export const generateRecipe = createServerFn({ method: "POST" })
           }
         }
 
-        await requireAiCredit(context.userId);
         const { data: savedProfile } = await firebaseAdmin
           .from("profiles")
           .select("allergies,dietary_preferences,preferences")
@@ -281,6 +285,13 @@ export const generateRecipe = createServerFn({ method: "POST" })
             "The generated recipe conflicted with a saved allergy. Please try again.",
           );
         }
+        // Consume only after a valid recipe exists, so failed generations never
+        // use up a free or paid allowance.
+        await requireAiCredit(context.userId, {
+          allowFreeTier: true,
+          feature: "recipe",
+          email: typeof context.claims?.email === "string" ? context.claims.email : null,
+        });
         const row = toDbRecipe(recipe, context.userId);
         const { data: inserted, error } = await firebaseAdmin
           .from("recipes")

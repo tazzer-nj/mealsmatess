@@ -349,7 +349,7 @@ function RecipesPage() {
     if (!query.trim() || busy) return;
     if (!isPremium) {
       if (upgradeModal) {
-        upgradeModal.open("Start your 3-day free trial to create custom AI recipes.");
+        upgradeModal.open("Start your 7-day free trial to create custom AI recipes.");
       } else {
         await navigate({ to: "/premium" });
       }
@@ -378,7 +378,7 @@ function RecipesPage() {
     if (busy) return;
     if (!isPremium) {
       if (upgradeModal) {
-        upgradeModal.open("Start your 3-day free trial to generate unlimited surprise AI recipes.");
+        upgradeModal.open("Start your 7-day free trial to generate unlimited surprise AI recipes.");
       } else {
         await navigate({ to: "/premium" });
       }

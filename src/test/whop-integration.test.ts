@@ -308,7 +308,7 @@ describe("Whop OAuth 2.1 + PKCE & sealed httpOnly session", () => {
 });
 
 describe("Whop Checkout Configuration & Embedded Billing Store", () => {
-  it("creates checkout configuration with 3-day free trial inline variant or existing plan ID", async () => {
+  it("creates checkout configuration with 7-day free trial inline variant or existing plan ID", async () => {
     const { createWhopCheckoutConfig } = await import("@/server/whop");
     hoisted.checkoutCreate.mockResolvedValue({ id: "ch_test_yearly" });
 
@@ -333,7 +333,7 @@ describe("Whop Checkout Configuration & Embedded Billing Store", () => {
           currency: "usd",
           initial_price: 0,
           renewal_price: 79.99,
-          trial_period_days: 3,
+          trial_period_days: 7,
         }),
       }),
     );
@@ -355,7 +355,7 @@ describe("Whop Checkout Configuration & Embedded Billing Store", () => {
     );
   });
 
-  it("exposes Whop web plans with 3-day trial when provider is whop", async () => {
+  it("exposes Whop web plans with 7-day trial when provider is whop", async () => {
     const { loadBillingStore } = await import("@/lib/billing-client");
     const store = await loadBillingStore({
       appUserId: "user_1",
@@ -369,14 +369,14 @@ describe("Whop Checkout Configuration & Embedded Billing Store", () => {
     });
     expect(store.provider).toBe("whop");
     expect(store.plans.map((p) => [p.kind, p.price, p.period, p.trialDays])).toEqual([
-      ["monthly", "$9.99", "month", 3],
-      ["yearly", "$79.99", "year", 3],
-      ["family", "$119.99", "year", 3],
+      ["monthly", "$9.99", "month", 7],
+      ["yearly", "$79.99", "year", 7],
+      ["family", "$119.99", "year", 7],
     ]);
     expect(store.exitOfferPlan).toMatchObject({
       whopPlanKind: "yearly_exit",
       price: "$63.99",
-      trialDays: 3,
+      trialDays: 7,
     });
   });
 });

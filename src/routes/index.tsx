@@ -55,6 +55,8 @@ import { Button } from "@/components/ui/button";
 import { PlanStatusCard } from "@/components/plan-status-card";
 import { AdSlot } from "@/components/ad-slot";
 import { usePreferences } from "@/hooks/use-preferences";
+import { usePremium } from "@/hooks/use-premium";
+import { getMyRecipeQuota } from "@/lib/premium.functions";
 import { isAvoided, personalize } from "@/lib/preferences";
 import { pickDailyRecommendation, pickPantryMatches } from "@/lib/mia-companion";
 import { getSeasonalCollectionsForDate } from "@/lib/seasonal-collections";
@@ -126,9 +128,17 @@ function Index() {
   const queryClient = useQueryClient();
   const { user, loading: sessionLoading } = useSession();
   const { preferences, hasPreferences } = usePreferences();
+  const { isPremium } = usePremium();
   const mia = useOptionalMia();
   const todayIso = new Date().toISOString().slice(0, 10);
   const weekKey = getCurrentWeekKey();
+  const { data: recipeQuota } = useQuery({
+    queryKey: ["free-quota", "recipe", user?.id, todayIso],
+    queryFn: () => getMyRecipeQuota(),
+    enabled: Boolean(user && !isPremium),
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const {
     data: trendingRaw = [],
@@ -232,6 +242,7 @@ function Index() {
         },
       });
       if (result.kind === "generated") {
+        void queryClient.invalidateQueries({ queryKey: ["free-quota", "recipe"] });
         await navigate({ to: "/recipe/$slug", params: { slug: result.slug } });
       } else {
         await navigate({ to: "/recipes", search: { q } });
@@ -255,6 +266,7 @@ function Index() {
       const res = await surpriseMe();
       if (res?.slug) {
         mia?.setMood("excited");
+        void queryClient.invalidateQueries({ queryKey: ["free-quota", "recipe"] });
         await queryClient.invalidateQueries({ queryKey: ["recipes"] });
         await navigate({ to: "/recipe/$slug", params: { slug: res.slug } });
         return;
@@ -416,6 +428,20 @@ function Index() {
           </div>
         )}
       </form>
+
+      {!isPremium && recipeQuota && (
+        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-muted-foreground">
+          <span className="tabular-nums">
+            <strong className="font-semibold text-foreground">
+              {recipeQuota.freeRemaining} of {recipeQuota.freeLimit}
+            </strong>{" "}
+            free recipe generations left today
+          </span>
+          <Link to="/premium" className="font-semibold text-primary hover:underline">
+            Go Premium
+          </Link>
+        </div>
+      )}
 
       {/* Interactive Category Navigation Shortcuts */}
       <section className="px-4 pt-4" aria-label="Browse categories">

@@ -73,11 +73,7 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
       }
     } else if (state === "application_ready") {
       if (holdingResults) return;
-      if (
-        pathname === "/onboarding" ||
-        pathname === "/welcome" ||
-        (isAdmin && pathname === "/premium")
-      ) {
+      if (pathname === "/onboarding" || pathname === "/welcome") {
         void navigate({ to: "/", replace: true });
       }
     }

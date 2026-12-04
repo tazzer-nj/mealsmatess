@@ -79,7 +79,7 @@ beforeEach(() => {
         kind: "yearly",
         price: "R399.00",
         period: "year",
-        trialDays: 3,
+        trialDays: 7,
         purchase: mocks.purchase,
       },
     ],
@@ -135,7 +135,7 @@ describe("onboarding and mandatory paywall", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(screen.queryByText(/Continue Free|Skip|Close paywall/)).not.toBeInTheDocument();
-    expect(screen.getByText(/3-day free trial, then R399\.00\/year/)).toBeInTheDocument();
+    expect(screen.getByText(/7-day free trial, then R399\.00\/year/)).toBeInTheDocument();
   });
 
   it("handles pending store payments without opening the app", async () => {
@@ -236,7 +236,7 @@ describe("onboarding and mandatory paywall", () => {
           kind: "yearly",
           price: "R399.00",
           period: "year",
-          trialDays: 3,
+          trialDays: 7,
           purchase: mocks.purchase,
         },
         {
@@ -260,7 +260,7 @@ describe("onboarding and mandatory paywall", () => {
     });
     mount(<PremiumPaywall />);
     await screen.findAllByText("R399.00");
-    expect(screen.getByText(/Start your 3-day free trial/)).toBeInTheDocument();
+    expect(screen.getByText(/Start your 7-day free trial/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Monthly Premium"));
     expect(screen.getByRole("button", { name: "Subscribe to Premium" })).toBeEnabled();

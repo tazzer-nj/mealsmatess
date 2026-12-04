@@ -355,7 +355,7 @@ function ScanPage() {
       <PremiumFeatureLock
         featureLabel="Smart Scanner"
         title="Scan ingredients and dishes"
-        description="Identify pantry ingredients or a plated meal from a photo, then turn the result into recipes and meal plans with your 3-day free trial."
+        description="Identify pantry ingredients or a plated meal from a photo, then turn the result into recipes and meal plans with your 7-day free trial."
       />
     );
   }

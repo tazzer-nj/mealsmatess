@@ -64,6 +64,14 @@ export function toastRecipeGenerationError(err: unknown) {
     });
     return;
   }
+  if (/free recipe generations|MEALMATE_LIMIT_RECIPE/i.test(message)) {
+    toast.message("Daily recipe limit reached", {
+      description:
+        "You've used your 4 free recipe generations today. Upgrade to MealMate Premium for unlimited recipes.",
+      action: { label: "Upgrade", onClick: () => (window.location.href = "/premium") },
+    });
+    return;
+  }
   if (/MEALMATE_LIMIT_AI_/i.test(message)) {
     toast.message("Mia AI allowance reached", {
       description: message.replace(/^MEALMATE_LIMIT_AI_(DAILY|MONTHLY):\s*/i, ""),

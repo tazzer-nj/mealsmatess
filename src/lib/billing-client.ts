@@ -494,7 +494,7 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
         ...mPrice,
         period: "month",
         periodUnit: "month",
-        trialDays: 3,
+        trialDays: 7,
         purchase: async () => ({ provider: "whop", planKind: "monthly" }),
       },
       {
@@ -507,7 +507,7 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
         ...yPrice,
         period: "year",
         periodUnit: "year",
-        trialDays: 3,
+        trialDays: 7,
         purchase: async () => ({ provider: "whop", planKind: "yearly" }),
       },
       {
@@ -520,7 +520,7 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
         ...fPrice,
         period: "year",
         periodUnit: "year",
-        trialDays: 3,
+        trialDays: 7,
         purchase: async () => ({ provider: "whop", planKind: "family" }),
       },
     ];
@@ -534,7 +534,7 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
       ...ePrice,
       period: "year",
       periodUnit: "year",
-      trialDays: 3,
+      trialDays: 7,
       purchase: async () => ({ provider: "whop", planKind: "yearly_exit" }),
     };
 

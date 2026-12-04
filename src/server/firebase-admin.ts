@@ -689,7 +689,17 @@ function startOfUtcMonth(date = new Date()) {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
 
-const FREE_MIA_LIFETIME_LIMIT = 2;
+const FREE_DAILY_LIMITS = {
+  mia: 3,
+  recipe: 4,
+} as const;
+
+type FreeFeature = keyof typeof FREE_DAILY_LIMITS;
+
+function normalizeFreeFeature(value: unknown): FreeFeature {
+  return String(value ?? "mia").toLowerCase() === "recipe" ? "recipe" : "mia";
+}
+
 const TRIAL_DAILY_FAIR_USE_LIMIT = 25;
 const PAID_DAILY_FAIR_USE_LIMIT = 150;
 
@@ -848,12 +858,17 @@ async function runRpc(name: string, args: Record<string, unknown>): Promise<DbRe
           return { data: { allowed: true, premium: true }, error: null };
         }
 
+        const feature = normalizeFreeFeature(args["_feature"]);
+        const dailyLimit = FREE_DAILY_LIMITS[feature];
         const email = await resolveQuotaEmail(db, userId, args["_email"]);
         const deviceFp = normalizeDeviceFp(args["_device_fingerprint"]);
-        const uidRef = db.collection("mia_free_quotas").doc(userId);
-        const emailRef = email ? db.collection("mia_email_quotas").doc(sha256Hex(email)) : null;
+        const quotaCollection = db.collection("free_daily_quotas");
+        const uidRef = quotaCollection.doc(`${feature}_${dayKey}_uid_${userId}`);
+        const emailRef = email
+          ? quotaCollection.doc(`${feature}_${dayKey}_email_${sha256Hex(email)}`)
+          : null;
         const deviceRef = deviceFp
-          ? db.collection("mia_device_quotas").doc(sha256Hex(deviceFp))
+          ? quotaCollection.doc(`${feature}_${dayKey}_device_${sha256Hex(deviceFp)}`)
           : null;
 
         const freeOutcome = await db.runTransaction(async (tx) => {
@@ -867,73 +882,66 @@ async function runRpc(name: string, args: Record<string, unknown>): Promise<DbRe
             Number(emailSnap?.data()?.["used"] ?? 0),
             Number(deviceSnap?.data()?.["used"] ?? 0),
           );
-          if (used >= FREE_MIA_LIFETIME_LIMIT) {
+          if (used >= dailyLimit) {
             return {
               allowed: false as const,
               reason: "free_limit" as const,
+              feature,
+              resets_at: nextDayIso,
               used,
-              limit: FREE_MIA_LIFETIME_LIMIT,
+              limit: dailyLimit,
               remaining: 0,
             };
           }
           const next = used + 1;
           const nowIso = new Date().toISOString();
-          tx.set(
-            uidRef,
-            {
-              user_id: userId,
-              used: next,
-              limit: FREE_MIA_LIFETIME_LIMIT,
-              updated_at: nowIso,
-            },
-            { merge: true },
-          );
+          const payload = {
+            user_id: userId,
+            feature,
+            period_key: dayKey,
+            used: next,
+            limit: dailyLimit,
+            resets_at: nextDayIso,
+            updated_at: nowIso,
+          };
+          tx.set(uidRef, payload, { merge: true });
           if (emailRef) {
-            tx.set(
-              emailRef,
-              {
-                used: next,
-                limit: FREE_MIA_LIFETIME_LIMIT,
-                last_user_id: userId,
-                updated_at: nowIso,
-              },
-              { merge: true },
-            );
+            tx.set(emailRef, { ...payload, last_user_id: userId }, { merge: true });
           }
           if (deviceRef) {
-            tx.set(
-              deviceRef,
-              {
-                used: next,
-                limit: FREE_MIA_LIFETIME_LIMIT,
-                last_user_id: userId,
-                updated_at: nowIso,
-              },
-              { merge: true },
-            );
+            tx.set(deviceRef, { ...payload, last_user_id: userId }, { merge: true });
           }
           return {
             allowed: true as const,
             premium: false as const,
             trial: false as const,
             tier: "free",
+            feature,
+            resets_at: nextDayIso,
             used: next,
-            limit: FREE_MIA_LIFETIME_LIMIT,
-            remaining: Math.max(0, FREE_MIA_LIFETIME_LIMIT - next),
+            limit: dailyLimit,
+            remaining: Math.max(0, dailyLimit - next),
           };
         });
         return { data: freeOutcome, error: null };
       }
-      case "get_mia_quota": {
+      case "get_mia_quota":
+      case "get_free_quota": {
         const userId = String(args["_user_id"] ?? "");
+        const feature = normalizeFreeFeature(args["_feature"]);
+        const dailyLimit = FREE_DAILY_LIMITS[feature];
+        const dayKey = startOfUtcDay().toISOString().slice(0, 10);
+        const resetsAt = new Date(startOfUtcDay().getTime() + 86_400_000).toISOString();
         if (!userId) {
           return {
             data: {
               isPremium: false,
               trialActive: false,
+              feature,
               freeUsed: 0,
-              freeLimit: FREE_MIA_LIFETIME_LIMIT,
-              freeRemaining: FREE_MIA_LIFETIME_LIMIT,
+              freeLimit: dailyLimit,
+              freeRemaining: dailyLimit,
+              resetsAt,
             },
             error: null,
           };
@@ -945,26 +953,29 @@ async function runRpc(name: string, args: Record<string, unknown>): Promise<DbRe
             data: {
               isPremium: true,
               trialActive: Boolean(access.trialActive),
+              feature,
               freeUsed: 0,
-              freeLimit: FREE_MIA_LIFETIME_LIMIT,
-              freeRemaining: FREE_MIA_LIFETIME_LIMIT,
+              freeLimit: dailyLimit,
+              freeRemaining: dailyLimit,
+              resetsAt,
             },
             error: null,
           };
         }
         const email = await resolveQuotaEmail(db, userId, args["_email"]);
         const deviceFp = normalizeDeviceFp(args["_device_fingerprint"]);
+        const quotaCollection = db.collection("free_daily_quotas");
         const [uidSnap, emailSnap, deviceSnap] = await Promise.all([
-          db.collection("mia_free_quotas").doc(userId).get(),
+          quotaCollection.doc(`${feature}_${dayKey}_uid_${userId}`).get(),
           email
-            ? db.collection("mia_email_quotas").doc(sha256Hex(email)).get()
+            ? quotaCollection.doc(`${feature}_${dayKey}_email_${sha256Hex(email)}`).get()
             : Promise.resolve(null),
           deviceFp
-            ? db.collection("mia_device_quotas").doc(sha256Hex(deviceFp)).get()
+            ? quotaCollection.doc(`${feature}_${dayKey}_device_${sha256Hex(deviceFp)}`).get()
             : Promise.resolve(null),
         ]);
         const used = Math.min(
-          FREE_MIA_LIFETIME_LIMIT,
+          dailyLimit,
           Math.max(
             Number(uidSnap.data()?.["used"] ?? 0),
             Number(emailSnap?.data()?.["used"] ?? 0),
@@ -975,9 +986,11 @@ async function runRpc(name: string, args: Record<string, unknown>): Promise<DbRe
           data: {
             isPremium: false,
             trialActive: false,
+            feature,
             freeUsed: used,
-            freeLimit: FREE_MIA_LIFETIME_LIMIT,
-            freeRemaining: Math.max(0, FREE_MIA_LIFETIME_LIMIT - used),
+            freeLimit: dailyLimit,
+            freeRemaining: Math.max(0, dailyLimit - used),
+            resetsAt,
           },
           error: null,
         };

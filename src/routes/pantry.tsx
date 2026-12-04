@@ -267,7 +267,7 @@ function PantryPage() {
       <PremiumFeatureLock
         featureLabel="Smart Pantry"
         title="Cook from what you already have"
-        description="Track pantry inventory, catch ingredients before they expire, and match recipes automatically with your 3-day free trial."
+        description="Track pantry inventory, catch ingredients before they expire, and match recipes automatically with your 7-day free trial."
       />
     );
   }

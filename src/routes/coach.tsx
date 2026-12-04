@@ -129,7 +129,7 @@ function CoachPage() {
       <PremiumFeatureLock
         featureLabel="AI Nutrition Coach"
         title="Personalised nutrition coaching"
-        description="Get daily guidance tuned to your allergies, fitness goals, and household budget with a 3-day free trial."
+        description="Get daily guidance tuned to your allergies, fitness goals, and household budget with a 7-day free trial."
       />
     );
   }

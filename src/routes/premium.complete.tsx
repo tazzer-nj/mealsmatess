@@ -135,7 +135,7 @@ function PremiumCompletePage() {
             <h1 className="text-2xl font-semibold tracking-tight">Checkout canceled</h1>
             <p className="text-sm text-muted-foreground">
               You weren&apos;t charged. Return to choose a plan whenever you&apos;re ready to start
-              your 3-day free trial.
+              your 7-day free trial.
             </p>
             <Link
               to="/premium"

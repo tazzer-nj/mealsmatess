@@ -140,7 +140,7 @@ describe("Admin direct login access", () => {
     expect(screen.getByText("Verify your email")).toBeInTheDocument();
   });
 
-  it("redirects admins straight to / from /onboarding and /premium inside ConsumerAccessGate", async () => {
+  it("keeps the premium page reachable for admins inside ConsumerAccessGate", async () => {
     mocks.session = {
       user: { id: "uid-admin", email: "ttmine60@gmail.com", emailVerified: true },
       loading: false,
@@ -153,7 +153,8 @@ describe("Admin direct login access", () => {
       </ConsumerAccessGate>,
     );
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
+    expect(await screen.findByText("Paywall view")).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it("renders only Google and Email sign-in options on /auth without Whop auth", () => {

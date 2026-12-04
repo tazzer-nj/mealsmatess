@@ -144,14 +144,14 @@ function ChatPage() {
           className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2.5 text-xs"
         >
           <span className="font-medium text-foreground tabular-nums">
-            {freeRemaining} free {freeRemaining === 1 ? "search" : "searches"} left
+            {freeRemaining} free {freeRemaining === 1 ? "message" : "messages"} left today
           </span>
           <Link
             to="/premium"
             className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
           >
             <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-            {freeRemaining <= 0 ? "Start 3-day free trial" : "Unlock unlimited Mia"}
+            {freeRemaining <= 0 ? "Start your free trial" : "Unlock unlimited Mia"}
           </Link>
         </div>
       )}
