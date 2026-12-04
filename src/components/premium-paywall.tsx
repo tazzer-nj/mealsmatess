@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { usePremium } from "@/hooks/use-premium";
+import { usePreferences } from "@/hooks/use-preferences";
 import {
   createPurchaseSession,
   getIntroCompletion,
@@ -341,6 +342,65 @@ export function PremiumPaywall() {
   const showManageView = Boolean(
     userId && (isPremium || identityActive || (manageRequested && entitlement?.isPremium)),
   );
+
+  const { preferences } = usePreferences();
+  const paywall1Headline = useMemo(() => {
+    const challenges = (preferences.challenges ?? []).map((c) => c.toLowerCase());
+    const preferredName = preferences.preferred_name?.trim();
+    if (
+      challenges.some((c) => c.includes("takeaway") || c.includes("spend") || c.includes("budget"))
+    ) {
+      return preferredName
+        ? `${preferredName}, stop takeaway spending with home cooking.`
+        : "Stop takeaway spending with home cooking tailored for you.";
+    }
+    if (challenges.some((c) => c.includes("time") || c.includes("busy"))) {
+      return preferredName
+        ? `${preferredName}, reclaim your evenings with 15-minute meal plans.`
+        : "Reclaim your evenings with 15-minute smart meal plans.";
+    }
+    if (preferences.dietary_restrictions?.length || preferences.health_goals?.length) {
+      return preferredName
+        ? `${preferredName}, make healthy eating effortless.`
+        : "Make healthy eating effortless every day.";
+    }
+    return preferredName ? `${preferredName}, make every meal count.` : "Make every meal count.";
+  }, [preferences]);
+
+  const exitPersonalizedMessage = useMemo(() => {
+    const challenges = (preferences.challenges ?? []).map((c) => c.toLowerCase());
+    if (
+      challenges.some((c) => c.includes("takeaway") || c.includes("spend") || c.includes("budget"))
+    ) {
+      return "Save more while making meals you love without the takeaway markup.";
+    }
+    if (preferences.dietary_restrictions?.length || preferences.health_goals?.length) {
+      return "Make healthy eating easier every day with personalised nutrition guidance.";
+    }
+    if (challenges.some((c) => c.includes("time") || c.includes("busy"))) {
+      return "Spend less time planning and more time enjoying delicious home-cooked meals.";
+    }
+    return "Unlock unlimited AI cooking assistance and smart meal planning at 20% off.";
+  }, [preferences]);
+
+  const sortedCollageTiles = useMemo(() => {
+    const cuisines = (preferences.preferred_cuisines ?? []).map((c) => c.toLowerCase());
+    if (cuisines.length === 0) return COLLAGE_TILES;
+    const matches: CollageTile[] = [];
+    const others: CollageTile[] = [];
+    for (const tile of COLLAGE_TILES) {
+      if (
+        cuisines.some(
+          (c) => tile.caption.toLowerCase().includes(c) || tile.title.toLowerCase().includes(c),
+        )
+      ) {
+        matches.push(tile);
+      } else {
+        others.push(tile);
+      }
+    }
+    return [...matches, ...others];
+  }, [preferences]);
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -1112,7 +1172,7 @@ export function PremiumPaywall() {
                 </dt>
                 <dd className="mt-1 text-sm font-semibold text-primary">
                   {entitlement?.trialActive || trialActive
-                    ? "Free trial active"
+                    ? "3-day free trial active"
                     : isManualGrant
                       ? "Complimentary access"
                       : autoRenew
@@ -1686,6 +1746,14 @@ export function PremiumPaywall() {
                 disabled={busy}
                 onClick={() => {
                   setMessage("");
+                  if (userId) {
+                    void dispatchAnalyticsEvent({
+                      userId,
+                      eventName: "paywall_dismissed",
+                      dedupeKey: `paywall_primary_${new Date().toISOString().slice(0, 10)}`,
+                      metadata: { stage: "primary" },
+                    });
+                  }
                   setStage("exit");
                 }}
                 className="paywall-close paywall-close-fade"
