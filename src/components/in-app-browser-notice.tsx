@@ -64,9 +64,7 @@ export function InAppBrowserNotice({ force = false }: { force?: boolean }) {
       <div className="flex items-start gap-2.5">
         <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[var(--periwinkle)]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">
-            You&apos;re browsing inside {browser}
-          </p>
+          <p className="font-semibold">You&apos;re browsing inside {browser}</p>
           <p className="mt-0.5 text-[12px] opacity-90">
             Google sign-in, payments and camera uploads can be blocked in {browser}&apos;s built-in
             browser. Open MealMate in {browserLabel()} for the best experience, or continue with

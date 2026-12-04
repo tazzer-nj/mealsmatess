@@ -61,10 +61,7 @@ export function isIOS(userAgent?: string | null): boolean {
  * Android uses an Intent (Chrome first, system chooser as fallback); iOS uses
  * the x-safari scheme understood by most in-app WebViews.
  */
-export function buildExternalBrowserUrl(
-  url: string,
-  userAgent?: string | null,
-): string | null {
+export function buildExternalBrowserUrl(url: string, userAgent?: string | null): string | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -85,10 +82,7 @@ export function buildExternalBrowserUrl(
   return null;
 }
 
-export function openInExternalBrowser(
-  url?: string,
-  userAgent?: string | null,
-): boolean {
+export function openInExternalBrowser(url?: string, userAgent?: string | null): boolean {
   if (typeof window === "undefined") return false;
   const target = url || window.location.href;
   const external = buildExternalBrowserUrl(target, userAgent);
@@ -133,8 +127,13 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 /** True when a link points outside the current origin. */
 export function isExternalUrl(href: string, origin?: string): boolean {
   try {
-    const target = new URL(href, origin ?? (typeof window !== "undefined" ? window.location.href : "https://mealsmates.site"));
-    const base = origin ?? (typeof window !== "undefined" ? window.location.origin : "https://mealsmates.site");
+    const target = new URL(
+      href,
+      origin ?? (typeof window !== "undefined" ? window.location.href : "https://mealsmates.site"),
+    );
+    const base =
+      origin ??
+      (typeof window !== "undefined" ? window.location.origin : "https://mealsmates.site");
     return target.origin !== base;
   } catch {
     return false;
