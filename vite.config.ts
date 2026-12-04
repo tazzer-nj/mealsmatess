@@ -159,7 +159,7 @@ export default defineConfig(({ command }) => ({
     }),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.png", "apple-touch-icon.png", "icon.svg"],
+      includeAssets: ["favicon.png", "apple-touch-icon.png", "icons/icon-192.png"],
       manifest: {
         id: "/",
         name: "MealMate: Discover. Plan. Eat. Enjoy.",
@@ -173,19 +173,19 @@ export default defineConfig(({ command }) => ({
         scope: "/",
         icons: [
           {
-            src: "/pwa-192x192.png",
+            src: "/icons/icon-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/pwa-512x512.png",
+            src: "/icons/icon-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/pwa-maskable-512x512.png",
+            src: "/icons/icon-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
