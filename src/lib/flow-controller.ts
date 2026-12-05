@@ -153,7 +153,7 @@ function writeAdminHint(userId: string | undefined, isAdmin: boolean) {
 export function useFlowController() {
   const { user, loading: sessionLoading } = useSession();
   const userId = user?.id;
-  const emailAdmin = isHardcodedAdminEmail(user?.email);
+  const emailAdmin = user?.emailVerified === true && isHardcodedAdminEmail(user?.email);
   const access = usePremium();
   const adminHint = readAdminHint(userId);
 

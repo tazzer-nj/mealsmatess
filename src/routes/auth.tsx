@@ -73,7 +73,7 @@ async function resolvePostAuthRoute(
   userId?: string,
   email?: string | null,
 ): Promise<PostAuthRoute> {
-  if (isHardcodedAdminEmail(email)) return "/";
+  if (auth.currentUser?.emailVerified === true && isHardcodedAdminEmail(email)) return "/";
   try {
     const res = await adminIsAdmin();
     if (res?.isAdmin) return "/";

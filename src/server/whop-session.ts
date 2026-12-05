@@ -171,6 +171,10 @@ export function sanitizeReturnTo(raw: string | null | undefined): string {
   if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
     return "/";
   }
+  for (const char of trimmed) {
+    const code = char.charCodeAt(0);
+    if (code < 32 || code === 127) return "/";
+  }
   return trimmed;
 }
 

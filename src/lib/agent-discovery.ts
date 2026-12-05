@@ -514,10 +514,13 @@ export function buildOpenApiSpec(origin: string) {
       },
       "/api/email": {
         post: {
-          summary: "Send transactional email",
+          summary: "Send transactional email to your account address or support",
           responses: {
             "200": { description: "Email dispatched" },
             "400": { description: "Invalid payload" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Recipient not allowed" },
+            "429": { description: "Rate limit exceeded" },
           },
         },
       },

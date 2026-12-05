@@ -1240,6 +1240,7 @@ export async function isAdminAccount(
   userId: string,
   claims?: {
     email?: string | null;
+    email_verified?: boolean;
     admin?: unknown;
     isAdmin?: unknown;
     role?: unknown;
@@ -1249,7 +1250,9 @@ export async function isAdminAccount(
   if (claims?.admin === true || claims?.isAdmin === true || claims?.role === "admin") {
     return true;
   }
-  if (claims?.email && isHardcodedAdminEmail(claims.email)) return true;
+  // A hardcoded email is only trusted after Firebase has verified ownership.
+  // Otherwise anyone could sign up with an admin address before verification.
+  if (claims?.email_verified === true && isHardcodedAdminEmail(claims.email)) return true;
   if (isHardcodedAdminEmail(userId)) return true;
 
   try {
@@ -1266,15 +1269,11 @@ export async function isAdminAccount(
       .select("isAdmin,role,email")
       .eq("id", userId)
       .maybeSingle();
-    if (
-      profile?.isAdmin === true ||
-      profile?.role === "admin" ||
-      (profile?.email && isHardcodedAdminEmail(String(profile.email)))
-    ) {
+    if (profile?.isAdmin === true || profile?.role === "admin") {
       return true;
     }
 
-    if (claims?.email) {
+    if (claims?.email && claims.email_verified === true) {
       const normalizedEmail = claims.email.trim().toLowerCase();
       const { data: allowlisted } = await firebaseAdmin
         .from("admin_allowlist")
@@ -1291,7 +1290,7 @@ export async function isAdminAccount(
     const { auth } = getServices();
     const authUser = await auth.getUser(userId);
     if (
-      (authUser.email && isHardcodedAdminEmail(authUser.email)) ||
+      (authUser.emailVerified && authUser.email && isHardcodedAdminEmail(authUser.email)) ||
       authUser.customClaims?.["admin"] === true ||
       authUser.customClaims?.["isAdmin"] === true ||
       authUser.customClaims?.["role"] === "admin"
@@ -1315,22 +1314,29 @@ export async function setAdminUserPrivilegesInFirestore(userIdOrEmail: string): 
   try {
     const { db, auth } = getServices();
     let authUid: string | undefined;
+    let authUserVerified = false;
 
     // 1. Look up Firebase Auth user if available
     try {
       if (target.includes("@")) {
         const authUser = await auth.getUserByEmail(target);
         authUid = authUser.uid;
+        authUserVerified = authUser.emailVerified === true;
       } else {
         const authUser = await auth.getUser(target);
         authUid = authUser.uid;
+        authUserVerified = authUser.emailVerified === true;
       }
     } catch {
       // User might not have signed up in Firebase Auth yet; continue to write Firestore docs
     }
 
-    // Set custom claims if authUid was found
-    if (authUid) {
+    // Never attach UID-level admin claims to an unverified email owner. Email-keyed
+    // docs can be pre-provisioned, but they only take effect after verification.
+    const canGrantUid = !target.includes("@") || authUserVerified;
+
+    // Set custom claims if authUid was found and the address is verified
+    if (authUid && canGrantUid) {
       try {
         await auth.setCustomUserClaims(authUid, {
           admin: true,
@@ -1360,7 +1366,7 @@ export async function setAdminUserPrivilegesInFirestore(userIdOrEmail: string): 
     );
 
     // 3. If Auth UID exists and differs from target, also update `users/{authUid}`
-    if (authUid && authUid !== target) {
+    if (authUid && authUid !== target && canGrantUid) {
       const uidUserRef = db.collection("users").doc(authUid);
       batch.set(
         uidUserRef,
@@ -1389,7 +1395,7 @@ export async function setAdminUserPrivilegesInFirestore(userIdOrEmail: string): 
       { merge: true },
     );
 
-    if (authUid && authUid !== target) {
+    if (authUid && authUid !== target && canGrantUid) {
       const safeUid = authUid.replace(/[^a-zA-Z0-9_-]/g, "_");
       const uidRoleRef = db.collection("user_roles").doc(`admin_${safeUid}`);
       batch.set(
@@ -1423,7 +1429,7 @@ export async function setAdminUserPrivilegesInFirestore(userIdOrEmail: string): 
     await batch.commit();
 
     // 6. Also check if there are any users collection docs with matching email
-    if (target.includes("@")) {
+    if (target.includes("@") && canGrantUid) {
       try {
         const querySnap = await db.collection("users").where("email", "==", target).get();
         if (!querySnap.empty) {

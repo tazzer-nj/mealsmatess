@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   firebaseAdmin,
   ADMIN_EMAILS,
+  isAdminAccount,
   isHardcodedAdminEmail,
   setAdminUserPrivilegesInFirestore,
   ensureAdminsConfiguredInFirestore,
@@ -294,6 +295,21 @@ describe("Admin privileges configuration and verification", () => {
     expect(isHardcodedAdminEmail("ttmine60@gmail.com")).toBe(true);
     expect(isHardcodedAdminEmail("TTMINE60@GMAIL.COM")).toBe(true);
     expect(isHardcodedAdminEmail("regular_user@example.com")).toBe(false);
+  });
+
+  it("requires a verified email before trusting a hardcoded admin address", async () => {
+    expect(
+      await isAdminAccount("unverified-admin-uid", {
+        email: ADMIN_EMAILS[0],
+        email_verified: false,
+      }),
+    ).toBe(false);
+    expect(
+      await isAdminAccount("verified-admin-uid", {
+        email: ADMIN_EMAILS[0],
+        email_verified: true,
+      }),
+    ).toBe(true);
   });
 
   it("sets isAdmin: true, role: 'admin' in Firestore for target admin accounts", async () => {

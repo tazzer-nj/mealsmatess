@@ -8,7 +8,6 @@ import { reload, sendEmailVerification } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { currentPathWithSearch, sanitizeAuthRedirect } from "@/lib/auth-redirect";
 
 // MealMate entry: auth → onboarding → paywall → app.
@@ -85,8 +84,8 @@ export function AuthGate({
     return <RedirectToAuth />;
   }
 
-  // Email verification enforcement: block until confirmed_at or emailVerified is set (admins go straight in).
-  const confirmed = Boolean(user.emailVerified) || isHardcodedAdminEmail(user.email);
+  // Email verification enforcement applies to everyone, including admin addresses.
+  const confirmed = Boolean(user.emailVerified);
   if (user.email && !confirmed) {
     return <VerifyEmailPrompt email={user.email} />;
   }

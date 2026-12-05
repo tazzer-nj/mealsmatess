@@ -43,6 +43,7 @@ export async function authenticateApiRequest(
         refreshedSetCookie = result.refreshedSetCookie;
         claims = {
           email: result.session.email,
+          email_verified: result.session.emailVerified === true,
           whopUserId: result.session.whopUserId,
         };
       }

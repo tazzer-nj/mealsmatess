@@ -20,7 +20,7 @@ function OnboardingPage() {
     if (loading) return;
     if (!user) {
       void navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
-    } else if (isHardcodedAdminEmail(user.email)) {
+    } else if (user.emailVerified === true && isHardcodedAdminEmail(user.email)) {
       void navigate({ to: "/", replace: true });
     }
   }, [user, loading, navigate]);

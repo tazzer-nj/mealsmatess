@@ -13,6 +13,9 @@ export async function sendTransactionalEmail(
   const from = options.from || process.env["EMAIL_FROM"] || "MealMate <noreply@mealsmates.site>";
 
   if (!apiKey) {
+    if (process.env["NODE_ENV"] === "production") {
+      return { ok: false, error: "Email service is not configured." };
+    }
     console.log("[Email] Simulation (no RESEND_API_KEY configured):", {
       to: options.to,
       subject: options.subject,
