@@ -337,7 +337,7 @@ function RecipePage() {
   if (!r) {
     if (sessionLoading || isLoading) {
       return (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8">
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-5 py-6 sm:px-6 sm:py-8">
           <div className="skeleton-shimmer h-8 w-40 rounded-xl" />
           <div className="grid gap-8 md:grid-cols-2">
             <div className="skeleton-shimmer aspect-square w-full rounded-2xl" />
@@ -596,7 +596,7 @@ function RecipePage() {
 
   return (
     <main className="flex-1 bg-background text-foreground">
-      <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mx-auto max-w-5xl px-5 py-6 sm:px-6 sm:py-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/recipes"

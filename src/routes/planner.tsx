@@ -371,7 +371,7 @@ function PlannerPage() {
   const weekRangeLabel = `${week[0]?.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${week[6]?.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 text-foreground">
+    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 text-foreground sm:px-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">

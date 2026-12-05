@@ -376,7 +376,7 @@ function Index() {
   return (
     <main className="flex min-h-full flex-col pb-12">
       {/* 1. Personalised Greeting */}
-      <MotionReveal className="flex items-start justify-between gap-3 px-4 pt-6">
+      <MotionReveal className="flex items-start justify-between gap-4 px-5 pt-7">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground" suppressHydrationWarning>
             {greeting()}
@@ -389,7 +389,6 @@ function Index() {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <XpChip />
           <ThemeToggle />
           <Link
             to="/profile"
@@ -411,7 +410,7 @@ function Index() {
       </MotionReveal>
 
       {/* Search Bar */}
-      <form onSubmit={handleSearch} className="px-4 pt-5">
+      <form onSubmit={handleSearch} className="px-5 pt-5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -419,7 +418,7 @@ function Index() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search recipes, ingredients, cuisines…"
             maxLength={200}
-            className="h-14 rounded-full border-none bg-card pl-11 pr-14 text-base shadow-sm transition-all duration-200 focus:shadow-md"
+            className="h-14 rounded-full border border-border/70 bg-card pl-11 pr-14 text-base shadow-sm transition-all duration-200 focus:shadow-md"
           />
           <button
             type="submit"
@@ -445,7 +444,7 @@ function Index() {
       </form>
 
       {!isPremium && recipeQuota && (
-        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-muted-foreground">
+        <div className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-3.5 py-2 text-xs text-muted-foreground">
           <span className="tabular-nums">
             <strong className="font-semibold text-foreground">
               {recipeQuota.freeRemaining} of {recipeQuota.freeLimit}
@@ -459,8 +458,8 @@ function Index() {
       )}
 
       {/* Interactive Category Navigation Shortcuts */}
-      <section className="px-4 pt-4" aria-label="Browse categories">
-        <div className="flex flex-wrap gap-2">
+      <section className="pt-5" aria-label="Browse categories">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-1">
           {CATEGORY_SHORTCUTS.map((c) => {
             const Icon = c.icon;
             return (
@@ -468,7 +467,7 @@ function Index() {
                 key={c.label}
                 to="/recipes"
                 search={c.search}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-medium transition-colors hover:bg-muted sm:text-sm"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/70 bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary/30 hover:bg-muted"
               >
                 <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 {c.label}
@@ -477,7 +476,7 @@ function Index() {
           })}
           <Link
             to="/recipes"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-medium transition-colors hover:bg-muted sm:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/70 bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary/30 hover:bg-muted"
           >
             <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             All recipes
@@ -486,7 +485,7 @@ function Index() {
       </section>
 
       {/* 2. Mia Companion Section */}
-      <div className="px-4 pt-5">
+      <div className="px-5 pt-6">
         <MiaCompanionPanel
           mood={expiringCount > 0 ? "concerned" : undefined}
           headline="Mia found fresh ideas for your kitchen"
@@ -500,29 +499,29 @@ function Index() {
       </div>
 
       {/* Quick actions */}
-      <MotionStagger className="grid grid-cols-4 gap-2 px-4 pt-4">
+      <MotionStagger className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-1 pt-4">
         {[
-          { to: "/coach", icon: HeartPulse, label: "Nutrition", sub: "Food balance" },
-          { to: "/chat", icon: MessageCircleQuestion, label: "AI Chef", sub: "Chat with Mia" },
-          { to: "/scan", icon: Camera, label: "Scan Fridge", sub: "Camera match" },
-          { to: "/planner", icon: Calendar, label: "Planner", sub: "Weekly plan" },
+          { to: "/coach", icon: HeartPulse, label: "Nutrition" },
+          { to: "/chat", icon: MessageCircleQuestion, label: "AI Chef" },
+          { to: "/scan", icon: Camera, label: "Scan Fridge" },
+          { to: "/planner", icon: Calendar, label: "Planner" },
         ].map((a) => (
           <Link
             key={a.to}
             to={a.to}
-            className="recipe-card-lift tap-spring group flex min-h-11 flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3.5 text-center transition-colors hover:border-primary/30 hover:bg-muted/70"
+            className="tap-spring group flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border/70 bg-card px-3 text-xs font-semibold transition-colors hover:border-primary/30 hover:bg-muted"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-foreground transition-transform duration-200 group-hover:scale-105 group-hover:text-primary">
-              <a.icon className="h-4 w-4" />
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-foreground transition-colors group-hover:text-primary">
+              <a.icon className="h-3.5 w-3.5" />
             </span>
-            <span className="text-xs font-semibold leading-tight">{a.label}</span>
+            {a.label}
           </Link>
         ))}
       </MotionStagger>
 
       {/* 3. Daily Recommendation */}
       {dailyPick && !trendingLoading && !trendingError && (
-        <section className="px-4 pt-7">
+        <section className="px-5 pt-8">
           <div className="mb-3 flex items-end justify-between">
             <div>
               <p className="text-xs font-medium text-primary">
@@ -547,24 +546,22 @@ function Index() {
       )}
 
       {/* 4. Today's Meal Plan */}
-      <section className="px-4 pt-7">
-        <div className="mb-3 flex items-end justify-between">
-          <div>
-            <h2 className="font-display text-2xl">Today&apos;s Meal Plan</h2>
-            <p className="text-xs text-muted-foreground">
-              {todaysPlan.length > 0
-                ? `${completedTodayCount} of ${todaysPlan.length} meals cooked today`
-                : "Keep evenings calm with one planned meal"}
-            </p>
+      {todaysPlan.length > 0 && (
+        <section className="px-5 pt-8">
+          <div className="mb-3 flex items-end justify-between">
+            <div>
+              <h2 className="font-display text-2xl">Today&apos;s Meal Plan</h2>
+              <p className="text-xs text-muted-foreground">
+                {completedTodayCount} of {todaysPlan.length} meals cooked today
+              </p>
+            </div>
+            <Link
+              to="/planner"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              Open planner <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <Link
-            to="/planner"
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            Open planner <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        {todaysPlan.length > 0 ? (
           <ul className="space-y-2">
             {todaysPlan.map((slot) => {
               const title = slot.recipes?.name || slot.custom_name || "Planned meal";
@@ -572,7 +569,7 @@ function Index() {
               return (
                 <li
                   key={slot.id}
-                  className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2.5"
+                  className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <button
@@ -610,21 +607,25 @@ function Index() {
               );
             })}
           </ul>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+        </section>
+      )}
+
+      {todaysPlan.length === 0 && (
+        <section className="px-5 pt-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4">
             <p className="text-sm text-muted-foreground">
               Nothing scheduled for today yet. Add a quick dinner in two taps.
             </p>
-            <Button asChild size="sm" variant="outline" className="min-h-10 rounded-xl">
+            <Button asChild size="sm" variant="outline" className="min-h-11 rounded-xl">
               <Link to="/planner">Plan today</Link>
             </Button>
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* 5. Continue Cooking */}
       {continueCooking && (
-        <section className="px-4 pt-7">
+        <section className="px-5 pt-8">
           <div className="mb-3 flex items-end justify-between">
             <h2 className="font-display text-2xl">Continue Cooking</h2>
             <Link
@@ -669,8 +670,8 @@ function Index() {
       )}
 
       {/* 6. Pantry-Based Recommendations */}
-      <section className="pt-7">
-        <div className="mb-3 flex items-end justify-between px-4">
+      <section className="pt-8">
+        <div className="mb-3 flex items-end justify-between px-5">
           <div>
             <p className="text-xs font-medium text-primary">
               {pantryNames.length > 0
@@ -688,7 +689,7 @@ function Index() {
         </div>
 
         {pantryMatches.length > 0 ? (
-          <div className="flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {pantryMatches.map(({ recipe, match }) => (
               <div key={`pantry-${recipe.id}`} className="w-44 flex-shrink-0">
                 <TrendingCard
@@ -703,7 +704,7 @@ function Index() {
             ))}
           </div>
         ) : (
-          <div className="mx-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+          <div className="mx-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
                 <Package className="h-5 w-5" aria-hidden="true" />
@@ -721,8 +722,8 @@ function Index() {
       </section>
 
       {/* 7. Trending & Quick Weeknight Meals & SA Favourites */}
-      <section className="pt-7">
-        <div className="mb-3 flex items-end justify-between px-4">
+      <section className="pt-8">
+        <div className="mb-3 flex items-end justify-between px-5">
           <h2 className="font-display text-2xl">Trending Recipes</h2>
           <Link
             to="/recipes"
@@ -733,7 +734,7 @@ function Index() {
         </div>
 
         {(!user && sessionLoading) || trendingLoading ? (
-          <div className="flex gap-4 overflow-x-auto px-4 pb-1">
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="w-44 flex-shrink-0 space-y-2">
                 <Skeleton className="skeleton-shimmer h-44 w-44 rounded-2xl" />
@@ -743,13 +744,13 @@ function Index() {
             ))}
           </div>
         ) : trendingError ? (
-          <div className="mx-4 rounded-2xl border border-dashed border-border p-8 text-center">
+          <div className="mx-5 rounded-2xl border border-dashed border-border p-8 text-center">
             <p className="text-sm text-muted-foreground">
               Recipes are temporarily unavailable. You can still use the rest of MealMate.
             </p>
           </div>
         ) : trending.length > 0 ? (
-          <div className="flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {trending.map((r, i) => (
               <TrendingCard
                 key={r.id}
@@ -761,7 +762,7 @@ function Index() {
             ))}
           </div>
         ) : (
-          <div className="mx-4 rounded-2xl border border-dashed border-border p-8 text-center">
+          <div className="mx-5 rounded-2xl border border-dashed border-border p-8 text-center">
             <p className="text-sm text-muted-foreground">
               No recipes yet. Tap <strong>Surprise me</strong> above to discover your first dish.
             </p>
@@ -770,8 +771,8 @@ function Index() {
       </section>
 
       {quickMeals.length > 0 && !trendingLoading && (
-        <section className="pt-7">
-          <div className="mb-3 flex items-end justify-between px-4">
+        <section className="pt-8">
+          <div className="mb-3 flex items-end justify-between px-5">
             <h2 className="font-display text-2xl">Quick Weeknight Meals</h2>
             <Link
               to="/recipes"
@@ -780,7 +781,7 @@ function Index() {
               View all <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {quickMeals.map((r) => (
               <TrendingCard
                 key={`quick-${r.id}`}
@@ -794,8 +795,8 @@ function Index() {
       )}
 
       {southAfrican.length > 0 && !southAfricanLoading && !southAfricanError && (
-        <section className="pt-7">
-          <div className="mb-3 flex items-end justify-between px-4">
+        <section className="pt-8">
+          <div className="mb-3 flex items-end justify-between px-5">
             <h2 className="font-display text-2xl">South African Favourites</h2>
             <Link
               to="/recipes"
@@ -805,7 +806,7 @@ function Index() {
               View all <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {southAfrican.map((r) => (
               <Link
                 key={r.id}
@@ -828,20 +829,23 @@ function Index() {
       )}
 
       {/* 8. Personal Progress */}
-      <section className="px-4 pt-7">
-        <div className="rounded-2xl border border-border bg-card p-5">
+      <section className="px-5 pt-8">
+        <div className="rounded-2xl border border-border/70 bg-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground">Your Kitchen Momentum</p>
-              <h2 className="font-display text-xl">
-                {endowed.completed} of {endowed.total} milestones completed ({endowed.percentage}%)
+              <h2 className="font-display text-lg leading-snug">
+                {endowed.completed} of {endowed.total} milestones ({endowed.percentage}%)
               </h2>
             </div>
-            <Link to="/profile" className="text-xs font-semibold text-primary hover:underline">
-              View profile
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              <XpChip />
+              <Link to="/profile" className="text-xs font-semibold text-primary hover:underline">
+                Profile
+              </Link>
+            </div>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary">
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-500"
               style={{ width: `${Math.max(4, endowed.percentage)}%` }}
@@ -850,42 +854,13 @@ function Index() {
           <p className="mt-2 text-xs text-muted-foreground tabular-nums">
             Weekly goal: {completedMealsTotal} / {weeklyTarget} home-cooked meals
           </p>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {endowed.steps.slice(0, 4).map((step) => (
-              <li key={step.id}>
-                <Link
-                  to={step.actionTo}
-                  className="flex min-h-11 items-center gap-2.5 rounded-xl border border-border/70 bg-secondary/40 px-3 py-2 text-xs transition-colors hover:bg-secondary"
-                >
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                      step.completed
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-background text-transparent"
-                    }`}
-                  >
-                    <Check className="h-3 w-3" />
-                  </span>
-                  <span
-                    className={
-                      step.completed
-                        ? "text-muted-foreground line-through"
-                        : "font-medium text-foreground"
-                    }
-                  >
-                    {step.label}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
       {/* 9. Seasonal Discoveries */}
       {seasonalCollections.length > 0 && seasonalCollections[0]!.recipes.length > 0 && (
-        <section className="pt-7">
-          <div className="mb-3 flex items-end justify-between px-4">
+        <section className="pt-8">
+          <div className="mb-3 flex items-end justify-between px-5">
             <div>
               <p className="text-xs font-medium text-primary">
                 {seasonalCollections[0]!.seasonLabel} &middot; {seasonalCollections[0]!.monthsLabel}
@@ -899,7 +874,7 @@ function Index() {
               Discover <Sparkles className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {seasonalCollections[0]!.recipes.map((r) => (
               <TrendingCard
                 key={`seasonal-${r.id}`}
@@ -913,10 +888,10 @@ function Index() {
       )}
 
       {/* Plan status & free-tier sponsor placement */}
-      <section className="px-4 pt-7">
+      <section className="px-5 pt-8">
         <PlanStatusCard />
       </section>
-      <section className="px-4 pt-5">
+      <section className="px-5 pt-6">
         <AdSlot slot="home_feed" />
       </section>
     </main>

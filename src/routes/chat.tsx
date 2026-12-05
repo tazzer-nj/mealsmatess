@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { ChefMascot } from "@/components/chef-mascot";
 import { CookingInput } from "@/components/cooking-input";
+import { MiaOrb } from "@/components/mia-orb";
 import { MiaThoughtBubble } from "@/components/mia-thought-bubble";
 import { useMia } from "@/hooks/use-mia";
 import { usePremium } from "@/hooks/use-premium";
@@ -136,12 +137,12 @@ function ChatPage() {
   const freeRemaining = quota?.freeRemaining ?? FREE_MIA_SEARCH_LIMIT;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-x-hidden px-4 py-8 text-foreground">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-x-hidden px-5 py-6 text-foreground">
       {!isPremium && (
         <div
           role="status"
           aria-live="polite"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2.5 text-xs"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-2.5 text-xs"
         >
           <span className="font-medium text-foreground tabular-nums">
             {freeRemaining} free {freeRemaining === 1 ? "message" : "messages"} left today
@@ -157,16 +158,19 @@ function ChatPage() {
       )}
 
       {turns.length === 0 ? (
-        <div className="flex flex-col items-center py-4 text-center">
-          <ChefMascot mood={mia.mood} interactive className="h-44 w-44" />
+        <div className="flex flex-col items-center py-2 text-center">
+          <MiaOrb mood={mia.mood} className="h-36 w-36" />
           <h1 className="mt-5 font-display text-3xl">Your little kitchen companion.</h1>
           <p className="mt-2 text-sm text-muted-foreground">What&apos;s cooking, Chef?</p>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <ChefMascot mood={mia.mood} className="h-9 w-9" />
-            <h1 className="font-display text-2xl">MealMate Chef</h1>
+            <MiaOrb mood={mia.mood} className="h-10 w-10" animate={false} />
+            <div>
+              <h1 className="font-display text-xl leading-none">Mia</h1>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">AI sous-chef</p>
+            </div>
           </div>
           <Button
             type="button"
@@ -182,7 +186,7 @@ function ChatPage() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
           variant="outline"
@@ -190,9 +194,9 @@ function ChatPage() {
             setHistoryOpen(true);
             void refreshHistory();
           }}
-          className="h-10 rounded-full"
+          className="h-10 rounded-full px-3 text-xs"
         >
-          <History className="h-4 w-4 text-muted-foreground" />
+          <History className="h-3.5 w-3.5 text-muted-foreground" />
           History {conversations.length > 0 ? `(${conversations.length})` : ""}
         </Button>
 
@@ -200,41 +204,45 @@ function ChatPage() {
           type="button"
           variant="outline"
           onClick={() => setVoiceOpen(true)}
-          className="h-10 rounded-full"
+          className="h-10 rounded-full px-3 text-xs"
         >
-          <AudioWaveform className="h-4 w-4 text-primary" />
-          Voice mode
+          <AudioWaveform className="h-3.5 w-3.5 text-primary" />
+          Voice
         </Button>
 
         {isPremium ? (
           <Button
             type="button"
             variant={visualMode ? "default" : "outline"}
-            className="h-10 rounded-full"
+            className="h-10 rounded-full px-3 text-xs"
             aria-pressed={visualMode}
             onClick={() => setVisualMode((v) => !v)}
           >
-            <Wand2 className="h-4 w-4" /> Visual {visualMode ? "on" : "off"}
+            <Wand2 className="h-3.5 w-3.5" /> Visual {visualMode ? "on" : "off"}
           </Button>
         ) : (
-          <Button asChild variant="ghost" className="h-10 rounded-full text-muted-foreground">
+          <Button
+            asChild
+            variant="ghost"
+            className="h-10 rounded-full px-3 text-xs text-muted-foreground"
+          >
             <Link to="/premium">
-              <Crown className="h-4 w-4" /> Premium Visual Mode
+              <Crown className="h-3.5 w-3.5" /> Premium visual
             </Link>
           </Button>
         )}
       </div>
 
-      <div className="mt-7 flex-1 space-y-6">
+      <div className="mt-6 flex-1 space-y-5">
         {turns.length === 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {SUGGESTIONS.map((s) => (
               <Button
                 variant="outline"
                 key={s}
                 type="button"
                 onClick={() => void ask(s)}
-                className="h-auto rounded-full border border-border bg-card px-4 py-2 text-left text-sm whitespace-normal transition-colors hover:bg-muted"
+                className="h-auto min-h-10 rounded-full border border-border/70 bg-card/80 px-3.5 py-2 text-left text-xs leading-relaxed whitespace-normal transition-colors hover:bg-muted"
               >
                 {s}
               </Button>
@@ -244,11 +252,11 @@ function ChatPage() {
 
         {turns.map((t) => (
           <div key={t.id} className="space-y-3">
-            <p className="ml-auto max-w-[85%] break-words rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">
+            <p className="ml-auto max-w-[85%] break-words rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground shadow-sm">
               {t.question}
             </p>
             {t.answer && (
-              <div className="mr-auto max-w-[85%] overflow-x-hidden break-words rounded-2xl rounded-bl-sm bg-card px-4 py-2.5 text-sm leading-relaxed [&_h1]:mb-2 [&_h1]:text-base [&_h1]:font-semibold [&_h2]:mb-1.5 [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:mb-1 [&_h3]:mt-2 [&_h3]:text-sm [&_h3]:font-medium [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+              <div className="mr-auto max-w-[85%] overflow-x-hidden break-words rounded-2xl rounded-bl-sm border border-border/60 bg-card px-4 py-2.5 text-sm leading-relaxed shadow-sm [&_h1]:mb-2 [&_h1]:text-base [&_h1]:font-semibold [&_h2]:mb-1.5 [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:mb-1 [&_h3]:mt-2 [&_h3]:text-sm [&_h3]:font-medium [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
                 <Suspense fallback={<p className="whitespace-pre-wrap">{t.answer}</p>}>
                   <ReactMarkdown>{t.answer}</ReactMarkdown>
                 </Suspense>
@@ -272,7 +280,7 @@ function ChatPage() {
               </div>
             )}
             {t.visualLoading && (
-              <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Directing your animated explainer with illustrations + narration…
               </div>
@@ -292,7 +300,7 @@ function ChatPage() {
 
         {waitingForFirstToken && (
           <div className="flex items-end gap-2.5">
-            <ChefMascot animate className="h-10 w-10 shrink-0" />
+            <MiaOrb className="h-10 w-10 shrink-0" />
             <MiaThoughtBubble
               variant="thinking"
               tone="surface"
@@ -307,7 +315,7 @@ function ChatPage() {
       </div>
 
       <div ref={endRef} />
-      <div className="chat-composer sticky bottom-3 mt-6">
+      <div className="chat-composer sticky bottom-3 mt-5">
         <CookingInput
           value={question}
           onChange={setQuestion}

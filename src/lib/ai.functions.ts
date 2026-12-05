@@ -79,7 +79,7 @@ async function callModel(prompt: string): Promise<GeneratedRecipe> {
     instructions: SYSTEM,
     prompt,
     schema: RecipeSchema,
-    timeoutMs: 15_000,
+    timeoutMs: 30_000,
   });
 }
 
@@ -160,7 +160,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       if (!row.image_url) {
         const { ensureCreatedRecipeImage } = await import("@/lib/recipe-creation-service.server");
-        await ensureCreatedRecipeImage(data.id, {
+        void ensureCreatedRecipeImage(data.id, {
           name: recipe.name,
           cuisine: recipe.cuisine,
           category: recipe.category,
@@ -169,7 +169,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
           diet_tags: recipe.diet_tags,
           ingredients: recipe.ingredients,
           steps: recipe.steps,
-        });
+        }).catch(() => undefined);
       }
       const { invalidateRecipeCatalogCache } = await import("@/lib/recipe-catalog.functions");
       invalidateRecipeCatalogCache();
@@ -309,7 +309,9 @@ export const generateRecipe = createServerFn({ method: "POST" })
         if (error) throw new Error(error.message);
         if (!row.image_url) {
           const { ensureCreatedRecipeImage } = await import("@/lib/recipe-creation-service.server");
-          await ensureCreatedRecipeImage(inserted.id, {
+          // Photo generation can outlast the recipe request. Return the recipe
+          // immediately; the detail screen fetches the image asynchronously.
+          void ensureCreatedRecipeImage(inserted.id, {
             name: recipe.name,
             cuisine: recipe.cuisine,
             category: recipe.category,
@@ -318,7 +320,7 @@ export const generateRecipe = createServerFn({ method: "POST" })
             diet_tags: recipe.diet_tags,
             ingredients: recipe.ingredients,
             steps: recipe.steps,
-          });
+          }).catch(() => undefined);
         }
         const { invalidateRecipeCatalogCache } = await import("@/lib/recipe-catalog.functions");
         invalidateRecipeCatalogCache();

@@ -135,7 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "google-site-verification",
         content: "U6Y3az-2aYiYoygTitJ1URIuTNWCwkbfNVznjygMimg",
       },
-      { name: "theme-color", content: "#faf6ee" },
+      { name: "theme-color", content: "#f7f8fa" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },

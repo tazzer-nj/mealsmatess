@@ -656,9 +656,9 @@ function AuthPage() {
 
   return (
     <main
-      className={`${isHub ? "hub-auth " : ""}auth-redesign flex min-h-dvh w-full items-center justify-center bg-background px-3 py-3 sm:px-6 lg:py-8`}
+      className={`${isHub ? "hub-auth " : ""}auth-redesign flex min-h-dvh w-full items-center justify-center bg-background px-4 py-4 sm:px-6 lg:py-8`}
     >
-      <div className="grid w-full max-w-[1000px] grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-sm lg:grid-cols-12">
+      <div className="grid w-full max-w-[1000px] grid-cols-1 overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm lg:grid-cols-12">
         {/* Animated Mia Mascot & Fun Fact Stage */}
         <AuthMiaStage />
 

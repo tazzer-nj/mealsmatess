@@ -95,7 +95,7 @@ const DINING_PREVIEWS = [
 
 function DiningComingSoon() {
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-10">
+    <div className="mx-auto max-w-3xl px-5 pb-10 sm:px-6">
       <section className="overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm">
         <div className="relative h-64 sm:h-80">
           <ResilientImage

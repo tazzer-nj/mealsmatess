@@ -71,6 +71,7 @@ export const Route = createFileRoute("/scan")({
 type ScannedItem = { id: string; name: string; quantity: string; category?: string };
 type Mode = "dish" | "ingredients";
 const MEAL_TYPES = ["Breakfast", "Lunch", "Dinner", "Snack"];
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -88,11 +89,17 @@ async function compressImage(dataUrl: string, max = 1024): Promise<string> {
     img.onload = () => {
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       if (scale === 1) return resolve(dataUrl);
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", 0.85));
+      try {
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        const ctx = c.getContext("2d");
+        if (!ctx) return resolve(dataUrl);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.85));
+      } catch {
+        resolve(dataUrl);
+      }
     };
     img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
@@ -213,6 +220,16 @@ function ScanPage() {
   }
 
   async function processImageFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      toast.error("That file isn't a photo", { description: "Choose an image from your gallery." });
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("That photo is too large", {
+        description: "Choose a photo under 12 MB so Mia can scan it quickly.",
+      });
+      return;
+    }
     setScanError(null);
     setItems(null);
     setDish(null);
@@ -232,6 +249,17 @@ function ScanPage() {
   function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) void processImageFile(file);
+    e.target.value = "";
+  }
+
+  function openCamera() {
+    try {
+      cameraInputRef.current?.click();
+    } catch {
+      toast.error("Camera unavailable", {
+        description: "Choose a photo from your gallery instead.",
+      });
+    }
   }
 
   function updateItem(id: string, field: "name" | "quantity", value: string) {
@@ -361,7 +389,7 @@ function ScanPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 bg-background px-4 py-8 text-foreground">
+    <main className="mx-auto w-full max-w-2xl flex-1 bg-background px-5 py-6 text-foreground sm:px-6 sm:py-8">
       {/* Header */}
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-card text-[var(--periwinkle)]">
@@ -445,7 +473,7 @@ function ScanPage() {
           <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             <Button
               type="button"
-              onClick={() => cameraInputRef.current?.click()}
+              onClick={openCamera}
               className="h-12 rounded-xl bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90"
             >
               <Camera className="mr-2 h-4 w-4" />

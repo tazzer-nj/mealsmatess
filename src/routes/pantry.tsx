@@ -283,7 +283,7 @@ function PantryPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-3.5 py-6 pb-24 text-foreground sm:px-4 sm:py-8">
+    <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-5 py-6 pb-24 text-foreground sm:px-6 sm:py-8">
       {/* Top Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">

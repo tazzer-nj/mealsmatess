@@ -373,7 +373,7 @@ function SettingsPage() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-3.5 pb-28 pt-6 text-foreground sm:px-4 sm:pt-8">
+    <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-5 pb-28 pt-6 text-foreground sm:px-6 sm:pt-8">
       <div className="rounded-2xl border border-border bg-card p-4 transition-all duration-200 hover:border-primary/30 hover:shadow-sm sm:p-5">
         <div className="flex items-center justify-between gap-3.5 sm:gap-4">
           <div className="flex items-center gap-3.5 sm:gap-4">

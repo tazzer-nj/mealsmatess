@@ -1216,7 +1216,7 @@ function SettingsPage() {
   const cuisineCount = preferences.favorite_foods.length;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-x-hidden bg-background px-3.5 py-6 pb-28 text-foreground sm:px-4 sm:py-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-x-hidden bg-background px-5 py-6 pb-28 text-foreground sm:px-6 sm:py-8">
       {/* Page Header */}
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4 sm:mb-8 sm:pb-5">
         <div className="min-w-0 flex-1">

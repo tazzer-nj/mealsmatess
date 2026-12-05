@@ -104,19 +104,19 @@ describe("CookingInput surface & redesigned Default Kitchen Themes", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it("applies Fresh Kitchen (light) and Midnight Kitchen (dark) tokens and status bar metadata", () => {
+  it("applies Classic (light) and Midnight Kitchen (dark) tokens and status bar metadata", () => {
     const fresh = getMealMateTheme("classic-light");
     const midnight = getMealMateTheme("midnight-black");
 
-    expect(fresh.name).toBe("Fresh Kitchen");
+    expect(fresh.name).toBe("Classic");
     expect(midnight.name).toBe("Midnight Kitchen");
 
     applyMealMateThemeToDom("classic-light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#faf6ee");
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#3f6b4f");
+    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#f7f8fa");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#1e2a44");
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(
-      "#faf6ee",
+      "#f7f8fa",
     );
     expect(
       document
@@ -139,7 +139,7 @@ describe("CookingInput surface & redesigned Default Kitchen Themes", () => {
     ).toBe("black-translucent");
   });
 
-  it("switches quickly between Fresh Kitchen and Midnight Kitchen themes in ThemePicker", () => {
+  it("switches quickly between Classic and Midnight Kitchen themes in ThemePicker", () => {
     render(
       <ThemeProvider>
         <ThemePicker />

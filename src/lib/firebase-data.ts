@@ -39,6 +39,28 @@ const OWNER_FIELDS: Record<string, string> = {
   user_roles: "user_id",
 };
 
+const FIRESTORE_TIMEOUT_MS = 15_000;
+
+/** Firestore can wait indefinitely in a flaky mobile WebView; fail with a useful message instead. */
+function withFirestoreTimeout<T>(promise: Promise<T>, ms = FIRESTORE_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("This is taking too long. Check your connection and try again.")),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 function currentUserId() {
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error("Sign in to access your MealMate data.");
@@ -229,10 +251,10 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
             delete safeValues["isAdmin"];
             delete safeValues["role"];
             delete safeValues["createdAt"];
-            await setDoc(ref, { id: uid, ...safeValues }, { merge: true });
+            await withFirestoreTimeout(setDoc(ref, { id: uid, ...safeValues }, { merge: true }));
             return { data: null, error: null };
           }
-          const snapshot = await getDoc(ref);
+          const snapshot = await withFirestoreTimeout(getDoc(ref));
           const row = snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as Row) : null;
           return this.singleResult(row ? [row] : []);
         }
@@ -264,7 +286,9 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
         queryConstraints.push(orderBy(item.field, item.ascending ? "asc" : "desc"));
       if (this.maxRows != null)
         queryConstraints.push(limit(this.maxRows + (this.rowRange?.[0] ?? 0)));
-      const snapshot = await getDocs(query(collectionRef, ...queryConstraints));
+      const snapshot = await withFirestoreTimeout(
+        getDocs(query(collectionRef, ...queryConstraints)),
+      );
       let rows = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as Row);
       rows = rows.filter((row) => queryFilters.every((filter) => applyFilter(row, filter)));
       if (PERSONAL_PATHS[this.table])
@@ -287,7 +311,9 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
         await Promise.all(
           rows.map((row) => {
             const ref = doc(collectionRef, row.id);
-            return this.action === "delete" ? deleteDoc(ref) : updateDoc(ref, updateValues);
+            return withFirestoreTimeout(
+              this.action === "delete" ? deleteDoc(ref) : updateDoc(ref, updateValues),
+            );
           }),
         );
         return {
@@ -348,7 +374,7 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
           : {}),
         ...(this.table === "grocery_items" ? { checked: cleanedInput["checked"] ?? false } : {}),
       };
-      await setDoc(ref, row);
+      await withFirestoreTimeout(setDoc(ref, row));
       created.push(row as Row);
     }
     return { data: this.selected ? created : null, error: null };
@@ -361,12 +387,16 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
         const expanded = { ...row } as Row;
         for (const alias of aliases) {
           if (alias === "recipes" && row.recipe_id) {
-            const snapshot = await getDoc(doc(db, "recipes", String(row.recipe_id)));
+            const snapshot = await withFirestoreTimeout(
+              getDoc(doc(db, "recipes", String(row.recipe_id))),
+            );
             expanded[alias] = snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
             continue;
           }
           if (alias === "restaurants" && row.restaurant_id) {
-            const snapshot = await getDoc(doc(db, "restaurants", String(row.restaurant_id)));
+            const snapshot = await withFirestoreTimeout(
+              getDoc(doc(db, "restaurants", String(row.restaurant_id))),
+            );
             expanded[alias] = snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
             continue;
           }
@@ -377,8 +407,10 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
                 ? { field: "order_id", parent: row.id }
                 : null;
           if (relationship) {
-            const related = await getDocs(
-              query(collection(db, alias), where(relationship.field, "==", relationship.parent)),
+            const related = await withFirestoreTimeout(
+              getDocs(
+                query(collection(db, alias), where(relationship.field, "==", relationship.parent)),
+              ),
             );
             expanded[alias] = related.docs.map((item) => ({ id: item.id, ...item.data() }));
           }
