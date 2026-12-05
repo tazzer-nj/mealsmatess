@@ -341,7 +341,7 @@ function PantryPage() {
                   label: generating ? "Cooking up idea…" : "Cook with Mia",
                   onClick: () => void cook(),
                 }
-              : { label: "Scan ingredients", to: "/scan?mode=ingredients" }
+              : { label: "Scan ingredients", to: "/scan" }
           }
         />
       </div>

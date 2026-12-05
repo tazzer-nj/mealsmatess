@@ -378,7 +378,11 @@ function RecipesPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const { slug } = await surpriseMe();
+      const { slug } = await withTimeout(
+        surpriseMe(),
+        60_000,
+        "Mia is taking too long to pick a dish. Please try again.",
+      );
       void queryClient
         .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
         .catch(() => undefined);

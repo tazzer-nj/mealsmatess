@@ -612,7 +612,7 @@ function Row({ item }: { item: Item }) {
       <a
         href={item.href}
         target={item.href.startsWith("http") ? "_blank" : undefined}
-        rel="noreferrer"
+        rel="noopener noreferrer"
         className="block"
       >
         {body}
