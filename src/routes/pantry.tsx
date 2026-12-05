@@ -205,16 +205,12 @@ function PantryPage() {
     setSavingEdit(true);
     try {
       const cleanName = editName.trim();
-      const { error } = await firebaseData
-        .from("pantry_items")
-        .update({
-          name: cleanName,
-          quantity: editQuantity.trim() || null,
-          category: categorizeGroceryItem(cleanName),
-          expires_at: editExpiresAt || null,
-        })
-        .eq("id", id)
-        .eq("user_id", user.id);
+      const { error } = await firebaseData.from("pantry_items").updateById(id, {
+        name: cleanName,
+        quantity: editQuantity.trim() || null,
+        category: categorizeGroceryItem(cleanName),
+        expires_at: editExpiresAt || null,
+      });
       if (error) throw error;
       await client.invalidateQueries({ queryKey: ["pantry"] });
       cancelEdit();
@@ -230,11 +226,7 @@ function PantryPage() {
     if (!user) return;
     setRemoving(id);
     try {
-      const { error } = await firebaseData
-        .from("pantry_items")
-        .delete()
-        .eq("id", id)
-        .eq("user_id", user.id);
+      const { error } = await firebaseData.from("pantry_items").deleteById(id);
       if (error) throw error;
       await client.invalidateQueries({ queryKey: ["pantry"] });
       toast.success("Item removed");

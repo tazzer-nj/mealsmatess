@@ -45,6 +45,28 @@ describe("firebaseData Firestore operators", () => {
     expect(whereMock.mock.calls[0]?.[1]).toBe(expected);
   });
 
+  it("deletes personal records by document ID without a query", async () => {
+    const { firebaseData } = await import("@/lib/firebase-data");
+    const { deleteDoc, doc, getDocs } = await import("firebase/firestore");
+
+    const queriesBefore = (getDocs as any).mock.calls.length;
+    await firebaseData.from("favorites").deleteById("fav-1");
+
+    expect(doc).toHaveBeenCalledWith(expect.any(Object), "fav-1");
+    expect(deleteDoc).toHaveBeenCalled();
+    expect((getDocs as any).mock.calls.length).toBe(queriesBefore);
+  });
+
+  it("updates personal records by document ID without a query", async () => {
+    const { firebaseData } = await import("@/lib/firebase-data");
+    const { updateDoc, doc, getDocs } = await import("firebase/firestore");
+    const queriesBefore = (getDocs as any).mock.calls.length;
+    await firebaseData.from("grocery_items").updateById("item-1", { checked: true });
+    expect(doc).toHaveBeenCalledWith(expect.any(Object), "item-1");
+    expect(updateDoc).toHaveBeenCalledWith(expect.any(Object), { checked: true });
+    expect((getDocs as any).mock.calls.length).toBe(queriesBefore);
+  });
+
   it("adds the owner scope using a valid equality operator", async () => {
     const { firebaseData } = await import("@/lib/firebase-data");
     await firebaseData.from("restaurant_orders").select("*").limit(5);

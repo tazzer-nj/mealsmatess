@@ -460,17 +460,24 @@ function RecipePage() {
     setSavingFav(true);
     try {
       if (isFav) {
-        const { error } = await firebaseData
-          .from("favorites")
-          .delete()
-          .eq("recipe_id", r.id)
-          .eq("user_id", user.id);
+        const favorite = favorites.find((row) => row.recipe_id === r.id);
+        if (!favorite) throw new Error("Favorite record is still loading.");
+        const { error } = await firebaseData.from("favorites").deleteById(favorite.id);
         if (error) throw error;
       } else {
-        const { error } = await firebaseData
+        const { error, data } = await firebaseData
           .from("favorites")
-          .insert({ recipe_id: r.id, user_id: user.id });
+          .insert({ recipe_id: r.id, user_id: user.id })
+          .select();
         if (error) throw error;
+        const inserted = Array.isArray(data) ? data[0] : data;
+        if (inserted?.id) {
+          queryClient.setQueryData<FavoriteRecord[]>(["favorites"], (current = []) =>
+            current.map((favorite) =>
+              favorite.id === optimistic.id ? { ...favorite, ...inserted } : favorite,
+            ),
+          );
+        }
         mia?.reactToAction("recipe_saved", { recipeName: r.name });
         void dispatchAnalyticsEvent({
           userId: user.id,

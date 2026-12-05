@@ -284,7 +284,7 @@ function PlannerPage() {
   }
 
   async function removeMeal(id: string) {
-    const { error } = await firebaseData.from("meal_plans").delete().eq("id", id);
+    const { error } = await firebaseData.from("meal_plans").deleteById(id);
     if (error) {
       toast.error("Couldn't remove meal");
       return;

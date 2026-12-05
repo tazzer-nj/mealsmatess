@@ -61,7 +61,7 @@ function ListPage() {
   }
 
   async function toggle(id: string, checked: boolean) {
-    const { error } = await firebaseData.from("grocery_items").update({ checked }).eq("id", id);
+    const { error } = await firebaseData.from("grocery_items").updateById(id, { checked });
     if (error) {
       toast.error("Couldn't update grocery item");
       return;
@@ -70,7 +70,7 @@ function ListPage() {
   }
 
   async function remove(id: string) {
-    const { error } = await firebaseData.from("grocery_items").delete().eq("id", id);
+    const { error } = await firebaseData.from("grocery_items").deleteById(id);
     if (error) {
       toast.error("Couldn't remove grocery item");
       return;
@@ -80,8 +80,11 @@ function ListPage() {
 
   async function clearChecked() {
     const finished = checkedCount;
-    const { error } = await firebaseData.from("grocery_items").delete().eq("checked", true);
-    if (error) {
+    const checkedItems = (items ?? []).filter((item) => item.checked);
+    const results = await Promise.all(
+      checkedItems.map((item) => firebaseData.from("grocery_items").deleteById(item.id)),
+    );
+    if (results.some((result) => result.error)) {
       toast.error("Couldn't clear checked items");
       return;
     }

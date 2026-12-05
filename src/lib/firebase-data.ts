@@ -137,7 +137,9 @@ function applyFilter(row: Row, filter: Filter) {
 class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
   private filters: Filter[] = [];
   private orders: { field: string; ascending: boolean }[] = [];
-  private action: "select" | "insert" | "update" | "delete" = "select";
+  private action: "select" | "insert" | "update" | "delete" | "deleteById" | "updateById" =
+    "select";
+  private targetId: string | null = null;
   private values: Record<string, unknown> | Record<string, unknown>[] = {};
   private columns = "*";
   private selected = false;
@@ -230,6 +232,19 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
     this.action = "delete";
     return this;
   }
+  /** Delete a personal row by document ID without a Firestore query. */
+  deleteById(id: string) {
+    this.action = "deleteById";
+    this.targetId = id;
+    return this;
+  }
+  /** Update a personal row by document ID without a Firestore query. */
+  updateById(id: string, values: Record<string, unknown>) {
+    this.action = "updateById";
+    this.targetId = id;
+    this.values = values;
+    return this;
+  }
 
   then<TResult1 = Result<any>, TResult2 = never>(
     onfulfilled?: ((value: Result<any>) => TResult1 | PromiseLike<TResult1>) | null,
@@ -251,6 +266,21 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
         throw new Error(`Forbidden: browser access to ${this.table} is disabled.`);
       }
       const collectionRef = scopedCollection(this.table);
+      if (this.action === "deleteById" || this.action === "updateById") {
+        if (!isPersonal) throw new Error(`Forbidden: direct writes to ${this.table} are disabled.`);
+        const id = this.targetId?.trim();
+        if (!id || id.includes("/")) throw new Error("A valid record ID is required.");
+        const ref = doc(collectionRef, id);
+        if (this.action === "deleteById") {
+          await withFirestoreTimeout(deleteDoc(ref));
+          return { data: null, error: null };
+        }
+        const values = stripUndefined(this.values as Record<string, unknown>);
+        if (values["user_id"] != null && values["user_id"] !== uid)
+          throw new Error("Forbidden: record ownership cannot be changed.");
+        await withFirestoreTimeout(updateDoc(ref, values));
+        return { data: null, error: null };
+      }
       if (this.table === "profiles") {
         if (this.action === "select" || this.action === "update") {
           const idFilter = this.filters.find(

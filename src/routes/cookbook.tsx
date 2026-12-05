@@ -276,11 +276,9 @@ function CookbookPage() {
     );
     setBusyId(recipeId);
     try {
-      const { error } = await firebaseData
-        .from("favorites")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("recipe_id", recipeId);
+      const favorite = (favorites ?? []).find((row) => row.recipe_id === recipeId);
+      if (!favorite) throw new Error("Favorite record is still loading.");
+      const { error } = await firebaseData.from("favorites").deleteById(favorite.id);
       if (error) throw error;
       toast.success("Removed from Cookbook");
     } catch {
