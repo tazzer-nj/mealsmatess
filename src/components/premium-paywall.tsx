@@ -1843,13 +1843,15 @@ export function PremiumPaywall() {
                   <div key={idx} className="paywall-plan-skeleton" />
                 ))}
               </div>
-            ) : loadError || !store ? (
+            ) : loadError || !store || plans.length === 0 ? (
               <div role="alert" className="paywall-plan-error">
                 <Crown className="mx-auto h-7 w-7 text-primary" aria-hidden="true" />
                 <h3>Subscription plans unavailable</h3>
                 <p>
                   {loadError ??
-                    "We couldn't retrieve live subscription offerings right now. Please try again."}
+                    (plans.length === 0
+                      ? "No subscription plans are available right now. Please try again in a moment."
+                      : "We couldn't retrieve live subscription offerings right now. Please try again.")}
                 </p>
                 <button
                   type="button"

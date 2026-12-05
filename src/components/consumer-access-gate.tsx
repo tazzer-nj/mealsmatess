@@ -132,7 +132,7 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  // When loading, never block with "Checking access..." screen — load immediately!
+  // While loading, render children immediately instead of a blocking status screen.
   if (state === "loading") {
     return <>{children}</>;
   }

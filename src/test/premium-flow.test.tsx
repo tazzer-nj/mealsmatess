@@ -114,6 +114,20 @@ describe("onboarding and mandatory paywall", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
   });
 
+  it("keeps tour progress scoped to the signed-in account", () => {
+    localStorage.setItem("mealmate.tour-step.v3:user-a", "3");
+    mocks.session.user = { id: "user-b" };
+    mount(<Welcome />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  });
+
+  it("resumes the signed-in account's saved tour step", () => {
+    localStorage.setItem("mealmate.tour-step.v3:user-b", "3");
+    mocks.session.user = { id: "user-b" };
+    mount(<Welcome />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "4");
+  });
+
   it("renders the Simple & Premium paywall copy and two-plan layout", async () => {
     mount(<PremiumPaywall />);
 
@@ -135,6 +149,16 @@ describe("onboarding and mandatory paywall", () => {
       screen.getByText("Cancel anytime. Terms and subscription details apply."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start your free trial" })).toBeInTheDocument();
+  });
+
+  it("shows a retryable error when the store returns no plans", async () => {
+    mocks.load.mockResolvedValueOnce({ plans: [], restore: mocks.restore });
+    mount(<PremiumPaywall />);
+
+    expect(await screen.findByText("Subscription plans unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/No subscription plans are available right now/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry loading plans/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start your free trial|Subscribe/i })).toBeDisabled();
   });
 
   it("resumes a confirmed purchase without offering another checkout", async () => {

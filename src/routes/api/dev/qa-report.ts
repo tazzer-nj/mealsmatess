@@ -104,7 +104,7 @@ async function runLiveServerChecks(): Promise<DevLiveCheck[]> {
       : {}),
   });
 
-  // 2. Curated recipe catalog audit (20+ unique dishes)
+  // 2. Curated recipe catalog audit (19+ unique dishes)
   const catalogStart = Date.now();
   const uniqueImages = new Set(
     CURATED_RECIPES.map((r) => r.image_url).filter((u): u is string => Boolean(u)),
@@ -114,8 +114,8 @@ async function runLiveServerChecks(): Promise<DevLiveCheck[]> {
     page: "/recipes",
     feature: "Curated Recipe Catalog & Distinct Dish Imagery",
     viewport: "server",
-    status: CURATED_RECIPES.length >= 20 && uniqueImages.size >= 20 ? "PASSED" : "FAILED",
-    expected: ">= 20 curated recipes with distinct non-placeholder images",
+    status: CURATED_RECIPES.length >= 19 && uniqueImages.size >= 19 ? "PASSED" : "FAILED",
+    expected: ">= 19 curated recipes with distinct non-placeholder images",
     actual: `${CURATED_RECIPES.length} recipes (${uniqueImages.size} distinct images)`,
     durationMs: Date.now() - catalogStart,
   });

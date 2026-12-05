@@ -19,12 +19,15 @@ import { markTourSeen } from "@/lib/preferences";
 import { readFlowProgressCache, writeFlowProgressCache } from "@/lib/flow-controller";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { OnboardingRewardCard } from "@/components/onboarding-reward-card";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({ meta: [{ title: "Welcome to MealMate | App Tour" }] }),
   component: WelcomeTourPage,
 });
+
+function tourStepKey(userId?: string | null) {
+  return userId ? `mealmate.tour-step.v3:${userId}` : "mealmate.tour-step.v3";
+}
 
 const TOUR_SECTIONS = [
   {
@@ -102,17 +105,18 @@ function WelcomeTourPage() {
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [busy, setBusy] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const stepKey = tourStepKey(user?.id);
 
   useEffect(() => {
     try {
-      const saved = Number(localStorage.getItem("mealmate.tour-step.v3"));
+      const saved = Number(localStorage.getItem(stepKey));
       if (Number.isInteger(saved) && saved >= 0 && saved < TOUR_SECTIONS.length) {
         setStep(saved);
       }
     } catch {
       /* optional */
     }
-  }, []);
+  }, [stepKey]);
 
   const current = TOUR_SECTIONS[step]!;
   const Icon = current.icon;
@@ -168,6 +172,7 @@ function WelcomeTourPage() {
       }
 
       try {
+        localStorage.removeItem(stepKey);
         localStorage.removeItem("mealmate.tour-step.v3");
       } catch {
         /* optional */
@@ -190,7 +195,7 @@ function WelcomeTourPage() {
       setDirection("forward");
       setStep(nextStep);
       try {
-        localStorage.setItem("mealmate.tour-step.v3", String(nextStep));
+        localStorage.setItem(stepKey, String(nextStep));
       } catch {
         /* optional */
       }
@@ -203,7 +208,7 @@ function WelcomeTourPage() {
       setDirection("backward");
       setStep(prevStep);
       try {
-        localStorage.setItem("mealmate.tour-step.v3", String(prevStep));
+        localStorage.setItem(stepKey, String(prevStep));
       } catch {
         /* optional */
       }
@@ -272,11 +277,9 @@ function WelcomeTourPage() {
         </div>
       </header>
 
-      {step === 0 && (
-        <div className="mb-4">
-          <OnboardingRewardCard />
-        </div>
-      )}
+      <p className="sr-only" aria-live="polite">
+        Step {step + 1} of {TOUR_SECTIONS.length}: {current.title}
+      </p>
 
       <section
         key={step}
