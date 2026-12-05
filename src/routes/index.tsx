@@ -59,8 +59,12 @@ import { AdSlot } from "@/components/ad-slot";
 import { usePreferences } from "@/hooks/use-preferences";
 import { usePremium } from "@/hooks/use-premium";
 import { getMyRecipeQuota } from "@/lib/premium.functions";
-import { isAvoided, personalize } from "@/lib/preferences";
-import { pickDailyRecommendation, pickPantryMatches } from "@/lib/mia-companion";
+import { personalize } from "@/lib/preferences";
+import {
+  isRecipeSafeForUser,
+  pickDailyRecommendation,
+  pickPantryMatches,
+} from "@/lib/mia-companion";
 import { getSeasonalCollectionsForDate } from "@/lib/seasonal-collections";
 import { computeEndowedProgress, getCurrentWeekKey } from "@/lib/psychology";
 import { myWeeklyGoalQuery, togglePlannedMealCompleted } from "@/lib/psychology-storage";
@@ -146,6 +150,7 @@ function Index() {
     data: trendingRaw = [],
     isLoading: trendingLoading,
     error: trendingError,
+    refetch: refetchTrending,
   } = useQuery({ ...trendingRecipesQuery(), enabled: !!user });
 
   const {
@@ -174,10 +179,10 @@ function Index() {
   });
 
   const safeTrending = hasPreferences
-    ? trendingRaw.filter((r) => !isAvoided(preferences, r.name, r.cuisine, r.description))
+    ? trendingRaw.filter((r) => isRecipeSafeForUser(r, preferences))
     : trendingRaw;
   const safeSouthAfrican = hasPreferences
-    ? southAfricanRaw.filter((r) => !isAvoided(preferences, r.name, r.cuisine, r.description))
+    ? southAfricanRaw.filter((r) => isRecipeSafeForUser(r, preferences))
     : southAfricanRaw;
 
   const trending = personalize(hasPreferences ? preferences : null, safeTrending, (r) => [
@@ -748,6 +753,14 @@ function Index() {
             <p className="text-sm text-muted-foreground">
               Recipes are temporarily unavailable. You can still use the rest of MealMate.
             </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 rounded-xl"
+              onClick={() => void refetchTrending()}
+            >
+              Try again
+            </Button>
           </div>
         ) : trending.length > 0 ? (
           <div className="flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

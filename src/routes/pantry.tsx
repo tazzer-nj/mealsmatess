@@ -28,6 +28,7 @@ import { PremiumFeatureLock } from "@/components/premium-feature-lock";
 import { MiaCompanionPanel } from "@/components/mia-companion";
 import { RecipeCard } from "@/components/recipe-card";
 import { generateRecipe } from "@/lib/ai.functions";
+import { withTimeout } from "@/lib/async-timeout";
 import { pantryRecipeQuery } from "@/lib/pantry-recipe";
 import { categorizeGroceryItem } from "@/lib/grocery-categorizer";
 import { getExpiryStatus } from "@/lib/pantry-matcher";
@@ -253,7 +254,11 @@ function PantryPage() {
     if (!query || generating) return;
     setGenerating(true);
     try {
-      const { slug } = await generateRecipe({ data: { query } });
+      const { slug } = await withTimeout(
+        generateRecipe({ data: { query } }),
+        45_000,
+        "Recipe generation is taking too long. Please try again.",
+      );
       await navigate({ to: "/recipe/$slug", params: { slug } });
     } catch {
       toast.error("Mia couldn't generate a recipe right now. Please try again.");

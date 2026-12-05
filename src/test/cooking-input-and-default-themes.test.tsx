@@ -113,10 +113,10 @@ describe("CookingInput surface & redesigned Default Kitchen Themes", () => {
 
     applyMealMateThemeToDom("classic-light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#f7f8fa");
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#1e2a44");
+    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#fbf7ef");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#4f7355");
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(
-      "#f7f8fa",
+      "#fbf7ef",
     );
     expect(
       document

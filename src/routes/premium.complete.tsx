@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { authRedirectSearch } from "@/lib/auth-redirect";
 import { verifyWhopCheckoutCompletion } from "@/lib/whop-client";
+import { withTimeout } from "@/lib/async-timeout";
 import { getIntroCompletion } from "@/lib/billing.functions";
 import { MealMateLogo } from "@/components/mealmate-logo";
 
@@ -42,7 +43,11 @@ function PremiumCompletePage() {
     setViewState("verifying");
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
-        const access = await verifyWhopCheckoutCompletion(paymentId);
+        const access = await withTimeout(
+          verifyWhopCheckoutCompletion(paymentId),
+          10_000,
+          "Subscription verification is taking too long. Please try again.",
+        );
         if (access.isPremium) {
           if (user?.id) {
             queryClient.setQueryData(["entitlement", user.id], access);
@@ -90,7 +95,11 @@ function PremiumCompletePage() {
   }, [statusParam, paymentId, sessionLoading, user?.id]);
 
   async function continueToApp() {
-    const introDone = await getIntroCompletion().catch(() => false);
+    const introDone = await withTimeout(
+      getIntroCompletion(),
+      5_000,
+      "Tour status check timed out.",
+    ).catch(() => false);
     await navigate({ to: introDone ? "/" : "/welcome", replace: true });
   }
 

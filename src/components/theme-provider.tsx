@@ -33,13 +33,14 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import * as preferencesFns from "@/lib/preferences.functions";
 import { auth, db } from "@/lib/firebase";
 import { useSession } from "@/hooks/use-session";
+import { withTimeout } from "@/lib/async-timeout";
 
 export type ThemeMode = "light" | "dark" | "dark-premium" | "system";
 export type ResolvedTheme = "light" | "dark" | "dark-premium";
 export type ThemeSaveStatus = "idle" | "saving" | "saved" | "error" | "unauthenticated";
 
 type ThemeContextValue = {
-  // Unified 8-theme API (2 default black & white + 6 logo themes)
+  // Unified 8-theme API (2 default kitchen themes + 6 premium logo themes)
   activeThemeId: MealMateThemeId;
   activeTheme: MealMateTheme;
   previewThemeId: MealMateThemeId | null;
@@ -219,12 +220,12 @@ function formatThemeSaveError(err: unknown): string {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user, loading: sessionLoading } = useSession();
-  const [activeThemeId, setActiveThemeId] = useState<MealMateThemeId>(() => readStoredThemeId());
+  // Start from the server-safe default so the first client render matches SSR.
+  // The mount effect below restores the saved theme before the user interacts.
+  const [activeThemeId, setActiveThemeId] = useState<MealMateThemeId>("classic-light");
   const [previewThemeId, setPreviewThemeId] = useState<MealMateThemeId | null>(null);
-  const [schemeOverride, setSchemeOverride] = useState<ThemeColorScheme | null>(() =>
-    readStoredThemeScheme(readStoredThemeId()),
-  );
-  const [mode, setModeState] = useState<ThemeMode>(() => readStoredAppearanceMode());
+  const [schemeOverride, setSchemeOverride] = useState<ThemeColorScheme | null>(null);
+  const [mode, setModeState] = useState<ThemeMode>("system");
   const [font, setFontState] = useState<AppFontId>(DEFAULT_APP_FONT);
   const [accountLoaded, setAccountLoaded] = useState(false);
   const [accountSynced, setAccountSynced] = useState(false);
@@ -236,6 +237,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const lastUserIdRef = useRef<string | null>(null);
   const userHasEditedRef = useRef(false);
   const pendingSchemeRef = useRef<ThemeColorScheme | null>(null);
+  const restoringThemeIdRef = useRef<MealMateThemeId | null>(null);
 
   const displayThemeId = previewThemeId ?? activeThemeId;
   const activeTheme = useMemo(() => getMealMateTheme(activeThemeId), [activeThemeId]);
@@ -254,6 +256,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const storedMode = readStoredAppearanceMode();
     const initialId = readStoredThemeId();
     const initialScheme = readStoredThemeScheme(initialId);
+    restoringThemeIdRef.current = initialId;
     setModeState(storedMode);
     setActiveThemeId(initialId);
     setSchemeOverride(initialScheme);
@@ -281,6 +284,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Re-apply DOM CSS variables whenever displayed theme or scheme changes.
   useEffect(() => {
+    if (restoringThemeIdRef.current) {
+      const restoringId = restoringThemeIdRef.current;
+      const stillOnInitialDefault =
+        displayThemeId === "classic-light" && restoringId !== "classic-light";
+      if (displayThemeId !== restoringId && stillOnInitialDefault) return;
+      restoringThemeIdRef.current = null;
+    }
     applyMealMateThemeToDom(displayThemeId, {
       colorScheme,
       legacyDatasetTheme:
@@ -314,10 +324,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const readAccountTheme = useCallback(async (userId: string) => {
     try {
-      return await preferencesFns.getMyTheme();
+      return await withTimeout(
+        preferencesFns.getMyTheme(),
+        10_000,
+        "Theme sync is taking too long.",
+      );
     } catch (err) {
       if (isAdminUnconfiguredError(err) && auth.currentUser?.uid === userId) {
-        const snap = await getDoc(doc(db, "users", userId));
+        const snap = await withTimeout(
+          getDoc(doc(db, "users", userId)),
+          10_000,
+          "Theme sync is taking too long.",
+        );
         const row = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
         const raw = typeof row["theme"] === "string" ? row["theme"] : null;
         if (!raw) {
@@ -386,7 +404,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
         if (typeof preferencesFns.getMyAppSettings === "function" && !userHasEditedRef.current) {
           try {
-            const appSettings = await preferencesFns.getMyAppSettings();
+            const appSettings = await withTimeout(
+              preferencesFns.getMyAppSettings(),
+              10_000,
+              "Font sync is taking too long.",
+            );
             if (!cancelled && appSettings?.font && isAppFontId(appSettings.font)) {
               setFontState(appSettings.font);
               ensureAppFontLoaded(appSettings.font);
@@ -455,7 +477,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           ? { themeId: theme.id, scheme: nextScheme }
           : { themeId: theme.id };
       try {
-        return await preferencesFns.saveMyTheme({ data: payload });
+        return await withTimeout(
+          preferencesFns.saveMyTheme({ data: payload }),
+          15_000,
+          "Saving your theme is taking too long. Please try again.",
+        );
       } catch (err) {
         if (user && isAdminUnconfiguredError(err) && auth.currentUser?.uid === user.id) {
           if (theme.premium) {
@@ -472,15 +498,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
               ? `${theme.id}:${nextScheme}`
               : theme.id;
           const updatedAt = new Date().toISOString();
-          await setDoc(
-            doc(db, "users", user.id),
-            {
-              id: user.id,
-              theme: storedTheme,
-              theme_updated_at: updatedAt,
-              updatedAt,
-            },
-            { merge: true },
+          await withTimeout(
+            setDoc(
+              doc(db, "users", user.id),
+              {
+                id: user.id,
+                theme: storedTheme,
+                theme_updated_at: updatedAt,
+                updatedAt,
+              },
+              { merge: true },
+            ),
+            15_000,
+            "Saving your theme is taking too long. Please try again.",
           );
           return { ok: true, themeId: theme.id, scheme: nextScheme, updatedAt };
         }

@@ -39,6 +39,7 @@ import { useTheme } from "@/components/theme-provider";
 import { ThemeGallery } from "@/components/theme-gallery";
 import { APP_FONTS, type AppFontId } from "@/lib/app-fonts";
 import { createPurchaseSession, verifyMyPremium } from "@/lib/billing.functions";
+import { withTimeout } from "@/lib/async-timeout";
 import { redeemPromoCode } from "@/lib/premium.functions";
 import { loadBillingStore } from "@/lib/billing-client";
 import { useCurrency } from "@/lib/currency";
@@ -863,12 +864,28 @@ function SettingsPage() {
     if (restoring) return;
     setRestoring(true);
     try {
-      const identity = await createPurchaseSession();
+      const identity = await withTimeout(
+        createPurchaseSession(),
+        15_000,
+        "Connecting to the store is taking too long. Please try again.",
+      );
       if (!identity.isActive) {
-        const store = await loadBillingStore(identity, currency);
-        await store.restore();
+        const store = await withTimeout(
+          loadBillingStore(identity, currency),
+          20_000,
+          "Loading the store is taking too long. Please try again.",
+        );
+        await withTimeout(
+          store.restore(),
+          120_000,
+          "Restoring purchases is taking too long. Please try again.",
+        );
       }
-      const access = await verifyMyPremium();
+      const access = await withTimeout(
+        verifyMyPremium(),
+        15_000,
+        "Subscription verification is taking too long. Please try again.",
+      );
       await queryClient.invalidateQueries({ queryKey: ["entitlement"] });
       if (user?.id) {
         await queryClient.invalidateQueries({ queryKey: ["user-flow-progress", user.id] });
@@ -899,7 +916,11 @@ function SettingsPage() {
     }
     setRedeemingPromo(true);
     try {
-      const result = await redeemPromoCode({ data: { code: normalized } });
+      const result = await withTimeout(
+        redeemPromoCode({ data: { code: normalized } }),
+        20_000,
+        "Redeeming that code is taking too long. Please try again.",
+      );
       if (result.kind === "percent_discount" && result.percentOff) {
         toast.success(`${result.percentOff}% discount ready — choose a plan to check out.`);
         setPromoCode("");

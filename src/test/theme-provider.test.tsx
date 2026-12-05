@@ -260,6 +260,46 @@ describe("Theme registry & global ThemeProvider", () => {
     expect(cherry.mascotImage).toBe("/mascots/mascot-cherry.webp");
   });
 
+  it("restores a saved device theme after mount without a hydration mismatch", async () => {
+    localStorage.setItem(THEME_V2_STORAGE_KEY, "sunset");
+
+    render(
+      <ThemeProvider>
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("display-id")).toHaveTextContent("sunset"));
+    expect(document.documentElement.dataset["appTheme"]).toBe("sunset");
+  });
+
+  it("applies an account theme that arrives before the saved device theme is restored", async () => {
+    localStorage.setItem(THEME_V2_STORAGE_KEY, "sunset");
+    mockUseSession.mockReturnValue({
+      user: { id: "user-88", email: "sam@mealmate.app", displayName: "Sam" },
+      loading: false,
+      firebaseUser: null,
+    });
+    mockGetMyTheme.mockResolvedValue({
+      themeId: "ocean",
+      scheme: null,
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    });
+
+    render(
+      <ThemeProvider>
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("active-id")).toHaveTextContent("ocean"));
+    expect(document.documentElement.dataset["appTheme"]).toBe("ocean");
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply Matcha" }));
+    await waitFor(() => expect(screen.getByTestId("active-id")).toHaveTextContent("matcha"));
+    expect(document.documentElement.dataset["appTheme"]).toBe("matcha");
+  });
+
   it("restores saved account theme automatically across devices and avoids flash via THEME_BOOT_SCRIPT", async () => {
     localStorage.setItem(THEME_V2_STORAGE_KEY, "ocean");
     window.eval(THEME_BOOT_SCRIPT);

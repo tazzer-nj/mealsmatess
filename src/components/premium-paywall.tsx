@@ -774,9 +774,13 @@ export function PremiumPaywall() {
           const planKind =
             targetPlan.whopPlanKind ?? (stage === "exit" ? "yearly_exit" : targetPlan.kind);
           isWhopSetupError = true;
-          const session = await createWhopCheckoutSession(
-            planKind,
-            stage === "exit" ? null : (appliedPromo?.code ?? null),
+          const session = await withTimeout(
+            createWhopCheckoutSession(
+              planKind,
+              stage === "exit" ? null : (appliedPromo?.code ?? null),
+            ),
+            20_000,
+            "Checkout setup is taking too long. Please try again.",
           );
           isWhopSetupError = false;
           setWhopCheckout(session);
@@ -835,7 +839,11 @@ export function PremiumPaywall() {
       return;
     }
     try {
-      const access = await verifyWhopCheckoutCompletion(paymentId);
+      const access = await withTimeout(
+        verifyWhopCheckoutCompletion(paymentId),
+        20_000,
+        "Subscription verification is taking too long. Please try again.",
+      );
       setWhopCheckout(null);
       if (access.isPremium) {
         if (userId) {

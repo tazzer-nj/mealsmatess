@@ -22,6 +22,7 @@ import { useOptionalMia } from "@/hooks/use-mia";
 import { firebaseData } from "@/lib/firebase-data";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
 import { toastRecipeGenerationError } from "@/lib/recipe-search";
+import { withTimeout } from "@/lib/async-timeout";
 import { myFavoritesQuery, myPantryQuery, recipesByCategoryQuery } from "@/lib/queries";
 import { generateRecipe, surpriseMe } from "@/lib/ai.functions";
 import { getMyRecipeQuota } from "@/lib/premium.functions";
@@ -357,7 +358,11 @@ function RecipesPage() {
     if (!query.trim() || busy) return;
     setBusy(true);
     try {
-      const { slug } = await generateRecipe({ data: { query: query.trim() } });
+      const { slug } = await withTimeout(
+        generateRecipe({ data: { query: query.trim() } }),
+        60_000,
+        "Recipe generation is taking too long. Please try again.",
+      );
       void queryClient
         .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
         .catch(() => undefined);
@@ -400,19 +405,27 @@ function RecipesPage() {
   async function handleToggleFavorite(recipeId: string, recipeName?: string) {
     if (!user) return;
     const exists = favoriteIds.has(recipeId);
-    if (exists) {
-      await firebaseData
-        .from("favorites")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("recipe_id", recipeId);
-      toast.success("Removed from saved recipes");
-    } else {
-      await firebaseData.from("favorites").insert({ user_id: user.id, recipe_id: recipeId });
-      void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => undefined);
-      mia?.reactToAction("recipe_saved", { recipeName });
+    try {
+      if (exists) {
+        const { error } = await firebaseData
+          .from("favorites")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("recipe_id", recipeId);
+        if (error) throw error;
+        toast.success("Removed from saved recipes");
+      } else {
+        const { error } = await firebaseData
+          .from("favorites")
+          .insert({ user_id: user.id, recipe_id: recipeId });
+        if (error) throw error;
+        void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => undefined);
+        mia?.reactToAction("recipe_saved", { recipeName });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
+    } catch {
+      toast.error("Could not update saved recipes.");
     }
-    void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
   }
 
   async function handleCreateCommunityRecipe(e: React.FormEvent) {

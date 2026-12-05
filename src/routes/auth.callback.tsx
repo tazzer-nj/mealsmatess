@@ -33,8 +33,16 @@ function AuthCallbackPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const errorDescription = params.get("error_description");
-    if (errorDescription) {
-      setError(errorDescription);
+    const errorCode = params.get("error");
+    if (errorCode) {
+      const message =
+        errorDescription ||
+        (errorCode === "access_denied"
+          ? "Sign-in was cancelled. You can try again whenever you're ready."
+          : errorCode === "redirect_uri_mismatch"
+            ? "Google sign-in is not configured for this address. Open MealMate in Chrome or Safari and try again."
+            : "Google sign-in could not be completed. Please try again.");
+      setError(message);
       return;
     }
 

@@ -24,6 +24,7 @@ import { useOptionalMia } from "@/hooks/use-mia";
 import { usePremium } from "@/hooks/use-premium";
 import { useUpgradeModal } from "@/components/upgrade-modal";
 import { assertServerObject } from "@/lib/server-result";
+import { withTimeout } from "@/lib/async-timeout";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -166,9 +167,13 @@ function PlannerPage() {
     setPlanShop(true);
     try {
       const res = assertServerObject<{ meals: number; groceries: number; skipped?: number }>(
-        await aiPlanAndShop({
-          data: { days: 7, startDate: fromISO, replaceExisting: false },
-        }),
+        await withTimeout(
+          aiPlanAndShop({
+            data: { days: 7, startDate: fromISO, replaceExisting: false },
+          }),
+          60_000,
+          "Mia is taking too long to plan and shop. Please try again.",
+        ),
         "The meal plan could not be saved. Please try again.",
       );
       if (typeof res.meals !== "number" || typeof res.groceries !== "number") {
@@ -194,7 +199,11 @@ function PlannerPage() {
     setAiLoading(true);
     try {
       const result = assertServerObject<{ suggestions: unknown }>(
-        await generatePersonalizedPlan({ data: { days: 7, startDate: fromISO } }),
+        await withTimeout(
+          generatePersonalizedPlan({ data: { days: 7, startDate: fromISO } }),
+          60_000,
+          "Mia is taking too long to build your plan. Please try again.",
+        ),
         "Mia couldn't build meal ideas. Please try again.",
       );
       if (!Array.isArray(result.suggestions)) {
@@ -219,7 +228,11 @@ function PlannerPage() {
     setAutoGroc(true);
     try {
       const result = assertServerObject<{ inserted: number }>(
-        await buildGroceryFromPlan({ data: { from: fromISO, to: toISO } }),
+        await withTimeout(
+          buildGroceryFromPlan({ data: { from: fromISO, to: toISO } }),
+          30_000,
+          "Building your grocery list is taking too long. Please try again.",
+        ),
         "The grocery list could not be built. Please try again.",
       );
       if (typeof result.inserted !== "number") {

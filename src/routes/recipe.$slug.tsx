@@ -35,6 +35,7 @@ import { useOptionalMia } from "@/hooks/use-mia";
 import { evaluateRecipeAllergens } from "@/lib/preferences";
 import { regenerateRecipeImage } from "@/lib/ai.functions";
 import { postAuthenticatedAi } from "@/lib/ai-api";
+import { withTimeout } from "@/lib/async-timeout";
 import { trackRecipeView } from "@/lib/engagement.functions";
 import { setContinueCooking } from "@/lib/continue-cooking";
 import { dispatchAnalyticsEvent } from "@/lib/analytics-events";
@@ -287,7 +288,11 @@ function RecipePage() {
     }
     setRegen(true);
     try {
-      await regenerateRecipeImage({ data: { slug: r.slug } });
+      await withTimeout(
+        regenerateRecipeImage({ data: { slug: r.slug } }),
+        90_000,
+        "Photo generation is taking too long. Please try again.",
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["recipe", r.slug] }),
         queryClient.invalidateQueries({ queryKey: ["recipes"] }),

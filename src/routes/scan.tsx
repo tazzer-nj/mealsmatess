@@ -38,6 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { pantryRecipeQuery } from "@/lib/pantry-recipe";
+import { withTimeout } from "@/lib/async-timeout";
 import { toastRecipeGenerationError } from "@/lib/recipe-search";
 import { PremiumFeatureLock } from "@/components/premium-feature-lock";
 
@@ -71,7 +72,8 @@ export const Route = createFileRoute("/scan")({
 type ScannedItem = { id: string; name: string; quantity: string; category?: string };
 type Mode = "dish" | "ingredients";
 const MEAL_TYPES = ["Breakfast", "Lunch", "Dinner", "Snack"];
-const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const MAX_COMPRESSED_DATA_URL_CHARS = 4_000_000;
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -88,15 +90,17 @@ async function compressImage(dataUrl: string, max = 1024): Promise<string> {
     const img = new Image();
     img.onload = () => {
       const scale = Math.min(1, max / Math.max(img.width, img.height));
-      if (scale === 1) return resolve(dataUrl);
+      // Re-encode large files even when they are already within the pixel limit,
+      // otherwise a multi-megabyte PNG can exceed the serverless request body cap.
+      if (scale === 1 && dataUrl.length <= 1_500_000) return resolve(dataUrl);
       try {
         const c = document.createElement("canvas");
-        c.width = Math.round(img.width * scale);
-        c.height = Math.round(img.height * scale);
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
         const ctx = c.getContext("2d");
         if (!ctx) return resolve(dataUrl);
         ctx.drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/jpeg", 0.85));
+        resolve(c.toDataURL("image/jpeg", 0.82));
       } catch {
         resolve(dataUrl);
       }
@@ -177,7 +181,11 @@ function ScanPage() {
     setDish(null);
     try {
       if (mode === "dish") {
-        const found = await scanDish({ data: { imageDataUrl: dataUrl } });
+        const found = await withTimeout(
+          scanDish({ data: { imageDataUrl: dataUrl } }),
+          30_000,
+          "Mia is taking too long to analyse that dish. Please try again.",
+        );
         if (!found.is_food) {
           toast.info("That doesn't look like a dish", {
             description: "Try a clear photo of a plated meal.",
@@ -189,7 +197,11 @@ function ScanPage() {
         setDish(found);
         if (found.meal_type && MEAL_TYPES.includes(found.meal_type)) setMealType(found.meal_type);
       } else {
-        const found = await scanKitchen({ data: { imageDataUrl: dataUrl } });
+        const found = await withTimeout(
+          scanKitchen({ data: { imageDataUrl: dataUrl } }),
+          30_000,
+          "Mia is taking too long to read those ingredients. Please try again.",
+        );
         const mappedItems: ScannedItem[] = found.map((item, idx) => ({
           id: `item-${Date.now()}-${idx}`,
           name: item.name,
@@ -226,7 +238,7 @@ function ScanPage() {
     }
     if (file.size > MAX_IMAGE_BYTES) {
       toast.error("That photo is too large", {
-        description: "Choose a photo under 12 MB so Mia can scan it quickly.",
+        description: "Choose a photo under 25 MB so Mia can scan it quickly.",
       });
       return;
     }
@@ -235,6 +247,9 @@ function ScanPage() {
     setDish(null);
     try {
       const dataUrl = await compressImage(await fileToDataUrl(file));
+      if (dataUrl.length > MAX_COMPRESSED_DATA_URL_CHARS) {
+        throw new Error("That photo is still too large. Try a smaller image.");
+      }
       lastDataUrlRef.current = dataUrl;
       setPreview(dataUrl);
       await runScan(dataUrl);
@@ -328,6 +343,10 @@ function ScanPage() {
     setSaving(true);
     try {
       const validItems = items.filter((i) => i.name.trim().length > 0);
+      if (validItems.length === 0) {
+        toast.error("Add at least one ingredient before saving to your pantry.");
+        return;
+      }
       const { error } = await firebaseData.from("pantry_items").insert(
         validItems.map((i) => ({
           user_id: user.id,
@@ -359,7 +378,11 @@ function ScanPage() {
     setGeneratingRecipe(true);
     try {
       const promptQuery = pantryRecipeQuery(ingredientNames);
-      const { slug } = await generateRecipe({ data: { query: promptQuery } });
+      const { slug } = await withTimeout(
+        generateRecipe({ data: { query: promptQuery } }),
+        45_000,
+        "Recipe generation is taking too long. Please try again.",
+      );
       toast.success("Recipe generated!");
       await navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
