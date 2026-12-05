@@ -999,7 +999,7 @@ export function OnboardingWizard({
               </>
             ) : (
               <>
-                <span>Continue</span>
+                <span>Start my journey</span>
                 <ArrowRight size={16} />
               </>
             )}

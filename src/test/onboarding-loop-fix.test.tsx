@@ -144,8 +144,8 @@ describe("Onboarding non-repeating lifecycle (All 9 critical scenarios + state i
     await screen.findByRole("heading", { name: "Your MealMate experience is ready." });
     expect(mocks.navigate).not.toHaveBeenCalled();
 
-    // User clicks Continue -> reaches /premium
-    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+    // User starts their journey -> reaches /premium
+    fireEvent.click(screen.getByRole("button", { name: /Start my journey/i }));
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/premium", replace: true }),
     );

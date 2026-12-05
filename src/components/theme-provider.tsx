@@ -218,7 +218,13 @@ function formatThemeSaveError(err: unknown): string {
   return raw || "Couldn't save your theme to your account right now. Please try again.";
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({
+  children,
+  forceThemeId = null,
+}: {
+  children: ReactNode;
+  forceThemeId?: MealMateThemeId | null;
+}) {
   const { user, loading: sessionLoading } = useSession();
   // Start from the server-safe default so the first client render matches SSR.
   // The mount effect below restores the saved theme before the user interacts.
@@ -239,7 +245,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const pendingSchemeRef = useRef<ThemeColorScheme | null>(null);
   const restoringThemeIdRef = useRef<MealMateThemeId | null>(null);
 
-  const displayThemeId = previewThemeId ?? activeThemeId;
+  const displayThemeId = forceThemeId ?? previewThemeId ?? activeThemeId;
   const activeTheme = useMemo(() => getMealMateTheme(activeThemeId), [activeThemeId]);
   const displayTheme = useMemo(() => getMealMateTheme(displayThemeId), [displayThemeId]);
   const colorScheme = useMemo<ThemeColorScheme>(() => {
@@ -284,7 +290,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Re-apply DOM CSS variables whenever displayed theme or scheme changes.
   useEffect(() => {
-    if (restoringThemeIdRef.current) {
+    if (!forceThemeId && restoringThemeIdRef.current) {
       const restoringId = restoringThemeIdRef.current;
       const stillOnInitialDefault =
         displayThemeId === "classic-light" && restoringId !== "classic-light";
@@ -298,11 +304,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           ? systemPref()
           : deriveResolvedFromTheme(displayThemeId, colorScheme),
     });
-  }, [displayThemeId, displayTheme.premium, colorScheme, mode]);
+  }, [displayThemeId, displayTheme.premium, colorScheme, mode, forceThemeId]);
 
   // Follow OS dark/light preference only while mode === "system".
   useEffect(() => {
-    if (mode !== "system" || typeof window === "undefined") return;
+    if (forceThemeId || mode !== "system" || typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
       if (activeTheme.premium) {
@@ -320,7 +326,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [mode, activeTheme.premium, activeThemeId]);
+  }, [mode, activeTheme.premium, activeThemeId, forceThemeId]);
 
   const readAccountTheme = useCallback(async (userId: string) => {
     try {
@@ -397,10 +403,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           setSchemeOverride(remoteScheme);
           setModeState(deriveModeFromTheme(remoteId, remoteScheme));
           writeLocalThemeStorage(remoteId, undefined, remoteScheme);
-          applyMealMateThemeToDom(remoteId, {
-            animate: false,
-            colorScheme: remoteScheme ?? undefined,
-          });
+          if (!forceThemeId) {
+            applyMealMateThemeToDom(remoteId, {
+              animate: false,
+              colorScheme: remoteScheme ?? undefined,
+            });
+          }
         }
         if (typeof preferencesFns.getMyAppSettings === "function" && !userHasEditedRef.current) {
           try {
@@ -449,7 +457,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [user, sessionLoading, readAccountTheme]);
+  }, [user, sessionLoading, readAccountTheme, forceThemeId]);
 
   const previewTheme = useCallback((id: MealMateThemeId) => {
     const normalized = normalizeThemeId(id);
@@ -792,7 +800,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       displayThemeId,
       displayTheme,
       colorScheme,
-      isPreviewing: previewThemeId !== null && previewThemeId !== activeThemeId,
+      isPreviewing:
+        forceThemeId === null && previewThemeId !== null && previewThemeId !== activeThemeId,
       accountLoaded,
       accountSynced,
       loadingAccount,
@@ -835,6 +844,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setMode,
       font,
       setFont,
+      forceThemeId,
     ],
   );
 
