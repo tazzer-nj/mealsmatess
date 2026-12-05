@@ -63,14 +63,17 @@ function PantryPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const {
-    data: items = [],
+    data: pantryData,
     isLoading,
     error,
   } = useQuery({ ...myPantryQuery(), enabled: !!user && isPremium });
-  const { data: catalogRecipes = [] } = useQuery({
+  const { data: catalogData } = useQuery({
     ...trendingRecipesQuery(),
     enabled: !!user && isPremium,
   });
+
+  const items = Array.isArray(pantryData) ? pantryData : [];
+  const catalogRecipes = Array.isArray(catalogData) ? catalogData : [];
 
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -296,7 +299,9 @@ function PantryPage() {
             Your Pantry
           </h1>
           <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-            {items.length} {items.length === 1 ? "ingredient" : "ingredients"} logged
+            {isLoading
+              ? "Loading your ingredients…"
+              : `${items.length} ${items.length === 1 ? "ingredient" : "ingredients"} logged`}
             {expiringCount > 0 ? ` · ${expiringCount} expiring soon` : ""}
           </p>
         </div>

@@ -39,12 +39,15 @@ export function GamificationCard() {
     enabled: !!user,
     staleTime: 60_000,
   });
-  const { data: favorites = [] } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
-  const { data: pantryItems = [] } = useQuery({ ...myPantryQuery(), enabled: !!user });
-  const { data: recentPlans = [] } = useQuery({
+  const { data: favoritesData } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
+  const { data: pantryData } = useQuery({ ...myPantryQuery(), enabled: !!user });
+  const { data: recentPlansData } = useQuery({
     ...myPlannerQuery(weekAgoIso, todayIso),
     enabled: !!user,
   });
+  const favorites = Array.isArray(favoritesData) ? favoritesData : [];
+  const pantryItems = Array.isArray(pantryData) ? pantryData : [];
+  const recentPlans = Array.isArray(recentPlansData) ? recentPlansData : [];
   const { data: weeklyGoal } = useQuery({ ...myWeeklyGoalQuery(weekKey), enabled: !!user });
 
   const claim = useMutation({
@@ -64,7 +67,8 @@ export function GamificationCard() {
 
   if (!user) return null;
 
-  if (isLoading || !data) {
+  const level = data?.level;
+  if (isLoading || !data || !level) {
     return (
       <div className="space-y-3 rounded-3xl border border-border bg-card p-5">
         <div className="flex items-center gap-3">
@@ -79,7 +83,6 @@ export function GamificationCard() {
     );
   }
 
-  const { level } = data;
   const completedMeals = Math.max(
     weeklyGoal?.completed_meals ?? 0,
     recentPlans.filter((m) => m.completed === true).length,
@@ -92,7 +95,8 @@ export function GamificationCard() {
     pantryItemsCount: pantryItems.length,
   });
 
-  const unlockedTitles = data.achievements
+  const achievements = Array.isArray(data.achievements) ? data.achievements : [];
+  const unlockedTitles = achievements
     .filter((a: { unlockedAt?: string | null }) => Boolean(a.unlockedAt))
     .map((a: { title: string }) => a.title);
 

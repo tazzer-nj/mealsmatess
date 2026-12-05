@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/hooks/use-session";
 import {
   EMPTY_PREFERENCES,
   PREFERENCES_EVENT,
   clearLocalPreferences,
+  normalizePreferences,
   readLocalPreferences,
   writeLocalPreferences,
   type FoodPreferences,
@@ -136,8 +137,13 @@ export function usePreferences() {
     setPrefs(null);
   }, [userId]);
 
+  const preferences = useMemo(
+    () => (prefs ? normalizePreferences(prefs) : EMPTY_PREFERENCES),
+    [prefs],
+  );
+
   return {
-    preferences: prefs ?? EMPTY_PREFERENCES,
+    preferences,
     hasPreferences: Boolean(prefs?.onboarding_completed),
     loading,
     save,

@@ -188,6 +188,30 @@ describe("Theme registry & global ThemeProvider", () => {
     expect(document.documentElement.dataset["appTheme"]).toBe("classic-light");
   });
 
+  it("defaults new users to the warm ivory theme even when the device prefers dark", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+
+    render(
+      <ThemeProvider>
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("active-id")).toHaveTextContent("classic-light"));
+    expect(document.documentElement.dataset["appTheme"]).toBe("classic-light");
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#fbf7ef");
+  });
+
   it("applies every theme token and returns all 6 mascot artworks across the 6 exclusive themes", async () => {
     mockUseSession.mockReturnValue({
       user: { id: "user-1", email: "chef@mealmate.app", displayName: "Chef" },

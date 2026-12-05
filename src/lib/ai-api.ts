@@ -51,7 +51,7 @@ export async function postAuthenticatedAi<T>(
   path: "/api/mia" | "/api/recipe-image",
   body: unknown,
   {
-    timeoutMs = 45_000,
+    timeoutMs = 75_000,
     signal,
     onDelta,
     onQuota,

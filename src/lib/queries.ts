@@ -104,21 +104,30 @@ export const featuredRecipesQuery = () =>
 export const trendingRecipesQuery = () =>
   queryOptions({
     queryKey: ["recipes", "trending"],
-    queryFn: () => listRecipeCatalog({ data: { limit: 8 } }),
+    queryFn: async () => {
+      const rows = await listRecipeCatalog({ data: { limit: 8 } });
+      return Array.isArray(rows) ? rows : [];
+    },
     ...defaultSWROptions,
   });
 
 export const southAfricanFavoritesQuery = () =>
   queryOptions({
     queryKey: ["recipes", "south-african"],
-    queryFn: () => listRecipeCatalog({ data: { category: "South African", limit: 8 } }),
+    queryFn: async () => {
+      const rows = await listRecipeCatalog({ data: { category: "South African", limit: 8 } });
+      return Array.isArray(rows) ? rows : [];
+    },
     ...defaultSWROptions,
   });
 
 export const recipesByCategoryQuery = (category: string | undefined, search = "") =>
   queryOptions({
     queryKey: ["recipes", "category", category ?? "all", search.trim().toLowerCase()],
-    queryFn: () => listRecipeCatalog({ data: { category, search } }),
+    queryFn: async () => {
+      const rows = await listRecipeCatalog({ data: { category, search } });
+      return Array.isArray(rows) ? rows : [];
+    },
     ...defaultSWROptions,
   });
 
@@ -185,7 +194,7 @@ export const myFavoritesQuery = () =>
       const rows = (await list(`users/${user.uid}/favorites`, [
         orderBy("created_at", "desc"),
       ])) as FavoriteRecord[];
-      return hydrateLinkedRecipes(rows);
+      return hydrateLinkedRecipes(Array.isArray(rows) ? rows : []);
     },
     ...defaultSWROptions,
   });
@@ -207,9 +216,9 @@ export const myPantryQuery = () =>
     queryKey: ["pantry"],
     queryFn: async (): Promise<PantryRecord[]> =>
       auth.currentUser
-        ? ((await list(`users/${auth.currentUser.uid}/pantry`, [
+        ? (((await list(`users/${auth.currentUser.uid}/pantry`, [
             orderBy("created_at", "desc"),
-          ])) as PantryRecord[])
+          ])) as PantryRecord[]) ?? [])
         : [],
     ...defaultSWROptions,
   });
@@ -224,7 +233,7 @@ export const myPlannerQuery = (fromISO: string, toISO: string) =>
         where("plan_date", "<=", toISO),
         orderBy("plan_date"),
       ])) as MealPlanRecord[];
-      return hydrateLinkedRecipes(rows);
+      return hydrateLinkedRecipes(Array.isArray(rows) ? rows : []);
     },
     ...defaultSWROptions,
   });

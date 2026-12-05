@@ -118,7 +118,7 @@ function readStoredThemeId(): MealMateThemeId {
   } catch {
     /* storage unavailable */
   }
-  return systemPref() === "dark" ? "midnight-black" : "classic-light";
+  return "classic-light";
 }
 
 function readStoredThemeScheme(themeId: MealMateThemeId): ThemeColorScheme | null {
@@ -271,10 +271,7 @@ export function ThemeProvider({
       : undefined;
     applyMealMateThemeToDom(initialId, {
       colorScheme: effectiveScheme,
-      legacyDatasetTheme:
-        storedMode === "system"
-          ? systemPref()
-          : deriveResolvedFromTheme(initialId, effectiveScheme),
+      legacyDatasetTheme: deriveResolvedFromTheme(initialId, effectiveScheme),
     });
 
     try {
@@ -299,10 +296,7 @@ export function ThemeProvider({
     }
     applyMealMateThemeToDom(displayThemeId, {
       colorScheme,
-      legacyDatasetTheme:
-        mode === "system" && !displayTheme.premium
-          ? systemPref()
-          : deriveResolvedFromTheme(displayThemeId, colorScheme),
+      legacyDatasetTheme: deriveResolvedFromTheme(displayThemeId, colorScheme),
     });
   }, [displayThemeId, displayTheme.premium, colorScheme, mode, forceThemeId]);
 
@@ -319,9 +313,9 @@ export function ThemeProvider({
           legacyDatasetTheme: nextScheme,
         });
       } else {
-        const nextId: MealMateThemeId = mq.matches ? "midnight-black" : "classic-light";
-        setActiveThemeId(nextId);
-        applyMealMateThemeToDom(nextId, { legacyDatasetTheme: mq.matches ? "dark" : "light" });
+        applyMealMateThemeToDom(activeThemeId, {
+          legacyDatasetTheme: activeTheme.colorScheme,
+        });
       }
     };
     mq.addEventListener("change", onChange);

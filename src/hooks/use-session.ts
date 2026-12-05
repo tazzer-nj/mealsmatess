@@ -5,6 +5,7 @@ import {
   PROFILE_UPDATED_EVENT,
   fetchFirestoreProfileOverride,
   readProfileOverride,
+  resolveProfileAvatarUrl,
   type ProfileOverride,
 } from "@/lib/profile-avatar";
 
@@ -72,7 +73,7 @@ function toSessionUser(
     id: fbUser.uid,
     email: fbUser.email,
     displayName: resolvedDisplayName,
-    photoURL: resolvedPhotoURL,
+    photoURL: resolveProfileAvatarUrl(resolvedPhotoURL),
     emailVerified: fbUser.emailVerified,
     email_confirmed_at: verifiedAt,
     confirmed_at: verifiedAt,

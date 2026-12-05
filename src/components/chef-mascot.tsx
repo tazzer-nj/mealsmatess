@@ -1,4 +1,4 @@
-import chef from "@/assets/mealmate-chef.png";
+import chef from "@/assets/mealmate-chef.webp";
 import type { MiaMood } from "@/lib/mia-companion";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";

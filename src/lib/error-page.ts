@@ -42,8 +42,8 @@ export function renderErrorPage(options: ErrorPageOptions = {}): string {
       :root { color-scheme: light dark; }
       body {
         font: 15px/1.6 "Manrope", system-ui, -apple-system, sans-serif;
-        background: #fafaf7;
-        color: #13341b;
+        background: #fbf7ef;
+        color: #1f3a2a;
         display: grid;
         place-items: center;
         min-height: 100vh;
@@ -59,12 +59,12 @@ export function renderErrorPage(options: ErrorPageOptions = {}): string {
       .card {
         max-width: 30rem;
         width: 100%;
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
+        background: #fffcf7;
+        border: 1px solid #e7ddce;
         border-radius: 1.25rem;
         padding: 2.25rem 2rem;
         text-align: center;
-        box-shadow: 0 12px 36px -20px rgba(19, 52, 27, 0.25);
+        box-shadow: 0 12px 36px -20px rgba(31, 58, 42, 0.22);
       }
       .brand {
         display: inline-flex;
@@ -75,7 +75,7 @@ export function renderErrorPage(options: ErrorPageOptions = {}): string {
         font-size: 0.95rem;
         margin-bottom: 1.25rem;
       }
-      .dot { color: #2f7d44; }
+      .dot { color: #4f7355; }
       .badge {
         display: inline-block;
         padding: 0.2rem 0.65rem;
@@ -84,12 +84,12 @@ export function renderErrorPage(options: ErrorPageOptions = {}): string {
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        background: #edf3e9;
-        color: #1f5c31;
+        background: #edf3e8;
+        color: #2f5c3a;
         margin-bottom: 0.85rem;
       }
       h1 { font-size: 1.45rem; line-height: 1.25; margin: 0 0 0.6rem; letter-spacing: -0.02em; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
+      p { color: #5c6b5c; margin: 0 0 1.5rem; }
       .actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
       a, button {
         padding: 0.65rem 1.15rem;
@@ -101,9 +101,9 @@ export function renderErrorPage(options: ErrorPageOptions = {}): string {
         text-decoration: none;
         border: 1px solid transparent;
       }
-      .primary { background: #13341b; color: #ffffff; }
-      .secondary { background: #ffffff; color: #13341b; border-color: #d1d5db; }
-      .muted { margin-top: 1.25rem; font-size: 0.75rem; color: #6b7280; }
+      .primary { background: #4f7355; color: #fffdf8; }
+      .secondary { background: #fffcf7; color: #1f3a2a; border-color: #ded2c0; }
+      .muted { margin-top: 1.25rem; font-size: 0.75rem; color: #667565; }
     </style>
   </head>
   <body>

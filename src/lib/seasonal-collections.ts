@@ -72,15 +72,16 @@ const SEASON_RULES: SeasonRule[] = [
 
 export function getSeasonalCollectionsForDate(
   date: Date = new Date(),
-  recipes: CatalogRecipe[] = [],
+  recipes: CatalogRecipe[] | null | undefined = [],
   prefs: FoodPreferences | null | undefined = null,
 ): SeasonalCollection[] {
   const month = date.getMonth() + 1;
   const activeRules = SEASON_RULES.filter((rule) => rule.months.includes(month));
   const rulesToUse = activeRules.length > 0 ? activeRules : [SEASON_RULES[1]!];
 
-  const safeRecipes = recipes.filter((r) => isRecipeSafeForUser(r, prefs));
-  const pool = safeRecipes.length > 0 ? safeRecipes : recipes;
+  const allRecipes = Array.isArray(recipes) ? recipes : [];
+  const safeRecipes = allRecipes.filter((r) => isRecipeSafeForUser(r, prefs));
+  const pool = safeRecipes.length > 0 ? safeRecipes : allRecipes;
 
   return rulesToUse.map((rule) => {
     const matched = pool.filter((r) => {

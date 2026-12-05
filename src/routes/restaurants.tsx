@@ -52,6 +52,7 @@ import { RECIPE_PHOTOS } from "@/assets/recipes/manifest";
 import { cn } from "@/lib/utils";
 import { AdSlot } from "@/components/ad-slot";
 import { usePreferences } from "@/hooks/use-preferences";
+import { useSession } from "@/hooks/use-session";
 import { personalize } from "@/lib/preferences";
 import { ResilientImage } from "@/components/resilient-image";
 
@@ -216,7 +217,8 @@ function sectionTitle(title: string, subtitle?: string) {
 function RestaurantsPage() {
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch, isFetching } = useQuery(marketplaceFeedQuery());
-  useMarketplaceRealtime();
+  const { user } = useSession();
+  useMarketplaceRealtime(Boolean(user));
   const {
     coords,
     state: geoState,
@@ -420,7 +422,7 @@ function RestaurantsPage() {
   };
 
   return (
-    <div className="marketplace-dark min-h-screen overflow-x-hidden bg-background pb-36 text-foreground">
+    <div className="min-h-screen overflow-x-hidden bg-background pb-36 text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
         <div className="mx-auto max-w-3xl">
           <Sheet>
@@ -441,7 +443,7 @@ function RestaurantsPage() {
             </SheetTrigger>
             <SheetContent
               side="bottom"
-              className="marketplace-dark rounded-t-3xl border-border bg-card pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+              className="rounded-t-3xl border-border bg-card pb-[max(1.5rem,env(safe-area-inset-bottom))]"
             >
               <SheetHeader className="text-left">
                 <SheetTitle className="font-sans text-xl font-bold">Delivery location</SheetTitle>

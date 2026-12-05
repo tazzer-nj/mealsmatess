@@ -147,27 +147,33 @@ function Index() {
   });
 
   const {
-    data: trendingRaw = [],
+    data: trendingData = [],
     isLoading: trendingLoading,
     error: trendingError,
     refetch: refetchTrending,
   } = useQuery({ ...trendingRecipesQuery(), enabled: !!user });
 
   const {
-    data: southAfricanRaw = [],
+    data: southAfricanData = [],
     isLoading: southAfricanLoading,
     error: southAfricanError,
   } = useQuery({ ...southAfricanFavoritesQuery(), enabled: !!user });
 
-  const { data: favorites } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
-  const { data: pantryItems = [] } = useQuery({ ...myPantryQuery(), enabled: !!user });
-  const { data: todaysPlan = [] } = useQuery({
+  const { data: favoritesData } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
+  const { data: pantryData } = useQuery({ ...myPantryQuery(), enabled: !!user });
+  const { data: todaysPlanData } = useQuery({
     ...myPlannerQuery(todayIso, todayIso),
     enabled: !!user,
   });
   const { data: weeklyGoal } = useQuery({ ...myWeeklyGoalQuery(weekKey), enabled: !!user });
 
-  const favoriteIds = new Set(favorites?.map((f) => f.recipe_id) ?? []);
+  const trendingRaw = Array.isArray(trendingData) ? trendingData : [];
+  const southAfricanRaw = Array.isArray(southAfricanData) ? southAfricanData : [];
+  const favorites = Array.isArray(favoritesData) ? favoritesData : [];
+  const pantryItems = Array.isArray(pantryData) ? pantryData : [];
+  const todaysPlan = Array.isArray(todaysPlanData) ? todaysPlanData : [];
+
+  const favoriteIds = new Set(favorites.map((f) => f.recipe_id));
   const pantryNames = pantryItems.map((p) => p.name).filter(Boolean);
   const expiringCount = pantryItems.filter((p) => isExpiringSoon(p.expires_at)).length;
 

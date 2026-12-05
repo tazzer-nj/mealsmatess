@@ -2,6 +2,16 @@ import { updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, db, storage } from "@/lib/firebase";
+import mealmateChef from "@/assets/mealmate-chef.webp";
+
+const LEGACY_CHEF_AVATAR = /^\/assets\/mealmate-chef-[^/]+\.(?:png|webp)(?:\?.*)?$/i;
+
+/** Map previously stored hashed chef-avatar URLs to the current bundled asset. */
+export function resolveProfileAvatarUrl(url: string | null | undefined): string | null | undefined {
+  const trimmed = url?.trim();
+  if (!trimmed) return url;
+  return LEGACY_CHEF_AVATAR.test(trimmed) ? mealmateChef : url;
+}
 
 /** Firebase Auth rejects photoURL strings over ~2048 characters (`auth/invalid-profile-attribute`). */
 export const MAX_FIREBASE_AUTH_PHOTO_URL_LENGTH = 1800;
@@ -227,6 +237,8 @@ export async function saveUserProfile(input: {
     input.photoURL !== undefined
       ? normalizeAvatarInput(input.photoURL)
       : (currentUser?.photoURL ?? null);
+
+  nextPhotoURL = resolveProfileAvatarUrl(nextPhotoURL) ?? null;
 
   if (nextPhotoURL?.startsWith("data:image/")) {
     const uploadedUrl = await tryUploadAvatarToFirebaseStorage(targetUserId, nextPhotoURL);

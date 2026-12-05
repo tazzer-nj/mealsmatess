@@ -11,6 +11,7 @@ import {
   updateDoc,
   where,
   type QueryConstraint,
+  type WhereFilterOp,
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
@@ -38,6 +39,18 @@ const OWNER_FIELDS: Record<string, string> = {
   restaurant_orders: "customer_id",
   user_roles: "user_id",
 };
+
+const FIRESTORE_WHERE_OPERATORS: Record<string, WhereFilterOp> = {
+  eq: "==",
+  neq: "!=",
+  gt: ">",
+  gte: ">=",
+  lt: "<",
+  lte: "<=",
+  in: "in",
+  "not-in": "not-in",
+  is: "==",
+} as const;
 
 const FIRESTORE_TIMEOUT_MS = 15_000;
 
@@ -277,9 +290,9 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
       }
       const queryConstraints: QueryConstraint[] = [];
       for (const filter of queryFilters) {
-        if (["eq", "gt", "gte", "lt", "lte", "in", "is"].includes(filter.op)) {
-          const operator = filter.op === "is" ? "==" : filter.op;
-          queryConstraints.push(where(filter.field, operator as "==", filter.value as any));
+        const operator: WhereFilterOp | undefined = FIRESTORE_WHERE_OPERATORS[filter.op];
+        if (operator) {
+          queryConstraints.push(where(filter.field, operator, filter.value as any));
         }
       }
       for (const item of this.orders)

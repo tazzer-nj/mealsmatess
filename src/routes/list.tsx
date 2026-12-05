@@ -133,7 +133,9 @@ function ListPage() {
               Grocery list
             </h1>
             <p className="text-sm tabular-nums text-muted-foreground">
-              {items?.length ?? 0} items · {checkedCount} checked
+              {items === undefined
+                ? "Loading your list…"
+                : `${items.length} items · ${checkedCount} checked`}
             </p>
           </div>
         </div>

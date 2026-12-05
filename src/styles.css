@@ -161,51 +161,8 @@ html[data-font="fraunces"] {
   --sidebar-ring: #7e9b7a;
 }
 
-.marketplace-dark {
-  --background: oklch(0.115 0.015 150);
-  --foreground: oklch(0.965 0.012 120);
-  --card: oklch(0.17 0.018 150);
-  --card-foreground: oklch(0.965 0.012 120);
-  --popover: oklch(0.17 0.018 150);
-  --popover-foreground: oklch(0.965 0.012 120);
-  --primary: oklch(0.75 0.17 140);
-  --primary-foreground: oklch(0.12 0.025 150);
-  --secondary: oklch(0.22 0.022 150);
-  --secondary-foreground: oklch(0.94 0.012 120);
-  --muted: oklch(0.21 0.02 150);
-  --muted-foreground: oklch(0.72 0.018 135);
-  --accent: oklch(0.27 0.06 60);
-  --accent-foreground: oklch(0.86 0.11 70);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.75 0.17 140);
-  --market-hero: oklch(0.98 0.01 120);
-  color-scheme: dark;
-}
-
 .marketplace-promo-overlay {
   background: linear-gradient(90deg, oklch(0.08 0.01 150 / 0.92), oklch(0.08 0.01 150 / 0.12));
-}
-
-/* Dining uses the selected colorful mascot theme when one is active. */
-html[data-mascot]:not([data-mascot="classic"]) .marketplace-dark {
-  --background: inherit;
-  --foreground: inherit;
-  --card: inherit;
-  --card-foreground: inherit;
-  --popover: inherit;
-  --popover-foreground: inherit;
-  --primary: inherit;
-  --primary-foreground: inherit;
-  --secondary: inherit;
-  --secondary-foreground: inherit;
-  --muted: inherit;
-  --muted-foreground: inherit;
-  --accent: inherit;
-  --accent-foreground: inherit;
-  --border: inherit;
-  --input: inherit;
-  --ring: inherit;
 }
 
 @utility no-scrollbar {
