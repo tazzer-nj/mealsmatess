@@ -389,7 +389,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
+      <ThemeProvider forceThemeId={pathname.startsWith("/onboarding") ? "classic-light" : null}>
         <MascotThemeProvider>
           <LocaleProvider>
             <UpgradeModalProvider>

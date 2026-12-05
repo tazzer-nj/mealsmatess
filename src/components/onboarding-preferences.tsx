@@ -847,40 +847,83 @@ export function OnboardingResultsView({ preferences }: { preferences: FoodPrefer
     ...(preferences.allergies ?? []),
     ...(preferences.dietary_restrictions ?? []),
   ];
+  const firstName = preferences.preferred_name?.trim().split(/\s+/)[0] ?? "";
+  const challenge = (preferences.primary_challenge ?? preferences.challenges?.[0] ?? "")
+    .trim()
+    .replace(/[.!?]+$/, "");
+  const goal = (preferences.goals?.[0] ?? preferences.goal ?? "").trim().replace(/[.!?]+$/, "");
+
+  const helpLine = challenge
+    ? `You told us “${challenge}.” MealMate will turn that into a realistic weekly rhythm: meals that fit your time, ideas that use what you already have, and Mia alongside you when the week gets busy.`
+    : goal
+      ? `You told us you want to ${goal.charAt(0).toLowerCase()}${goal.slice(1)}. MealMate will turn that into a realistic weekly rhythm: meals that fit your time, ideas that use what you already have, and Mia alongside you when the week gets busy.`
+      : "MealMate will turn your answers into a realistic weekly rhythm: meals that fit your time, ideas that use what you already have, and Mia alongside you when the week gets busy.";
 
   return (
     <div className="onboarding-step-body space-y-4">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-[var(--secondary)] via-[var(--card)] to-[var(--sage-soft)] p-4 sm:p-5">
+        <div
+          aria-hidden="true"
+          className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[var(--peach)] opacity-20"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-12 -left-10 h-28 w-28 rounded-full bg-[var(--leaf)] opacity-10"
+        />
+        <p className="relative text-[11px] font-semibold uppercase tracking-wider text-[var(--leaf)]">
+          The real gap
+        </p>
+        <h3 className="relative mt-1 font-display text-2xl leading-tight text-foreground">
+          Most people don&apos;t lack motivation.
+        </h3>
+        <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">
+          They lack a plan that survives real life — busy evenings, low energy, and ingredients that
+          don&apos;t magically appear. That is the gap MealMate is built to close.
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--leaf)]">
+          <Sparkles size={13} /> How MealMate helps {firstName || "you"}
+        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-foreground">{helpLine}</p>
+        <ul className="mt-3 space-y-2">
+          {benefits.map((b) => (
+            <li
+              key={b}
+              className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"
+            >
+              <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[var(--leaf)]" />
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div className="rounded-xl border border-border bg-secondary/40 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--periwinkle)]">
-          Ready for your kitchen
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--leaf)]">
+          Your setup
         </p>
         <p className="mt-1.5 text-sm leading-relaxed text-foreground">{summary}</p>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-3">
-          <p className="text-[11px] font-medium text-muted-foreground">Recommended Focus</p>
-          <p className="mt-0.5 text-sm font-semibold text-foreground">
-            {preferences.personalisation_profile?.recommended_categories.slice(0, 2).join(" · ") ||
-              "South African & Balanced"}
-          </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-xl border border-border bg-card p-3">
+            <p className="text-[11px] font-medium text-muted-foreground">Recommended focus</p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">
+              {preferences.personalisation_profile?.recommended_categories
+                .slice(0, 2)
+                .join(" · ") || "South African & Balanced"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-3">
+            <p className="text-[11px] font-medium text-muted-foreground">
+              Active safety exclusions
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">
+              {exclusions.length > 0 ? exclusions.join(", ") : "None specified"}
+            </p>
+          </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-3">
-          <p className="text-[11px] font-medium text-muted-foreground">Active Safety Exclusions</p>
-          <p className="mt-0.5 text-sm font-semibold text-foreground">
-            {exclusions.length > 0 ? exclusions.join(", ") : "None specified"}
-          </p>
-        </div>
       </div>
-
-      <ul className="space-y-2">
-        {benefits.map((b) => (
-          <li key={b} className="flex items-start gap-2 text-xs text-muted-foreground">
-            <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[var(--periwinkle)]" />
-            <span>{b}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

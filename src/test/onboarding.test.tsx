@@ -128,11 +128,11 @@ describe("onboarding account flow", () => {
       }),
     );
 
-    // Results screen appears before final Continue to /premium
+    // Results screen appears before final journey CTA to /premium
     await screen.findByRole("heading", { name: "Your MealMate experience is ready." });
     expect(readOnboardingDraft("account-a")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Start my journey/i }));
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/premium", replace: true }),
     );
@@ -158,7 +158,7 @@ describe("onboarding account flow", () => {
     fireEvent.click(retryBtn[0]!);
 
     await screen.findByRole("heading", { name: "Your MealMate experience is ready." });
-    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Start my journey/i }));
 
     await waitFor(() =>
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/premium", replace: true }),

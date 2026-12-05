@@ -300,6 +300,15 @@ describe("Theme registry & global ThemeProvider", () => {
     expect(document.documentElement.dataset["appTheme"]).toBe("matcha");
   });
 
+  it("boots onboarding in the default theme even when another theme is saved", () => {
+    localStorage.setItem(THEME_V2_STORAGE_KEY, "ocean");
+    window.history.pushState({}, "", "/onboarding");
+    window.eval(THEME_BOOT_SCRIPT);
+    expect(document.documentElement.dataset["appTheme"]).toBe("classic-light");
+    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#fbf7ef");
+    window.history.pushState({}, "", "/");
+  });
+
   it("restores saved account theme automatically across devices and avoids flash via THEME_BOOT_SCRIPT", async () => {
     localStorage.setItem(THEME_V2_STORAGE_KEY, "ocean");
     window.eval(THEME_BOOT_SCRIPT);
@@ -456,5 +465,40 @@ describe("Theme registry & global ThemeProvider", () => {
     expect(mockSaveMyTheme).toHaveBeenLastCalledWith({
       data: { themeId: "matcha", scheme: "light" },
     });
+  });
+
+  it("forces the default onboarding theme without overwriting the saved account theme", async () => {
+    localStorage.setItem(THEME_V2_STORAGE_KEY, "midnight-black");
+    mockUseSession.mockReturnValue({
+      user: { id: "user-1", email: "user@mealmate.app", displayName: "User" },
+      loading: false,
+      firebaseUser: null,
+    });
+    mockGetMyTheme.mockResolvedValue({ themeId: "midnight-black", updatedAt: null });
+
+    const { rerender } = render(
+      <ThemeProvider forceThemeId="classic-light">
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("display-id")).toHaveTextContent("classic-light"),
+    );
+    expect(document.documentElement.dataset["appTheme"]).toBe("classic-light");
+    await waitFor(() =>
+      expect(screen.getByTestId("active-id")).toHaveTextContent("midnight-black"),
+    );
+
+    rerender(
+      <ThemeProvider forceThemeId={null}>
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("display-id")).toHaveTextContent("midnight-black"),
+    );
+    expect(localStorage.getItem(THEME_V2_STORAGE_KEY)).toBe("midnight-black");
   });
 });
