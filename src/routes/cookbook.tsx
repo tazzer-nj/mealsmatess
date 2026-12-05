@@ -23,7 +23,7 @@ import { toast } from "sonner";
 import { firebaseData } from "@/lib/firebase-data";
 import { useSession } from "@/hooks/use-session";
 import { useOptionalMia } from "@/hooks/use-mia";
-import { myFavoritesQuery } from "@/lib/queries";
+import { myFavoritesQuery, type FavoriteRecord } from "@/lib/queries";
 import {
   createRecipeCollection,
   deleteRecipeCollection,
@@ -125,13 +125,14 @@ function CookbookPage() {
     enabled: !!user,
   });
 
-  const { data: collections = [] } = useQuery({
+  const { data: collectionsData } = useQuery({
     ...myCollectionsQuery(),
     enabled: !!user,
   });
+  const collections = Array.isArray(collectionsData) ? collectionsData : [];
 
   const items: CookbookItem[] = useMemo(() => {
-    if (!favorites) return [];
+    if (!Array.isArray(favorites)) return [];
     return favorites
       .map((f) => f.recipes as unknown as CookbookItem | null)
       .filter((r): r is CookbookItem => r !== null);
@@ -269,17 +270,19 @@ function CookbookPage() {
 
   async function toggleFavorite(recipeId: string) {
     if (!user) return;
+    const previous = queryClient.getQueryData<FavoriteRecord[]>(["favorites"]);
+    queryClient.setQueryData<FavoriteRecord[]>(["favorites"], (current = []) =>
+      current.filter((f) => f.recipe_id !== recipeId),
+    );
     setBusyId(recipeId);
     try {
-      const { error } = await firebaseData
-        .from("favorites")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("recipe_id", recipeId);
+      const favorite = (favorites ?? []).find((row) => row.recipe_id === recipeId);
+      if (!favorite) throw new Error("Favorite record is still loading.");
+      const { error } = await firebaseData.from("favorites").deleteById(favorite.id);
       if (error) throw error;
-      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
       toast.success("Removed from Cookbook");
     } catch {
+      queryClient.setQueryData(["favorites"], previous);
       toast.error("Couldn't update favorites");
     } finally {
       setBusyId(null);

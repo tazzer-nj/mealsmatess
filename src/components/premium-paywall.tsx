@@ -1685,8 +1685,8 @@ export function PremiumPaywall() {
 
             <ul className="paywall-benefit-list">
               <li>
-                <Check className="h-4 w-4" aria-hidden="true" /> Unlimited Mia AI chef and voice
-                cooking guidance
+                <Check className="h-4 w-4" aria-hidden="true" /> Unlimited Mia and voice cooking
+                guidance
               </li>
               <li>
                 <Check className="h-4 w-4" aria-hidden="true" /> Automated weekly meal plans and

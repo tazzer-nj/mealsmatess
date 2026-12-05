@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { queryOptions } from "@tanstack/react-query";
-import { auth } from "@/lib/firebase";
+import { auth, onAuthStateChanged } from "@/lib/firebase";
 import { firebaseData } from "@/lib/firebase-data";
 
 export type FeedRestaurant = {
@@ -70,13 +70,34 @@ export type MarketplaceFeed = {
   dishes: FeedDish[];
 };
 
+/** Wait for Firebase persistence to restore a session before treating the visitor as anonymous. */
+function waitForAuthUser(timeoutMs = 4_000): Promise<boolean> {
+  if (auth.currentUser) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let unsubscribe: (() => void) | undefined;
+    const finish = (signedIn: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      unsubscribe?.();
+      resolve(signedIn);
+    };
+    unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) finish(true);
+    });
+    timer = setTimeout(() => finish(Boolean(auth.currentUser)), timeoutMs);
+  });
+}
+
 /** One round trip per table, run in parallel. RLS limits rows to approved restaurants. */
 export const marketplaceFeedQuery = () =>
   queryOptions({
     queryKey: ["marketplace-feed"],
     staleTime: 60_000,
     queryFn: async (): Promise<MarketplaceFeed> => {
-      if (!auth.currentUser) {
+      if (!(await waitForAuthUser())) {
         return { restaurants: [], promotions: [], dishes: [] };
       }
       const [restaurantsRes, promotionsRes, dishesRes] = await Promise.all([
@@ -102,8 +123,14 @@ export const marketplaceFeedQuery = () =>
           .limit(120),
       ]);
 
-      if (restaurantsRes.error) throw restaurantsRes.error;
-      if (dishesRes.error) throw dishesRes.error;
+      if (restaurantsRes.error) {
+        console.error("[marketplace] restaurants failed", restaurantsRes.error);
+        throw restaurantsRes.error;
+      }
+      if (dishesRes.error) {
+        console.error("[marketplace] dishes failed", dishesRes.error);
+        throw dishesRes.error;
+      }
       if (promotionsRes.error)
         console.error("[marketplace] promotions failed", promotionsRes.error);
 

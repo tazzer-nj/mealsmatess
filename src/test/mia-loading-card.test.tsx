@@ -48,7 +48,7 @@ describe("Mia loading companion card", () => {
     });
 
     expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(screen.getByAltText("Mia AI Chef Mascot")).toBeInTheDocument();
+    expect(screen.getByAltText("Mia, your kitchen companion")).toBeInTheDocument();
     expect(screen.getByText(/Mia Fun Fact/i)).toBeInTheDocument();
   });
 

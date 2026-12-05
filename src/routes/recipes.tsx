@@ -148,7 +148,7 @@ function RecipesPage() {
     pantryParam === "1" ? true : pantryParam === "0" ? false : storedFilters.usePantry;
 
   const {
-    data: recipes,
+    data: recipesData,
     isLoading,
     isError,
     refetch,
@@ -157,15 +157,19 @@ function RecipesPage() {
     enabled: !!user,
   });
 
-  const { data: favorites = [] } = useQuery({
+  const { data: favoritesData } = useQuery({
     ...myFavoritesQuery(),
     enabled: !!user,
   });
 
-  const { data: pantryItems = [] } = useQuery({
+  const { data: pantryData } = useQuery({
     ...myPantryQuery(),
     enabled: !!user && isPremium,
   });
+
+  const recipes = Array.isArray(recipesData) ? recipesData : [];
+  const favorites = Array.isArray(favoritesData) ? favoritesData : [];
+  const pantryItems = Array.isArray(pantryData) ? pantryData : [];
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const { data: recipeQuota } = useQuery({
@@ -175,19 +179,22 @@ function RecipesPage() {
     staleTime: 30_000,
   });
 
-  const { data: communityRecipes = [] } = useQuery({
+  const { data: communityData } = useQuery({
     queryKey: ["community", "recipes"],
     queryFn: () => listCommunityRecipes(),
     enabled: !!user,
     staleTime: 120_000,
   });
 
-  const { data: userStories = [] } = useQuery({
+  const { data: storiesData } = useQuery({
     queryKey: ["community", "stories"],
     queryFn: () => listUserStories(),
     enabled: !!user,
     staleTime: 120_000,
   });
+
+  const communityRecipes = Array.isArray(communityData) ? communityData : [];
+  const userStories = Array.isArray(storiesData) ? storiesData : [];
 
   const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.recipe_id)), [favorites]);
 
@@ -378,7 +385,11 @@ function RecipesPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const { slug } = await surpriseMe();
+      const { slug } = await withTimeout(
+        surpriseMe(),
+        60_000,
+        "Mia is taking too long to pick a dish. Please try again.",
+      );
       void queryClient
         .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
         .catch(() => undefined);
@@ -535,7 +546,7 @@ function RecipesPage() {
           className="h-12 rounded-xl border-border bg-card text-foreground hover:bg-secondary"
           onClick={handleAiGenerate}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ask AI chef"}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ask Mia"}
         </Button>
         <Button
           type="button"
@@ -810,7 +821,7 @@ function RecipesPage() {
           <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
             <p className="text-sm text-muted-foreground">
               No recipes matched your current filters. Try adjusting time, clearing your search, or
-              asking the AI Chef above.
+              asking Mia above.
             </p>
             <Button
               variant="outline"

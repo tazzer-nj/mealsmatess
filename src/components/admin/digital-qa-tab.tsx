@@ -107,8 +107,8 @@ const INITIAL_QA_TESTS: QATestItem[] = [
   },
   {
     id: "qa-6",
-    category: "AI Chef",
-    pageName: "AI Chef & Mia Chat (/chat)",
+    category: "Mia",
+    pageName: "Mia Chat (/chat)",
     featureName: "Recipe Generation, Voice Mode, and Visual Mode",
     status: "GREEN",
     expected:

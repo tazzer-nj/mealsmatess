@@ -1,6 +1,6 @@
 import { useHubSurface } from "@/components/hub/hub-context";
 import { createFileRoute, useNavigate, Outlet, useRouterState, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -366,6 +366,7 @@ function AuthPage() {
   const [formError, setFormError] = useState("");
   const [googleHelp, setGoogleHelp] = useState<"external" | "production" | null>(null);
   const [heroFailed, setHeroFailed] = useState(false);
+  const postAuthNavigated = useRef(false);
 
   useEffect(() => {
     if (search.mode) {
@@ -383,6 +384,8 @@ function AuthPage() {
       .then(() => getRedirectResult(auth))
       .then(async (result) => {
         if (!active || !result?.user) return;
+        if (postAuthNavigated.current) return;
+        postAuthNavigated.current = true;
         try {
           const profilePromise = ensureUserProfile(result.user);
           void profilePromise
@@ -434,6 +437,8 @@ function AuthPage() {
 
   useEffect(() => {
     if (loading || !user) return;
+    if (postAuthNavigated.current) return;
+    postAuthNavigated.current = true;
     let active = true;
     void (async () => {
       const dest = consumeAuthRedirect() ?? (await resolveDestination(user.id, user.email));
@@ -488,6 +493,8 @@ function AuthPage() {
           console.warn("[Auth] Could not create Firestore profile:", dbErr);
         }
         toast.success("Welcome to MealMate!");
+        if (postAuthNavigated.current) return;
+        postAuthNavigated.current = true;
         const dest =
           consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
         navigate({ href: dest, replace: true });
@@ -598,6 +605,8 @@ function AuthPage() {
             } catch {
               toast.success("Welcome to MealMate!");
             }
+            if (postAuthNavigated.current) return;
+            postAuthNavigated.current = true;
             const dest =
               consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
             navigate({ href: dest, replace: true });
@@ -623,6 +632,8 @@ function AuthPage() {
           const cred = await signInWithFirebaseEmail(normalizedEmail, password);
           if (cred?.user) {
             toast.success("Welcome back!");
+            if (postAuthNavigated.current) return;
+            postAuthNavigated.current = true;
             const dest =
               consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
             navigate({ href: dest, replace: true });

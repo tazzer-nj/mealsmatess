@@ -138,18 +138,35 @@ function DevQaDashboard() {
       durationMs: Math.round(performance.now() - t0),
     });
 
-    // 3. No Checking Access text rendered in current shell
+    // 3. No Checking Access text rendered by the actual app shell.
+    // Inspecting document.body here would always match this dashboard's own labels.
     const c0 = performance.now();
-    const bodyText = document.body?.innerText ?? "";
-    const hasChecking = /checking access/i.test(bodyText);
+    let hasChecking = false;
+    let shellActual = "Clean — absent from /";
+    try {
+      const response = await fetch("/", {
+        credentials: "include",
+        headers: { accept: "text/html" },
+      });
+      const html = await response.text();
+      const shell = new DOMParser().parseFromString(html, "text/html");
+      hasChecking = /checking access/i.test(shell.body?.textContent ?? "");
+      shellActual = response.ok
+        ? hasChecking
+          ? "Found 'Checking Access' in /"
+          : "Clean — absent from /"
+        : `Home returned HTTP ${response.status}`;
+    } catch (error) {
+      shellActual = error instanceof Error ? error.message : "Home check failed";
+    }
     results.push({
       id: "client-no-checking-access",
       page: "/",
       feature: "Zero 'Checking Access' Blocking UI",
       viewport: `${window.innerWidth}x${window.innerHeight}`,
-      status: !hasChecking ? "PASSED" : "FAILED",
-      expected: "No 'Checking Access' text visible",
-      actual: hasChecking ? "Found 'Checking Access'" : "Clean — absent from DOM",
+      status: !hasChecking && shellActual.startsWith("Clean") ? "PASSED" : "FAILED",
+      expected: "No 'Checking Access' text visible on the home shell",
+      actual: shellActual,
       durationMs: Math.round(performance.now() - c0),
     });
 

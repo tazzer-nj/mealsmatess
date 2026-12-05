@@ -27,7 +27,7 @@ export const WHOP_PLANS: Record<WhopPlanKind, WhopPlanSpec> = {
     kind: "yearly",
     title: "MealMate Premium — Yearly",
     description:
-      "Unlimited Mia AI chef, weekly meal planning, kitchen scanner, and personalized recipes (7-day free trial).",
+      "Unlimited Mia, weekly meal planning, kitchen scanner, and personalized recipes (7-day free trial).",
     priceAmount: 79.99,
     priceDisplay: "$79.99",
     currency: "usd",
@@ -53,7 +53,7 @@ export const WHOP_PLANS: Record<WhopPlanKind, WhopPlanSpec> = {
     kind: "monthly",
     title: "MealMate Premium — Monthly",
     description:
-      "Full monthly access to Mia AI chef, pantry tracking, and kitchen scanner (7-day free trial).",
+      "Full monthly access to Mia, pantry tracking, and kitchen scanner (7-day free trial).",
     priceAmount: 9.99,
     priceDisplay: "$9.99",
     currency: "usd",

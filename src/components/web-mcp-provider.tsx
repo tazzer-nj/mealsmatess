@@ -97,7 +97,7 @@ export function WebMcpProvider() {
       {
         name: "navigate_mealmate",
         description:
-          "Navigate to a MealMate page such as Home (/), Recipes (/recipes), Dining (/restaurants), Planner (/planner), Pantry (/pantry), or Mia AI Chef (/chat).",
+          "Navigate to a MealMate page such as Home (/), Recipes (/recipes), Dining (/restaurants), Planner (/planner), Pantry (/pantry), or Mia (/chat).",
         inputSchema: {
           type: "object",
           properties: {

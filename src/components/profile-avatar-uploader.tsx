@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Camera, Loader2, Sparkles, Trash2, Upload, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
-import mealmateChef from "@/assets/mealmate-chef.png";
+import mealmateChef from "@/assets/mealmate-chef.webp";
 import { MASCOT_THEMES } from "@/lib/mascot-theme";
 import { compressAvatarFile } from "@/lib/profile-avatar";
 import { ResilientImage } from "@/components/resilient-image";

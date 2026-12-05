@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, UtensilsCrossed, Refrigerator, Settings2, Sparkles } from "lucide-react";
+import { Home, UtensilsCrossed, CalendarDays, UserRound, Sparkles } from "lucide-react";
+import { ChefMascot } from "@/components/chef-mascot";
 import { MealMateLogo } from "@/components/mealmate-logo";
 import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/utils";
@@ -8,8 +9,8 @@ const TABS = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/restaurants", icon: UtensilsCrossed, label: "Dining" },
   { to: "/chat", icon: Sparkles, label: "Mia" },
-  { to: "/pantry", icon: Refrigerator, label: "Pantry" },
-  { to: "/profile", icon: Settings2, label: "Settings" },
+  { to: "/planner", icon: CalendarDays, label: "Planner" },
+  { to: "/profile", icon: UserRound, label: "Profile" },
 ] as const;
 
 function isActive(pathname: string, to: string) {
@@ -23,10 +24,12 @@ export function DesktopNav() {
   const initial = (user?.displayName ?? user?.email ?? "M").slice(0, 1).toUpperCase();
 
   return (
-    <aside className="mm-desktop-nav" aria-label="Primary">
+    <aside
+      className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur-xl lg:flex"
+      aria-label="Primary"
+    >
       <Link to="/" className="mb-7 flex items-center gap-2.5 px-2" aria-label="MealMate home">
         <MealMateLogo imageClassName="size-8 rounded-lg object-contain" />
-        <span className="text-[15px] font-semibold tracking-[-0.02em]">MealMate</span>
       </Link>
 
       <nav className="flex flex-col gap-1">
@@ -44,7 +47,13 @@ export function DesktopNav() {
                   : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
               )}
             >
-              <tab.icon aria-hidden="true" className="size-[19px]" strokeWidth={1.6} />
+              {tab.to === "/chat" ? (
+                <span aria-hidden="true">
+                  <ChefMascot className="size-[19px]" />
+                </span>
+              ) : (
+                <tab.icon aria-hidden="true" className="size-[19px]" strokeWidth={1.6} />
+              )}
               {tab.label}
             </Link>
           );

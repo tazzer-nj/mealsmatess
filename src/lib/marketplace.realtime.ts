@@ -63,10 +63,11 @@ export function useRestaurantRealtime(restaurantId: string | undefined, slug?: s
   }, [restaurantId, slug, queryClient]);
 }
 
-export function useMarketplaceRealtime() {
+export function useMarketplaceRealtime(enabled = true) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    if (!enabled) return;
     const unsubscribers = [
       watchCollection(
         "restaurants",
@@ -88,7 +89,7 @@ export function useMarketplaceRealtime() {
       }),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-  }, [queryClient]);
+  }, [queryClient, enabled]);
 }
 
 export function useOrderRealtime(orderId: string | undefined, onChange?: (status: string) => void) {

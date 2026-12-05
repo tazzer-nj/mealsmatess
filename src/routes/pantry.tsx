@@ -63,14 +63,17 @@ function PantryPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const {
-    data: items = [],
+    data: pantryData,
     isLoading,
     error,
   } = useQuery({ ...myPantryQuery(), enabled: !!user && isPremium });
-  const { data: catalogRecipes = [] } = useQuery({
+  const { data: catalogData } = useQuery({
     ...trendingRecipesQuery(),
     enabled: !!user && isPremium,
   });
+
+  const items = Array.isArray(pantryData) ? pantryData : [];
+  const catalogRecipes = Array.isArray(catalogData) ? catalogData : [];
 
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -202,16 +205,12 @@ function PantryPage() {
     setSavingEdit(true);
     try {
       const cleanName = editName.trim();
-      const { error } = await firebaseData
-        .from("pantry_items")
-        .update({
-          name: cleanName,
-          quantity: editQuantity.trim() || null,
-          category: categorizeGroceryItem(cleanName),
-          expires_at: editExpiresAt || null,
-        })
-        .eq("id", id)
-        .eq("user_id", user.id);
+      const { error } = await firebaseData.from("pantry_items").updateById(id, {
+        name: cleanName,
+        quantity: editQuantity.trim() || null,
+        category: categorizeGroceryItem(cleanName),
+        expires_at: editExpiresAt || null,
+      });
       if (error) throw error;
       await client.invalidateQueries({ queryKey: ["pantry"] });
       cancelEdit();
@@ -227,11 +226,7 @@ function PantryPage() {
     if (!user) return;
     setRemoving(id);
     try {
-      const { error } = await firebaseData
-        .from("pantry_items")
-        .delete()
-        .eq("id", id)
-        .eq("user_id", user.id);
+      const { error } = await firebaseData.from("pantry_items").deleteById(id);
       if (error) throw error;
       await client.invalidateQueries({ queryKey: ["pantry"] });
       toast.success("Item removed");
@@ -296,7 +291,9 @@ function PantryPage() {
             Your Pantry
           </h1>
           <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-            {items.length} {items.length === 1 ? "ingredient" : "ingredients"} logged
+            {isLoading
+              ? "Loading your ingredients…"
+              : `${items.length} ${items.length === 1 ? "ingredient" : "ingredients"} logged`}
             {expiringCount > 0 ? ` · ${expiringCount} expiring soon` : ""}
           </p>
         </div>
@@ -341,7 +338,7 @@ function PantryPage() {
                   label: generating ? "Cooking up idea…" : "Cook with Mia",
                   onClick: () => void cook(),
                 }
-              : { label: "Scan ingredients", to: "/scan?mode=ingredients" }
+              : { label: "Scan ingredients", to: "/scan" }
           }
         />
       </div>

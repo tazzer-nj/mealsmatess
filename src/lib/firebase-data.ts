@@ -11,6 +11,7 @@ import {
   updateDoc,
   where,
   type QueryConstraint,
+  type WhereFilterOp,
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
@@ -38,6 +39,18 @@ const OWNER_FIELDS: Record<string, string> = {
   restaurant_orders: "customer_id",
   user_roles: "user_id",
 };
+
+const FIRESTORE_WHERE_OPERATORS: Record<string, WhereFilterOp> = {
+  eq: "==",
+  neq: "!=",
+  gt: ">",
+  gte: ">=",
+  lt: "<",
+  lte: "<=",
+  in: "in",
+  "not-in": "not-in",
+  is: "==",
+} as const;
 
 const FIRESTORE_TIMEOUT_MS = 15_000;
 
@@ -124,7 +137,9 @@ function applyFilter(row: Row, filter: Filter) {
 class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
   private filters: Filter[] = [];
   private orders: { field: string; ascending: boolean }[] = [];
-  private action: "select" | "insert" | "update" | "delete" = "select";
+  private action: "select" | "insert" | "update" | "delete" | "deleteById" | "updateById" =
+    "select";
+  private targetId: string | null = null;
   private values: Record<string, unknown> | Record<string, unknown>[] = {};
   private columns = "*";
   private selected = false;
@@ -217,6 +232,19 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
     this.action = "delete";
     return this;
   }
+  /** Delete a personal row by document ID without a Firestore query. */
+  deleteById(id: string) {
+    this.action = "deleteById";
+    this.targetId = id;
+    return this;
+  }
+  /** Update a personal row by document ID without a Firestore query. */
+  updateById(id: string, values: Record<string, unknown>) {
+    this.action = "updateById";
+    this.targetId = id;
+    this.values = values;
+    return this;
+  }
 
   then<TResult1 = Result<any>, TResult2 = never>(
     onfulfilled?: ((value: Result<any>) => TResult1 | PromiseLike<TResult1>) | null,
@@ -238,6 +266,21 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
         throw new Error(`Forbidden: browser access to ${this.table} is disabled.`);
       }
       const collectionRef = scopedCollection(this.table);
+      if (this.action === "deleteById" || this.action === "updateById") {
+        if (!isPersonal) throw new Error(`Forbidden: direct writes to ${this.table} are disabled.`);
+        const id = this.targetId?.trim();
+        if (!id || id.includes("/")) throw new Error("A valid record ID is required.");
+        const ref = doc(collectionRef, id);
+        if (this.action === "deleteById") {
+          await withFirestoreTimeout(deleteDoc(ref));
+          return { data: null, error: null };
+        }
+        const values = stripUndefined(this.values as Record<string, unknown>);
+        if (values["user_id"] != null && values["user_id"] !== uid)
+          throw new Error("Forbidden: record ownership cannot be changed.");
+        await withFirestoreTimeout(updateDoc(ref, values));
+        return { data: null, error: null };
+      }
       if (this.table === "profiles") {
         if (this.action === "select" || this.action === "update") {
           const idFilter = this.filters.find(
@@ -277,9 +320,9 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
       }
       const queryConstraints: QueryConstraint[] = [];
       for (const filter of queryFilters) {
-        if (["eq", "gt", "gte", "lt", "lte", "in", "is"].includes(filter.op)) {
-          const operator = filter.op === "is" ? "==" : filter.op;
-          queryConstraints.push(where(filter.field, operator as "==", filter.value as any));
+        const operator: WhereFilterOp | undefined = FIRESTORE_WHERE_OPERATORS[filter.op];
+        if (operator) {
+          queryConstraints.push(where(filter.field, operator, filter.value as any));
         }
       }
       for (const item of this.orders)

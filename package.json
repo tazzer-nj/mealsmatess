@@ -8,7 +8,7 @@
     "build": "node scripts/prepare-mia-voice.mjs && NODE_ENV=production vite build",
     "build:dev": "node scripts/prepare-mia-voice.mjs && vite build --mode development",
     "start": "node .output/server/index.mjs",
-    "preview": "vite preview",
+    "preview": "node .output/server/index.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",

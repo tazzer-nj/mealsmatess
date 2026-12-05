@@ -186,6 +186,9 @@ function ScanPage() {
           30_000,
           "Mia is taking too long to analyse that dish. Please try again.",
         );
+        if (!found || typeof found !== "object" || !("is_food" in found)) {
+          throw new Error("Mia couldn't analyse that photo right now. Please try again.");
+        }
         if (!found.is_food) {
           toast.info("That doesn't look like a dish", {
             description: "Try a clear photo of a plated meal.",
@@ -202,6 +205,9 @@ function ScanPage() {
           30_000,
           "Mia is taking too long to read those ingredients. Please try again.",
         );
+        if (!Array.isArray(found)) {
+          throw new Error("Mia couldn't read that photo right now. Please try again.");
+        }
         const mappedItems: ScannedItem[] = found.map((item, idx) => ({
           id: `item-${Date.now()}-${idx}`,
           name: item.name,

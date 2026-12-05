@@ -73,6 +73,10 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
       }
     } else if (state === "application_ready") {
       if (holdingResults) return;
+      // Let the auth screen finish a saved post-login redirect instead of racing it home.
+      if (pathname === "/auth" && new URLSearchParams(window.location.search).get("redirect")) {
+        return;
+      }
       if (pathname === "/auth" || pathname === "/onboarding" || pathname === "/welcome") {
         void navigate({ to: "/", replace: true });
       }

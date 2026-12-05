@@ -24,7 +24,12 @@ import {
   Plus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { recipeBySlugQuery, myFavoritesQuery, trendingRecipesQuery } from "@/lib/queries";
+import {
+  recipeBySlugQuery,
+  myFavoritesQuery,
+  trendingRecipesQuery,
+  type FavoriteRecord,
+} from "@/lib/queries";
 import { curatedRecipeImageUrl, hasUsableStoredImage } from "@/lib/recipe-image";
 import { waitForFirebaseAuth } from "@/lib/firebase";
 import { firebaseData } from "@/lib/firebase-data";
@@ -201,12 +206,15 @@ function RecipePage() {
   const mia = useOptionalMia();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: favorites } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
-  const { data: collections = [] } = useQuery({ ...myCollectionsQuery(), enabled: !!user });
-  const { data: catalogRecipes = [] } = useQuery({
+  const { data: favoritesData } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
+  const { data: collectionsData } = useQuery({ ...myCollectionsQuery(), enabled: !!user });
+  const { data: catalogData } = useQuery({
     ...trendingRecipesQuery(),
     enabled: !!user,
   });
+  const favorites = Array.isArray(favoritesData) ? favoritesData : [];
+  const collections = Array.isArray(collectionsData) ? collectionsData : [];
+  const catalogRecipes = Array.isArray(catalogData) ? catalogData : [];
   const [savingFav, setSavingFav] = useState(false);
   const [addingList, setAddingList] = useState(false);
   const [addingPantry, setAddingPantry] = useState(false);
@@ -439,20 +447,37 @@ function RecipePage() {
       navigate({ to: "/auth" });
       return;
     }
+    const previous = queryClient.getQueryData<FavoriteRecord[]>(["favorites"]);
+    const optimistic: FavoriteRecord = {
+      id: `optimistic-${r.id}`,
+      recipe_id: r.id,
+      created_at: new Date().toISOString(),
+      recipes: r as unknown as FavoriteRecord["recipes"],
+    } as FavoriteRecord;
+    queryClient.setQueryData<FavoriteRecord[]>(["favorites"], (current = []) =>
+      isFav ? current.filter((f) => f.recipe_id !== r.id) : [optimistic, ...current],
+    );
     setSavingFav(true);
     try {
       if (isFav) {
-        const { error } = await firebaseData
-          .from("favorites")
-          .delete()
-          .eq("recipe_id", r.id)
-          .eq("user_id", user.id);
+        const favorite = favorites.find((row) => row.recipe_id === r.id);
+        if (!favorite) throw new Error("Favorite record is still loading.");
+        const { error } = await firebaseData.from("favorites").deleteById(favorite.id);
         if (error) throw error;
       } else {
-        const { error } = await firebaseData
+        const { error, data } = await firebaseData
           .from("favorites")
-          .insert({ recipe_id: r.id, user_id: user.id });
+          .insert({ recipe_id: r.id, user_id: user.id })
+          .select();
         if (error) throw error;
+        const inserted = Array.isArray(data) ? data[0] : data;
+        if (inserted?.id) {
+          queryClient.setQueryData<FavoriteRecord[]>(["favorites"], (current = []) =>
+            current.map((favorite) =>
+              favorite.id === optimistic.id ? { ...favorite, ...inserted } : favorite,
+            ),
+          );
+        }
         mia?.reactToAction("recipe_saved", { recipeName: r.name });
         void dispatchAnalyticsEvent({
           userId: user.id,
@@ -461,8 +486,8 @@ function RecipePage() {
         });
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => {});
       }
-      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
     } catch {
+      queryClient.setQueryData(["favorites"], previous);
       toast.error("Couldn't update favorites");
     } finally {
       setSavingFav(false);

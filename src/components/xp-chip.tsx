@@ -14,16 +14,17 @@ export function XpChip() {
     staleTime: 60_000,
   });
 
-  if (!user || !data) return null;
+  const level = data?.level;
+  if (!user || !level) return null;
 
   return (
     <Link
       to="/profile"
-      aria-label={`Level ${data.level.level}: ${data.level.name}`}
+      aria-label={`Level ${level.level}: ${level.name}`}
       className="flex h-9 items-center gap-1 rounded-full bg-primary/10 px-3 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
     >
       <Flame className="h-3.5 w-3.5" />
-      Lv {data.level.level}
+      Lv {level.level}
     </Link>
   );
 }
