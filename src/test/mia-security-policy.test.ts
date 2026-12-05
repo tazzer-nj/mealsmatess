@@ -18,7 +18,10 @@ describe("Consumer microphone policy", () => {
   it("allows first-party microphone permission and the offline worker", async () => {
     const response = await policy("https://mealsmates.site/chat");
     expect(response.headers.get("permissions-policy")).toContain("microphone=(self)");
-    expect(response.headers.get("content-security-policy")).toContain("worker-src 'self' blob:");
+    const csp = response.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("worker-src 'self' blob:");
+    expect(csp).toContain("https://www.googletagmanager.com");
+    expect(csp).toContain("https://static.cloudflareinsights.com");
   });
   it.each([
     "https://hub.mealsmates.site/",
