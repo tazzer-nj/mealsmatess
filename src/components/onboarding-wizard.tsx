@@ -38,6 +38,7 @@ import {
   setHoldingOnboardingResults,
   writeFlowProgressCache,
 } from "@/lib/flow-controller";
+import { readLocalFreeMode, writeLocalFreeMode } from "@/lib/freemium";
 import {
   captureInitialAttribution,
   detectClientCountry,
@@ -244,7 +245,11 @@ export function OnboardingWizard({
         return introDone ? "/" : "/welcome";
       }
     } catch {
-      // Fallback to paywall route when entitlement cannot be confirmed
+      // Fall back to the saved local state below.
+    }
+    const savedFlow = readFlowProgressCache(userId, { ignoreTtl: true });
+    if (readLocalFreeMode(userId) || savedFlow?.freeModeEntered) {
+      return "/";
     }
     return "/premium";
   }, [userId]);
@@ -266,7 +271,7 @@ export function OnboardingWizard({
       }
 
       try {
-        let remote: FoodPreferences | null = null;
+        let remote: (FoodPreferences & { free_mode_entered?: boolean }) | null = null;
         let fetchError: unknown = null;
         try {
           remote = await getMyPreferences();
@@ -310,6 +315,7 @@ export function OnboardingWizard({
 
         if (remote?.onboarding_completed) {
           writeLocalPreferences(remote, userId);
+          if (remote.free_mode_entered) writeLocalFreeMode(userId, true);
           clearOnboardingDraft(userId);
           const tourDone = hasSeenTour(userId);
           writeFlowProgressCache(userId, {

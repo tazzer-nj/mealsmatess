@@ -135,7 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "google-site-verification",
         content: "U6Y3az-2aYiYoygTitJ1URIuTNWCwkbfNVznjygMimg",
       },
-      { name: "theme-color", content: "#faf6ee" },
+      { name: "theme-color", content: "#fbf7ef" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -228,7 +228,7 @@ const MEALMATE_SCHEMA_JSON_LD = JSON.stringify({
     "@type": "Offer",
     price: "0",
     priceCurrency: "USD",
-    description: "3-day free trial included across Monthly, Annual, and Family plans",
+    description: "7-day free trial included across Monthly, Annual, and Family plans",
   },
 });
 
@@ -236,12 +236,12 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: MEALMATE_SCHEMA_JSON_LD }}
         />
-        <HeadContent />
       </head>
       <body
         suppressHydrationWarning

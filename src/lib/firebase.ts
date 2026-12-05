@@ -20,7 +20,7 @@ import {
 import { getFirestore, doc, getDocFromServer } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import firebaseAppletConfig from "../../firebase-applet-config.json";
-import { isInAppBrowser } from "@/lib/in-app-browser";
+import { isAndroid, isInAppBrowser, isIOS } from "@/lib/in-app-browser";
 
 const requiredFirebaseEnv = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || firebaseAppletConfig.apiKey || "test-api-key",
@@ -82,42 +82,46 @@ export const analytics =
 const rawEnvDatabaseId = (import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || "").trim();
 const isClientVercelProd = import.meta.env.VITE_VERCEL_ENV === "production";
 const previewDatabaseId = (firebaseAppletConfig.firestoreDatabaseId || "").trim();
+const OFFICIAL_PROJECT_ID = "mealmate-d2e53";
+const isOfficialProject = requiredFirebaseEnv.projectId === OFFICIAL_PROJECT_ID;
 const isCustomClientProject =
   Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID) &&
-  import.meta.env.VITE_FIREBASE_PROJECT_ID !== firebaseAppletConfig.projectId;
+  import.meta.env.VITE_FIREBASE_PROJECT_ID !== firebaseAppletConfig.projectId &&
+  !isOfficialProject;
 
 let clientConfigError: string | null = null;
-if (isClientVercelProd && !rawEnvDatabaseId) {
-  clientConfigError =
-    "Missing VITE_FIREBASE_FIRESTORE_DATABASE_ID in Vercel production environment.";
+if (!rawEnvDatabaseId && (isCustomClientProject || (isClientVercelProd && !isOfficialProject))) {
+  clientConfigError = isCustomClientProject
+    ? "VITE_FIREBASE_FIRESTORE_DATABASE_ID is required when overriding VITE_FIREBASE_PROJECT_ID."
+    : "Missing VITE_FIREBASE_FIRESTORE_DATABASE_ID in Vercel production environment.";
 } else if (isClientVercelProd && previewDatabaseId && rawEnvDatabaseId === previewDatabaseId) {
   clientConfigError =
     "Production deployment cannot use the AI Studio preview database ID in VITE_FIREBASE_FIRESTORE_DATABASE_ID.";
-} else if (!rawEnvDatabaseId && isCustomClientProject) {
-  clientConfigError =
-    "VITE_FIREBASE_FIRESTORE_DATABASE_ID is required when overriding VITE_FIREBASE_PROJECT_ID.";
 }
 
 export const firebaseConfigError: string | null = clientConfigError;
 
 export function getFirebaseClientConfigStatus() {
-  const databaseId = clientConfigError ? rawEnvDatabaseId : rawEnvDatabaseId || previewDatabaseId;
+  const databaseId = clientConfigError
+    ? rawEnvDatabaseId
+    : rawEnvDatabaseId || (isOfficialProject ? "default" : previewDatabaseId);
   return {
     configured: clientConfigError === null,
     databaseId,
     usingPreviewFallback:
-      clientConfigError === null && !rawEnvDatabaseId && Boolean(previewDatabaseId),
+      clientConfigError === null &&
+      !rawEnvDatabaseId &&
+      !isOfficialProject &&
+      Boolean(previewDatabaseId),
     error: clientConfigError,
   };
 }
 
 const rawFirestoreDatabaseId = (
-  rawEnvDatabaseId || (clientConfigError ? "" : previewDatabaseId)
+  rawEnvDatabaseId || (clientConfigError ? "" : isOfficialProject ? "default" : previewDatabaseId)
 ).trim();
 export const db =
-  rawFirestoreDatabaseId &&
-  rawFirestoreDatabaseId !== "default" &&
-  rawFirestoreDatabaseId !== "(default)"
+  rawFirestoreDatabaseId && rawFirestoreDatabaseId !== "(default)"
     ? getFirestore(app, rawFirestoreDatabaseId)
     : getFirestore(app);
 export const storage = getStorage(app);
@@ -206,13 +210,26 @@ export async function testFirestoreConnection() {
   }
 }
 
-const POPUP_UNSUPPORTED_CODES = new Set([
+const GOOGLE_REDIRECT_FALLBACK_CODES = new Set([
   "auth/popup-blocked",
-  "auth/popup-closed-by-user",
-  "auth/cancelled-popup-request",
   "auth/operation-not-supported-in-this-environment",
   "auth/internal-error",
 ]);
+
+function getErrorCode(error: unknown): string {
+  return error && typeof error === "object" && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
+}
+
+function inAppBrowserError(cause?: unknown) {
+  return Object.assign(
+    new Error(
+      "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
+    ),
+    { code: "auth/in-app-browser-blocked", cause },
+  );
+}
 
 let persistencePromise: Promise<void> | null = null;
 
@@ -248,32 +265,35 @@ export function ensureAuthPersistence(): Promise<void> {
 
 export async function signInWithGoogle() {
   await ensureAuthPersistence();
-  const inApp = isInAppBrowser();
+
+  // Embedded browsers cannot share the OAuth state or keep a popup alive.
+  // Fail before opening a window so the page can offer a real-browser link.
+  if (isInAppBrowser()) {
+    throw inAppBrowserError();
+  }
+
   try {
     return await signInWithPopup(auth, googleProvider);
   } catch (error) {
-    const code = (error as { code?: string }).code ?? "";
+    const code = getErrorCode(error);
 
-    // Instagram/Facebook/TikTok WebViews cannot complete a Google popup or a
-    // redirect (partitioned storage loses the OAuth state). Send people to a
-    // real browser instead of looping back to a blank /auth screen.
-    if (inApp && POPUP_UNSUPPORTED_CODES.has(code)) {
-      throw Object.assign(
-        new Error(
-          "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
-        ),
-        { code: "auth/in-app-browser-blocked", cause: error },
-      );
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      throw error;
     }
 
-    if (code === "auth/popup-blocked") {
-      throw Object.assign(
-        new Error(
-          "Your browser blocked the Google sign-in popup. Allow popups for this site or continue with email and password.",
-        ),
-        { code },
-      );
+    // Mobile browsers can dismiss popups; a full-page redirect preserves the
+    // OAuth state. Popup-first avoids the cross-origin authDomain storage
+    // restrictions that break redirects on iOS Safari and third-party-cookie
+    // blocking browsers.
+    if (isAndroid() || isIOS() || GOOGLE_REDIRECT_FALLBACK_CODES.has(code)) {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      } catch (redirectError) {
+        throw Object.assign(redirectError as Error, { cause: error });
+      }
     }
+
     throw error;
   }
 }

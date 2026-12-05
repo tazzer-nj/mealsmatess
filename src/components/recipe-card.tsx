@@ -143,7 +143,7 @@ export function FeaturedRecipeCard({
   ].filter(Boolean);
 
   return (
-    <div className="md3-surface group relative overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="md3-surface group relative overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
       <Link to="/recipe/$slug" params={{ slug: recipe.slug }} className="block">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted sm:aspect-[16/9]">
           <RecipeImage
@@ -209,7 +209,7 @@ export function RecipeCard({
 
   return (
     <div
-      className={`md3-surface group relative flex flex-col overflow-hidden rounded-2xl border bg-gradient-to-br ${uniqueTheme.bg} ${uniqueTheme.border} bg-card transition-all hover:-translate-y-0.5 hover:shadow-lg`}
+      className={`md3-surface group relative flex flex-col overflow-hidden rounded-2xl border bg-gradient-to-br ${uniqueTheme.bg} ${uniqueTheme.border} transition-all hover:-translate-y-0.5 hover:shadow-lg`}
     >
       <Link to="/recipe/$slug" params={{ slug: recipe.slug }} className="flex flex-1 flex-col">
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">

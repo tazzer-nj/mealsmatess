@@ -13,6 +13,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "onboarding_completed",
   "personalisation_completed",
   "paywall_viewed",
+  "paywall_dismissed",
   "trial_started",
   "subscription_started",
   "subscription_converted",

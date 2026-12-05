@@ -2,7 +2,9 @@
 // The counting happens atomically in the database (consume_ai_credit), so the
 // limit cannot be bypassed by refreshing, reinstalling or editing app state.
 
-import { MIA_FREE_LIMIT_MESSAGE } from "@/lib/freemium";
+import { MIA_FREE_LIMIT_MESSAGE, RECIPE_FREE_LIMIT_MESSAGE } from "@/lib/freemium";
+
+export type AiFeature = "mia" | "recipe";
 
 export type AiCreditOutcome = {
   allowed: true;
@@ -10,6 +12,7 @@ export type AiCreditOutcome = {
   used?: number;
   limit?: number;
   remaining?: number;
+  resetsAt?: string | null;
 };
 
 export class AiLimitError extends Error {
@@ -17,6 +20,7 @@ export class AiLimitError extends Error {
     public reason: "daily" | "monthly" | "free_limit",
     public resetsAt: string | null,
     public quota?: { used?: number; limit?: number; remaining?: number },
+    public feature: AiFeature = "mia",
   ) {
     const when = resetsAt
       ? new Date(resetsAt).toLocaleString("en-ZA", {
@@ -27,24 +31,33 @@ export class AiLimitError extends Error {
       : "soon";
     super(
       reason === "free_limit"
-        ? MIA_FREE_LIMIT_MESSAGE
+        ? feature === "recipe"
+          ? RECIPE_FREE_LIMIT_MESSAGE
+          : MIA_FREE_LIMIT_MESSAGE
         : reason === "daily"
-          ? `MEALMATE_LIMIT_AI_DAILY: You've used today's Mia AI allowance. It resets ${when}. Upgrade to MealMate Premium for more.`
-          : `MEALMATE_LIMIT_AI_MONTHLY: You've used this month's Mia AI allowance. It resets ${when}. Upgrade to MealMate Premium for more.`,
+          ? `MEALMATE_LIMIT_AI_DAILY: You've used today's allowance. It resets ${when}. Upgrade to MealMate Premium for more.`
+          : `MEALMATE_LIMIT_AI_MONTHLY: You've used this month's allowance. It resets ${when}. Upgrade to MealMate Premium for more.`,
     );
   }
 }
 
 export async function requireAiCredit(
   userId: string,
-  options?: { allowFreeTier?: boolean; deviceFingerprint?: string; email?: string | null },
+  options?: {
+    allowFreeTier?: boolean;
+    deviceFingerprint?: string;
+    email?: string | null;
+    feature?: AiFeature;
+  },
 ): Promise<AiCreditOutcome> {
   const { firebaseAdmin } = await import("@/server/firebase-admin");
+  const feature = options?.feature ?? "mia";
   const { data, error } = await firebaseAdmin.rpc("consume_ai_credit", {
     _user_id: userId,
     _allow_free_tier: options?.allowFreeTier === true,
     _device_fingerprint: options?.deviceFingerprint ?? null,
     _email: options?.email ?? null,
+    _feature: feature,
   });
   if (error) throw new Error(`Could not check your Mia AI allowance: ${error.message}`);
   const r = data as {
@@ -57,11 +70,16 @@ export async function requireAiCredit(
     remaining?: number;
   } | null;
   if (!r?.allowed) {
-    throw new AiLimitError(r?.reason ?? "daily", r?.resets_at ?? null, {
-      used: r?.used,
-      limit: r?.limit,
-      remaining: r?.remaining,
-    });
+    throw new AiLimitError(
+      r?.reason ?? "daily",
+      r?.resets_at ?? null,
+      {
+        used: r?.used,
+        limit: r?.limit,
+        remaining: r?.remaining,
+      },
+      feature,
+    );
   }
   return {
     allowed: true,
@@ -69,5 +87,47 @@ export async function requireAiCredit(
     used: r.used,
     limit: r.limit,
     remaining: r.remaining,
+    resetsAt: r.resets_at ?? null,
   };
+}
+
+/**
+ * Checks the free allowance before an expensive generation. The credit is still
+ * consumed only after a valid result exists, so failed generations stay free.
+ */
+export async function assertAiCreditAvailable(
+  userId: string,
+  options: {
+    feature: AiFeature;
+    email?: string | null;
+    deviceFingerprint?: string;
+  },
+): Promise<void> {
+  const { firebaseAdmin } = await import("@/server/firebase-admin");
+  const { data, error } = await firebaseAdmin.rpc("get_free_quota", {
+    _user_id: userId,
+    _feature: options.feature,
+    _device_fingerprint: options.deviceFingerprint ?? null,
+    _email: options.email ?? null,
+  });
+  if (error) return;
+  const quota = data as {
+    isPremium?: boolean;
+    freeUsed?: number;
+    freeLimit?: number;
+    freeRemaining?: number;
+    resetsAt?: string | null;
+  } | null;
+  if (!quota || quota.isPremium) return;
+  if (Number(quota.freeRemaining ?? 0) > 0) return;
+  throw new AiLimitError(
+    "free_limit",
+    quota.resetsAt ?? null,
+    {
+      used: quota.freeUsed,
+      limit: quota.freeLimit,
+      remaining: 0,
+    },
+    options.feature,
+  );
 }

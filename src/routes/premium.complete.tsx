@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { verifyWhopCheckoutCompletion } from "@/lib/whop-client";
+import { withTimeout } from "@/lib/async-timeout";
 import { getIntroCompletion } from "@/lib/billing.functions";
 import { MealMateLogo } from "@/components/mealmate-logo";
 
@@ -41,7 +43,11 @@ function PremiumCompletePage() {
     setViewState("verifying");
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
-        const access = await verifyWhopCheckoutCompletion(paymentId);
+        const access = await withTimeout(
+          verifyWhopCheckoutCompletion(paymentId),
+          10_000,
+          "Subscription verification is taking too long. Please try again.",
+        );
         if (access.isPremium) {
           if (user?.id) {
             queryClient.setQueryData(["entitlement", user.id], access);
@@ -77,7 +83,7 @@ function PremiumCompletePage() {
     }
     if (sessionLoading) return;
     if (!user) {
-      void navigate({ to: "/auth", replace: true });
+      void navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
       return;
     }
     if (statusParam === "succeeded" || paymentId) {
@@ -89,7 +95,11 @@ function PremiumCompletePage() {
   }, [statusParam, paymentId, sessionLoading, user?.id]);
 
   async function continueToApp() {
-    const introDone = await getIntroCompletion().catch(() => false);
+    const introDone = await withTimeout(
+      getIntroCompletion(),
+      5_000,
+      "Tour status check timed out.",
+    ).catch(() => false);
     await navigate({ to: introDone ? "/" : "/welcome", replace: true });
   }
 
@@ -134,7 +144,7 @@ function PremiumCompletePage() {
             <h1 className="text-2xl font-semibold tracking-tight">Checkout canceled</h1>
             <p className="text-sm text-muted-foreground">
               You weren&apos;t charged. Return to choose a plan whenever you&apos;re ready to start
-              your 3-day free trial.
+              your 7-day free trial.
             </p>
             <Link
               to="/premium"

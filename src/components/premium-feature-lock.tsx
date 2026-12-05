@@ -30,7 +30,7 @@ export function PremiumFeatureLock({
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
           <Button asChild size="lg" className="min-h-12 rounded-xl px-6">
             <Link to="/premium">
-              Start 3-day free trial
+              Start 7-day free trial
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>

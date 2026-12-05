@@ -59,10 +59,10 @@ export function InAppBrowserNotice({ force = false }: { force?: boolean }) {
   return (
     <div
       role="status"
-      className="mb-4 rounded-2xl border border-[var(--periwinkle)]/35 bg-[var(--accent)] p-3.5 text-left text-[13px] leading-relaxed text-accent-foreground shadow-sm"
+      className="mb-4 rounded-2xl border border-[var(--sage)]/35 bg-[var(--accent)] p-3.5 text-left text-[13px] leading-relaxed text-accent-foreground shadow-sm"
     >
       <div className="flex items-start gap-2.5">
-        <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[var(--periwinkle)]" aria-hidden="true" />
+        <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sage)]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">You&apos;re browsing inside {browser}</p>
           <p className="mt-0.5 text-[12px] opacity-90">

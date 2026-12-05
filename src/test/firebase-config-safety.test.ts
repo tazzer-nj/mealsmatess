@@ -106,6 +106,31 @@ describe("Production Firebase database config safety", () => {
     expect(status.error).toBeNull();
   });
 
+  it("uses the official project's default database when no database ID is configured", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("FIREBASE_PROJECT_ID", "mealmate-d2e53");
+    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "mealmate-d2e53");
+    vi.stubEnv("FIREBASE_FIRESTORE_DATABASE_ID", "");
+    vi.stubEnv("VITE_FIREBASE_FIRESTORE_DATABASE_ID", "");
+    vi.stubEnv(
+      "FIREBASE_SERVICE_ACCOUNT_JSON",
+      JSON.stringify({
+        project_id: "mealmate-d2e53",
+        client_email: "svc@example.test",
+        private_key: "key",
+      }),
+    );
+
+    const { getFirebaseAdminConfigStatus } = await import("@/server/firebase-admin");
+    const status = getFirebaseAdminConfigStatus();
+
+    expect(status.configured).toBe(true);
+    expect(status.databaseId).toBe("default");
+    expect(status.databaseIdSource).toBe("default");
+    expect(status.usesPreviewDatabaseFallback).toBe(false);
+  });
+
   it("fails safely on the client when VITE_FIREBASE_FIRESTORE_DATABASE_ID is missing in Vercel production", async () => {
     vi.stubEnv("VITE_VERCEL_ENV", "production");
     vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "mealmate-prod");
@@ -136,5 +161,59 @@ describe("Production Firebase database config safety", () => {
 
     expect(status.configured).toBe(false);
     expect(firebaseConfigError).toMatch(/cannot use the AI Studio preview database/i);
+  });
+
+  it("uses the official project's default database on the client when no ID is configured", async () => {
+    vi.stubEnv("VITE_VERCEL_ENV", "production");
+    vi.stubEnv("VITE_FIREBASE_API_KEY", "prod-api-key");
+    vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "mealmate-d2e53.firebaseapp.com");
+    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "mealmate-d2e53");
+    vi.stubEnv("VITE_FIREBASE_APP_ID", "1:999:web:prod");
+    vi.stubEnv("VITE_FIREBASE_FIRESTORE_DATABASE_ID", "");
+
+    const { firebaseConfigError, getFirebaseClientConfigStatus } = await import("@/lib/firebase");
+    const status = getFirebaseClientConfigStatus();
+
+    expect(firebaseConfigError).toBeNull();
+    expect(status.configured).toBe(true);
+    expect(status.databaseId).toBe("default");
+    expect(status.usingPreviewFallback).toBe(false);
+  });
+
+  it("fails safely on the server when no project or database ID is configured in Vercel production", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("FIREBASE_PROJECT_ID", "");
+    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "");
+    vi.stubEnv("FIREBASE_FIRESTORE_DATABASE_ID", "");
+    vi.stubEnv("VITE_FIREBASE_FIRESTORE_DATABASE_ID", "");
+    vi.stubEnv(
+      "FIREBASE_SERVICE_ACCOUNT_JSON",
+      JSON.stringify({
+        project_id: "ai-studio-applet-webapp-85feb",
+        client_email: "svc@example.test",
+        private_key: "key",
+      }),
+    );
+
+    const { getFirebaseAdminConfigStatus } = await import("@/server/firebase-admin");
+    const status = getFirebaseAdminConfigStatus();
+
+    expect(status.configured).toBe(false);
+    expect(status.usesPreviewDatabaseFallback).toBe(false);
+    expect(status.error).toContain("Vercel production");
+  });
+
+  it("fails safely on the client when no project or database ID is configured in Vercel production", async () => {
+    vi.stubEnv("VITE_VERCEL_ENV", "production");
+    vi.stubEnv("VITE_FIREBASE_API_KEY", "prod-api-key");
+    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "");
+    vi.stubEnv("VITE_FIREBASE_FIRESTORE_DATABASE_ID", "");
+
+    const { firebaseConfigError, getFirebaseClientConfigStatus } = await import("@/lib/firebase");
+    const status = getFirebaseClientConfigStatus();
+
+    expect(status.configured).toBe(false);
+    expect(firebaseConfigError).toContain("Vercel production environment");
   });
 });

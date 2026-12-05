@@ -35,6 +35,7 @@ import { useOptionalMia } from "@/hooks/use-mia";
 import { evaluateRecipeAllergens } from "@/lib/preferences";
 import { regenerateRecipeImage } from "@/lib/ai.functions";
 import { postAuthenticatedAi } from "@/lib/ai-api";
+import { withTimeout } from "@/lib/async-timeout";
 import { trackRecipeView } from "@/lib/engagement.functions";
 import { setContinueCooking } from "@/lib/continue-cooking";
 import { dispatchAnalyticsEvent } from "@/lib/analytics-events";
@@ -287,7 +288,11 @@ function RecipePage() {
     }
     setRegen(true);
     try {
-      await regenerateRecipeImage({ data: { slug: r.slug } });
+      await withTimeout(
+        regenerateRecipeImage({ data: { slug: r.slug } }),
+        90_000,
+        "Photo generation is taking too long. Please try again.",
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["recipe", r.slug] }),
         queryClient.invalidateQueries({ queryKey: ["recipes"] }),
@@ -337,7 +342,7 @@ function RecipePage() {
   if (!r) {
     if (sessionLoading || isLoading) {
       return (
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8">
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-5 py-6 sm:px-6 sm:py-8">
           <div className="skeleton-shimmer h-8 w-40 rounded-xl" />
           <div className="grid gap-8 md:grid-cols-2">
             <div className="skeleton-shimmer aspect-square w-full rounded-2xl" />
@@ -456,7 +461,7 @@ function RecipePage() {
         });
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => {});
       }
-      await queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
     } catch {
       toast.error("Couldn't update favorites");
     } finally {
@@ -471,7 +476,7 @@ function RecipePage() {
     setSavingCollection(true);
     try {
       const updated = await toggleRecipeInCollection(target, r.id);
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
       const added = updated.recipe_ids.includes(r.id);
       toast.success(added ? `Added to "${updated.name}"` : `Removed from "${updated.name}"`);
       if (added) {
@@ -495,7 +500,7 @@ function RecipePage() {
         initialRecipeId: r.id,
       });
       setNewCollectionName("");
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
       toast.success(`Created "${created.name}" and added ${r.name}`);
       mia?.reactToAction("collection_created", { collectionName: created.name });
       void dispatchAnalyticsEvent({
@@ -529,7 +534,7 @@ function RecipePage() {
       }));
       const { error } = await firebaseData.from("grocery_items").insert(rows);
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["grocery"] });
+      void queryClient.invalidateQueries({ queryKey: ["grocery"] }).catch(() => undefined);
       toast.success("Added to your grocery list", {
         action: { label: "View", onClick: () => navigate({ to: "/list" }) },
       });
@@ -556,7 +561,7 @@ function RecipePage() {
       }));
       const { error } = await firebaseData.from("pantry_items").insert(rows);
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["pantry"] });
+      void queryClient.invalidateQueries({ queryKey: ["pantry"] }).catch(() => undefined);
       toast.success(`Added ${rows.length} ingredients to your pantry`, {
         action: { label: "View pantry", onClick: () => navigate({ to: "/pantry" }) },
       });
@@ -582,7 +587,7 @@ function RecipePage() {
         custom_name: r.name,
       });
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["planner"] });
+      void queryClient.invalidateQueries({ queryKey: ["planner"] }).catch(() => undefined);
       setPlannerOpen(false);
       toast.success(`Scheduled ${r.name} for ${planMealType}`, {
         action: { label: "Open planner", onClick: () => navigate({ to: "/planner" }) },
@@ -596,7 +601,7 @@ function RecipePage() {
 
   return (
     <main className="flex-1 bg-background text-foreground">
-      <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mx-auto max-w-5xl px-5 py-6 sm:px-6 sm:py-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/recipes"

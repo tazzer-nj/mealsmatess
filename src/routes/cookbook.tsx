@@ -115,7 +115,12 @@ function CookbookPage() {
   const [confirmDelete, setConfirmDelete] = useState<CookbookItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { data: favorites, isLoading } = useQuery({
+  const {
+    data: favorites,
+    isLoading,
+    isError: favoritesError,
+    refetch: refetchFavorites,
+  } = useQuery({
     ...myFavoritesQuery(),
     enabled: !!user,
   });
@@ -133,7 +138,7 @@ function CookbookPage() {
   }, [favorites]);
 
   // Also pull user's own imports even if unfavorited
-  const { data: owned } = useQuery({
+  const { data: owned, isLoading: ownedLoading } = useQuery({
     queryKey: ["cookbook", "owned", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -186,7 +191,7 @@ function CookbookPage() {
         name: clean,
         initialRecipeId: collectingItem?.id ?? null,
       });
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
       void awardXp({ data: { action: "collection_created", entityId: created.id } }).catch(
         () => undefined,
       );
@@ -211,7 +216,7 @@ function CookbookPage() {
   async function handleToggleInCollection(col: RecipeCollection, item: CookbookItem) {
     try {
       await toggleRecipeInCollection(col, item.id);
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
     } catch {
       toast.error("Couldn't update collection");
     }
@@ -221,7 +226,7 @@ function CookbookPage() {
     try {
       await deleteRecipeCollection(colId);
       if (activeCollectionId === colId) setActiveCollectionId(null);
-      await queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] }).catch(() => undefined);
       toast.success("Collection removed");
     } catch {
       toast.error("Couldn't delete collection");
@@ -247,8 +252,8 @@ function CookbookPage() {
       toast.success("Recipe imported to your Cookbook");
       setImportOpen(false);
       setImportUrl("");
-      await queryClient.invalidateQueries({ queryKey: ["favorites"] });
-      await queryClient.invalidateQueries({ queryKey: ["cookbook"] });
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
+      void queryClient.invalidateQueries({ queryKey: ["cookbook"] }).catch(() => undefined);
       navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Import failed";
@@ -272,7 +277,7 @@ function CookbookPage() {
         .eq("user_id", user.id)
         .eq("recipe_id", recipeId);
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
       toast.success("Removed from Cookbook");
     } catch {
       toast.error("Couldn't update favorites");
@@ -297,8 +302,8 @@ function CookbookPage() {
     setBusyId(item.id);
     try {
       await deleteImportedRecipe({ data: { id: item.id } });
-      await queryClient.invalidateQueries({ queryKey: ["favorites"] });
-      await queryClient.invalidateQueries({ queryKey: ["cookbook"] });
+      void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
+      void queryClient.invalidateQueries({ queryKey: ["cookbook"] }).catch(() => undefined);
       toast.success("Recipe deleted");
       setConfirmDelete(null);
     } catch (err) {
@@ -329,7 +334,7 @@ function CookbookPage() {
       }));
       const { error } = await firebaseData.from("grocery_items").insert(rows);
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["grocery"] });
+      void queryClient.invalidateQueries({ queryKey: ["grocery"] }).catch(() => undefined);
       toast.success("Added to your grocery list", {
         action: { label: "View", onClick: () => navigate({ to: "/list" }) },
       });
@@ -436,11 +441,22 @@ function CookbookPage() {
         )}
       </div>
 
-      {isLoading ? (
+      {isLoading || ownedLoading ? (
         <div className="mt-5 space-y-3" aria-label="Loading cookbook">
           {Array.from({ length: 4 }).map((_, idx) => (
             <div key={idx} className="skeleton-shimmer h-32 rounded-2xl" />
           ))}
+        </div>
+      ) : favoritesError ? (
+        <div className="mt-10 rounded-3xl border border-dashed border-border p-10 text-center">
+          <p className="text-sm text-muted-foreground">Couldn&apos;t load your cookbook.</p>
+          <Button
+            variant="outline"
+            className="mt-4 min-h-11 rounded-xl"
+            onClick={() => void refetchFavorites()}
+          >
+            Try again
+          </Button>
         </div>
       ) : merged.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-border p-10 text-center">
@@ -590,9 +606,9 @@ function CookbookPage() {
           item={editing}
           onClose={() => setEditing(null)}
           onSaved={async () => {
-            await queryClient.invalidateQueries({ queryKey: ["favorites"] });
-            await queryClient.invalidateQueries({ queryKey: ["cookbook"] });
-            await queryClient.invalidateQueries({ queryKey: ["recipe"] });
+            void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);
+            void queryClient.invalidateQueries({ queryKey: ["cookbook"] }).catch(() => undefined);
+            void queryClient.invalidateQueries({ queryKey: ["recipe"] }).catch(() => undefined);
             setEditing(null);
           }}
         />
@@ -605,7 +621,7 @@ function CookbookPage() {
           userId={user.id}
           onClose={() => setPlanning(null)}
           onDone={async () => {
-            await queryClient.invalidateQueries({ queryKey: ["planner"] });
+            void queryClient.invalidateQueries({ queryKey: ["planner"] }).catch(() => undefined);
             setPlanning(null);
           }}
         />

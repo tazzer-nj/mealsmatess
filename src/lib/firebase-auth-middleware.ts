@@ -7,6 +7,7 @@ const loadRevenueCat = createServerOnlyFn(() => import("@/server/revenuecat"));
 
 export type AuthClaims = {
   email?: string | null;
+  email_verified?: boolean;
   admin?: unknown;
   isAdmin?: unknown;
   role?: unknown;
@@ -30,6 +31,7 @@ export const requireFirebaseAuth = createMiddleware({ type: "function" }).server
       if (!verified.uid) throw new Response("Unauthorized", { status: 401 });
       const claims: AuthClaims = {
         email: verified.email ?? null,
+        email_verified: verified.email_verified === true,
         admin: verified.admin,
         isAdmin: verified.isAdmin,
         role: verified.role,
@@ -61,6 +63,7 @@ export const requireFirebaseAuth = createMiddleware({ type: "function" }).server
 
     const claims: AuthClaims = {
       email: session.email ?? null,
+      email_verified: session.emailVerified === true,
       admin: undefined,
       isAdmin: undefined,
       role: undefined,

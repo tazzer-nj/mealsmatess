@@ -2,12 +2,16 @@ export type InAppBrowserName =
   | "Instagram"
   | "Facebook"
   | "Messenger"
+  | "WhatsApp"
+  | "Telegram"
   | "TikTok"
   | "LinkedIn"
   | "X"
   | "Snapchat"
   | "Pinterest"
   | "Threads"
+  | "Line"
+  | "WeChat"
   | "In-app browser";
 
 const APP_PATTERNS: Array<{ name: InAppBrowserName; test: RegExp }> = [
@@ -15,11 +19,15 @@ const APP_PATTERNS: Array<{ name: InAppBrowserName; test: RegExp }> = [
   { name: "Threads", test: /\bBarcelona\b/i },
   { name: "Messenger", test: /\bMessenger\b/i },
   { name: "Facebook", test: /\bFBAN\b|\bFBAV\b|\bFB_IAB\b|\bFB4A\b|\bFBIOS\b/i },
+  { name: "WhatsApp", test: /\bWhatsApp\b/i },
+  { name: "Telegram", test: /\bTelegram\b|\bTelegramBot\b/i },
   { name: "TikTok", test: /\bBytedanceWebview\b|\bmusical_ly\b|\bTikTok\b|\btrill\b/i },
   { name: "LinkedIn", test: /\bLinkedInApp\b/i },
   { name: "X", test: /\bTwitter\b/i },
   { name: "Snapchat", test: /\bSnapchat\b/i },
   { name: "Pinterest", test: /\bPinterest\b/i },
+  { name: "Line", test: /\bLine\/\d/i },
+  { name: "WeChat", test: /\bMicroMessenger\b/i },
 ];
 
 export function detectInAppBrowser(userAgent?: string | null): InAppBrowserName | null {
@@ -53,7 +61,10 @@ export function isAndroid(userAgent?: string | null): boolean {
 
 export function isIOS(userAgent?: string | null): boolean {
   const ua = userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
-  return /\b(iPhone|iPad|iPod)\b/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
+  return (
+    /\b(iPhone|iPad|iPod)\b/i.test(ua) ||
+    (/Macintosh/.test(ua) && typeof document !== "undefined" && "ontouchend" in document)
+  );
 }
 
 /**

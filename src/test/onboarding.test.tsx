@@ -70,34 +70,34 @@ describe("onboarding account flow", () => {
     renderWithQuery(<Page />);
 
     // Step 1 (index 0): Welcome & Name & Food Goals
-    await screen.findByRole("heading", { name: "Personalize your kitchen" });
+    await screen.findByRole("heading", { name: "Let's get you cooking." });
     fireEvent.click(screen.getByRole("button", { name: "Eat healthier." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
     // Step 2 (index 1): Challenges
-    await screen.findByRole("heading", { name: "Set your cooking goals" });
+    await screen.findByRole("heading", { name: "What are your food goals?" });
     fireEvent.click(screen.getByRole("button", { name: "I never know what to cook." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
     // Step 3 (index 2): Health & Fitness Focus
-    await screen.findByRole("heading", { name: "Dietary preferences" });
+    await screen.findByRole("heading", { name: "How do you want to feel?" });
     fireEvent.click(screen.getByRole("button", { name: "Eat more balanced meals." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
     // Step 4 (index 3): Eating Habits & Cooking Frequency
-    await screen.findByRole("heading", { name: "Allergies & intolerances" });
+    await screen.findByRole("heading", { name: "What does mealtime look like?" });
     fireEvent.click(screen.getByRole("button", { name: "A few times a week" }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
     // Step 5 (index 4): Food Preferences, Allergies & Dietary Restrictions
-    await screen.findByRole("heading", { name: "Favourite flavours" });
+    await screen.findByRole("heading", { name: "Dietary preferences & allergies" });
     fireEvent.click(screen.getByRole("button", { name: "South African food" }));
     fireEvent.click(screen.getByRole("button", { name: "Peanuts" }));
     fireEvent.click(screen.getByRole("button", { name: "Halal" }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
     // Step 6 (index 5): Cooking Style & Time
-    await screen.findByRole("heading", { name: "Skill level & pace" });
+    await screen.findByRole("heading", { name: "How confident are you in the kitchen?" });
     fireEvent.click(screen.getByText("Beginner"));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
@@ -168,7 +168,7 @@ describe("onboarding account flow", () => {
   it("resumes only the current account's draft", async () => {
     saveOnboardingDraft("account-b", 4, { ...EMPTY_PREFERENCES, allergies: ["Milk"] });
     renderWithQuery(<Page />);
-    await screen.findByRole("heading", { name: "Personalize your kitchen" });
+    await screen.findByRole("heading", { name: "Let's get you cooking." });
     expect(readOnboardingDraft("account-b")?.preferences.allergies).toEqual(["Milk"]);
   });
 
@@ -185,7 +185,7 @@ describe("onboarding account flow", () => {
     renderWithQuery(<Page />);
 
     // Step 0: Household size + preferred name saved before moving to Step 1
-    await screen.findByRole("heading", { name: "Personalize your kitchen" });
+    await screen.findByRole("heading", { name: "Let's get you cooking." });
     fireEvent.click(screen.getByRole("button", { name: "3 to 4 people (family)" }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
@@ -202,7 +202,7 @@ describe("onboarding account flow", () => {
     );
 
     // Step 1: Challenge saved before moving to Step 2
-    await screen.findByRole("heading", { name: "Set your cooking goals" });
+    await screen.findByRole("heading", { name: "What are your food goals?" });
     fireEvent.click(screen.getByRole("button", { name: "I eat too much takeaway." }));
     fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
 
@@ -217,7 +217,7 @@ describe("onboarding account flow", () => {
       }),
     );
 
-    await screen.findByRole("heading", { name: "Dietary preferences" });
+    await screen.findByRole("heading", { name: "How do you want to feel?" });
 
     // Unmount and simulate returning on a fresh device from saved Firestore state
     cleanup();
@@ -233,14 +233,14 @@ describe("onboarding account flow", () => {
     });
 
     renderWithQuery(<Page />);
-    await screen.findByRole("heading", { name: "Dietary preferences" });
+    await screen.findByRole("heading", { name: "How do you want to feel?" });
   });
 
   it("auto-saves partially filled answers on page close and restores current step and partial fields upon re-authentication", async () => {
     renderWithQuery(<Page />);
 
     // Step 0: User edits preferred name and household size, then closes/refreshes before clicking Continue
-    await screen.findByRole("heading", { name: "Personalize your kitchen" });
+    await screen.findByRole("heading", { name: "Let's get you cooking." });
     const nameInput = screen.getByLabelText(/What should MealMate call you\?/i);
     fireEvent.change(nameInput, { target: { value: "Thabo M." } });
     fireEvent.click(screen.getByRole("button", { name: "5+ people (large feast)" }));
@@ -284,14 +284,14 @@ describe("onboarding account flow", () => {
     renderWithQuery(<Page />);
 
     // Restores exact Firestore step 4 (Dietary restrictions & allergens) and Halal selection
-    await screen.findByRole("heading", { name: "Favourite flavours" });
+    await screen.findByRole("heading", { name: "Dietary preferences & allergies" });
     expect(screen.getByRole("button", { name: "Halal" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("renders a language selection dropdown in the onboarding footer and translates onboarding text while preserving canonical values", async () => {
     const { container } = renderWithQuery(<Page />);
 
-    await screen.findByRole("heading", { name: "Personalize your kitchen" });
+    await screen.findByRole("heading", { name: "Let's get you cooking." });
 
     const footer = container.querySelector("footer.onboarding-actions");
     expect(footer).not.toBeNull();
@@ -351,7 +351,7 @@ describe("onboarding account flow", () => {
     const afSelect = within(footer as HTMLElement).getByRole("combobox", { name: /Taal/i });
     fireEvent.change(afSelect, { target: { value: "en" } });
 
-    await screen.findByRole("heading", { name: "Set your cooking goals" });
+    await screen.findByRole("heading", { name: "What are your food goals?" });
     expect(localStorage.getItem("mealmate-lang")).toBe("en");
     expect(container.querySelector(".onboarding-lang-fade")?.getAttribute("data-lang-fade")).toBe(
       "a",

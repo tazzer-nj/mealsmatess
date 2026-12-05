@@ -89,9 +89,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Admin direct login access", () => {
-  it("grants application_ready and premium immediately for designated admin email accounts", () => {
+  it("grants application_ready and premium immediately for verified admin email accounts", () => {
     mocks.session = {
-      user: { id: "uid-admin", email: "ttmine60@gmail.com", emailVerified: false },
+      user: { id: "uid-admin", email: "ttmine60@gmail.com", emailVerified: true },
       loading: false,
     };
 
@@ -99,6 +99,16 @@ describe("Admin direct login access", () => {
     expect(screen.getByTestId("flow-state")).toHaveTextContent("application_ready:true:true");
     expect(mocks.getPrefs).not.toHaveBeenCalled();
     expect(mocks.getIntro).not.toHaveBeenCalled();
+  });
+
+  it("does not grant admin access to an unverified hardcoded admin email", () => {
+    mocks.session = {
+      user: { id: "uid-admin", email: "ttmine60@gmail.com", emailVerified: false },
+      loading: false,
+    };
+
+    mount(<FlowHarness />);
+    expect(screen.getByTestId("flow-state")).not.toHaveTextContent("application_ready:true:true");
   });
 
   it("grants application_ready immediately for server-verified admin roles without onboarding or subscription", async () => {
@@ -114,7 +124,7 @@ describe("Admin direct login access", () => {
     );
   });
 
-  it("lets admins through AuthGate without email verification prompt while still gating regular users", () => {
+  it("requires email verification for admin and regular accounts at AuthGate", () => {
     mocks.session = {
       user: { id: "uid-admin", email: "tatendamkhwanazi6@gmail.com", emailVerified: false },
       loading: false,
@@ -124,12 +134,12 @@ describe("Admin direct login access", () => {
         <div>Home Feed</div>
       </AuthGate>,
     );
-    expect(screen.getByText("Home Feed")).toBeInTheDocument();
-    expect(screen.queryByText("Verify your email")).not.toBeInTheDocument();
+    expect(screen.getByText("Verify your email")).toBeInTheDocument();
+    expect(screen.queryByText("Home Feed")).not.toBeInTheDocument();
     adminView.unmount();
 
     mocks.session = {
-      user: { id: "uid-user", email: "cook@example.com", emailVerified: false },
+      user: { id: "uid-admin", email: "tatendamkhwanazi6@gmail.com", emailVerified: true },
       loading: false,
     };
     mount(
@@ -137,10 +147,11 @@ describe("Admin direct login access", () => {
         <div>Home Feed</div>
       </AuthGate>,
     );
-    expect(screen.getByText("Verify your email")).toBeInTheDocument();
+    expect(screen.getByText("Home Feed")).toBeInTheDocument();
+    expect(screen.queryByText("Verify your email")).not.toBeInTheDocument();
   });
 
-  it("redirects admins straight to / from /onboarding and /premium inside ConsumerAccessGate", async () => {
+  it("keeps the premium page reachable for admins inside ConsumerAccessGate", async () => {
     mocks.session = {
       user: { id: "uid-admin", email: "ttmine60@gmail.com", emailVerified: true },
       loading: false,
@@ -153,7 +164,8 @@ describe("Admin direct login access", () => {
       </ConsumerAccessGate>,
     );
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
+    expect(await screen.findByText("Paywall view")).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it("renders only Google and Email sign-in options on /auth without Whop auth", () => {
@@ -165,7 +177,7 @@ describe("Admin direct login access", () => {
     expect(screen.queryByText(/whop/i)).not.toBeInTheDocument();
   });
 
-  it("navigates straight to / after email login for an admin account", async () => {
+  it("does not give an unverified admin email the admin shortcut after email login", async () => {
     mocks.pathname = "/auth";
     mount(<AuthLayout />);
 
@@ -178,6 +190,25 @@ describe("Admin direct login access", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^Sign in$/i }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({ href: "/onboarding", replace: true }),
+    );
+  });
+
+  it("navigates straight to / after email login for a server-verified admin", async () => {
+    mocks.adminIsAdmin.mockResolvedValue({ isAdmin: true });
+    mocks.pathname = "/auth";
+    mount(<AuthLayout />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Continue with email/i }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ttmine60@gmail.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "secret123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Sign in$/i }));
+
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ href: "/", replace: true }));
   });
 });

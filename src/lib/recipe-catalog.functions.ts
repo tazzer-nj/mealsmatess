@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { CURATED_RECIPES, findCuratedRecipeBySlug } from "@/lib/curated-recipes";
-import { requirePremium } from "@/lib/premium-middleware";
+import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 import {
   filterRecipeCatalog,
   mergeRecipeCatalog,
@@ -70,7 +70,7 @@ async function loadMergedRecipeCatalog(firebase: {
 }
 
 export const listRecipeCatalog = createServerFn({ method: "GET" })
-  .middleware([requirePremium])
+  .middleware([requireFirebaseAuth])
   .validator((input: unknown) =>
     z
       .object({
@@ -87,7 +87,7 @@ export const listRecipeCatalog = createServerFn({ method: "GET" })
   });
 
 export const getRecipeCatalogEntry = createServerFn({ method: "GET" })
-  .middleware([requirePremium])
+  .middleware([requireFirebaseAuth])
   .validator((input: unknown) => z.object({ slug: z.string().trim().min(1).max(300) }).parse(input))
   .handler(async ({ data, context }) => {
     try {

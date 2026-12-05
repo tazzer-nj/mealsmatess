@@ -11,7 +11,7 @@ import { EMPTY_PREFERENCES, evaluateRecipeAllergens, isAvoided } from "@/lib/pre
 
 describe("Final QA Verification", () => {
   it("exposes exactly 6 exclusive premium themes including Lavender Dream alongside 2 free themes", () => {
-    expect(FREE_THEMES.map((t) => t.name)).toEqual(["Fresh Kitchen", "Midnight Kitchen"]);
+    expect(FREE_THEMES.map((t) => t.name)).toEqual(["Classic", "Midnight Kitchen"]);
     expect(PREMIUM_THEMES).toHaveLength(6);
     expect(new Set(PREMIUM_THEMES.map((t) => t.name))).toEqual(
       new Set(["Cherry", "Midnight", "Lavender Dream", "Ocean", "Matcha", "Sunset"]),

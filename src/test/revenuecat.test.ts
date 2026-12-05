@@ -65,6 +65,9 @@ beforeEach(() => {
   vi.stubEnv("REVENUECAT_SECRET_API_KEY", "synthetic-server-key");
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("WHOP_API_KEY", "");
+  vi.stubEnv("WHOP_ACCOUNT_ID", "");
+  vi.stubEnv("WHOP_CLIENT_ID", "");
 });
 afterEach(() => {
   vi.unstubAllGlobals();

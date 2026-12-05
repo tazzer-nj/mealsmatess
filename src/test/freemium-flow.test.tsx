@@ -97,6 +97,7 @@ function mount(children: ReactNode) {
 beforeEach(() => {
   vi.clearAllMocks();
   onlineManager.setOnline(true);
+  Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   localStorage.clear();
   mocks.session = { user: { id: "free-user", email: "chef@example.com" }, loading: false };
   mocks.access = { isPremium: false, loading: false, error: null, retry: vi.fn() };
@@ -134,7 +135,7 @@ beforeEach(() => {
       price: "$59.99",
       priceAmount: 59.99,
       period: "year",
-      trialDays: 3,
+      trialDays: 7,
     },
   });
   mocks.getReminder.mockResolvedValue({
@@ -154,7 +155,7 @@ beforeEach(() => {
         priceAmount: 79.99,
         currencyCode: "USD",
         period: "year",
-        trialDays: 3,
+        trialDays: 7,
         purchase: mocks.purchase,
       },
       {
@@ -170,6 +171,17 @@ beforeEach(() => {
       },
     ],
     restore: mocks.restore,
+    exitOfferPlan: {
+      id: "$rc_exit_annual",
+      productId: "premium_exit_yearly",
+      kind: "yearly",
+      price: "$63.99",
+      priceAmount: 63.99,
+      currencyCode: "USD",
+      period: "year",
+      trialDays: 7,
+      purchase: mocks.purchase,
+    },
   });
 });
 
@@ -178,25 +190,19 @@ afterEach(() => {
   cleanup();
 });
 
-describe("Hide First two-stage paywall and Free Mode entry", () => {
-  it("delays X on Paywall 1 (2.5s), transitions to 20% off Paywall 2 with delayed X (2s), and drops into Free Mode", async () => {
+describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
+  it("shows the close button immediately, keeps the 20% offer optional, and drops into Free Mode", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mount(<PremiumPaywall />);
 
-    expect(await screen.findByText(/Make every meal count\./i)).toBeInTheDocument();
-    // X button hidden initially on Paywall 1
-    expect(screen.queryByRole("button", { name: "Close offer" })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Eat better\./i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 
-    // After 2.5 seconds, X fades in
-    act(() => {
-      vi.advanceTimersByTime(2550);
-    });
-    const closePrimary = screen.getByRole("button", { name: "Close offer" });
-    fireEvent.click(closePrimary);
+    fireEvent.click(screen.getByText("View limited 20% offer"));
 
     // Paywall 2 (Exit Offer) slides up with X hidden for 2s
-    expect(await screen.findByText(/Wait — take 20% off Year 1/i)).toBeInTheDocument();
-    expect(screen.getByText(/\$63\.99/)).toBeInTheDocument();
+    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/\$63\.99/).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("button", { name: "Continue with limited free mode" }),
     ).not.toBeInTheDocument();
@@ -207,6 +213,16 @@ describe("Hide First two-stage paywall and Free Mode entry", () => {
     });
     const closeExit = screen.getByRole("button", { name: "Continue with limited free mode" });
     fireEvent.click(closeExit);
+
+    await waitFor(() => expect(mocks.enterFreeMode).toHaveBeenCalledOnce());
+    expect(readLocalFreeMode("free-user")).toBe(true);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
+  });
+
+  it("closes the primary paywall straight into Free Mode", async () => {
+    mount(<PremiumPaywall />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
 
     await waitFor(() => expect(mocks.enterFreeMode).toHaveBeenCalledOnce());
     expect(readLocalFreeMode("free-user")).toBe(true);
@@ -226,8 +242,8 @@ describe("Hide First two-stage paywall and Free Mode entry", () => {
   });
 });
 
-describe("Mia 2 free searches limit and Search #3 paywall popup", () => {
-  it("tracks 2 free searches, pops up UpgradeModal on Search #3, and handles server 402", async () => {
+describe("Mia 3 free messages limit and Search #4 paywall popup", () => {
+  it("tracks 3 free messages, pops up UpgradeModal on message #4, and handles server 402", async () => {
     mocks.path = "/chat";
     let mia!: MiaContextValue;
     function Capture() {
@@ -250,13 +266,13 @@ describe("Mia 2 free searches limit and Search #3 paywall popup", () => {
         },
       ) => {
         const callCount = mocks.aiApi.mock.calls.length;
-        if (callCount <= 2) {
+        if (callCount <= 3) {
           opts?.onQuota?.({
             isPremium: false,
             trialActive: false,
             freeUsed: callCount,
-            freeLimit: 2,
-            freeRemaining: 2 - callCount,
+            freeLimit: 3,
+            freeRemaining: 3 - callCount,
           });
           return { reply: `Suggestion #${callCount}` };
         }
@@ -275,23 +291,28 @@ describe("Mia 2 free searches limit and Search #3 paywall popup", () => {
       </UpgradeModalProvider>,
     );
 
-    expect(mia.quota?.freeRemaining).toBe(2);
+    expect(mia.quota?.freeRemaining).toBe(3);
 
     await act(async () => {
       await mia.ask("Search 1");
     });
-    expect(mia.quota?.freeRemaining).toBe(1);
+    expect(mia.quota?.freeRemaining).toBe(2);
 
     await act(async () => {
       await mia.ask("Search 2");
     });
+    expect(mia.quota?.freeRemaining).toBe(1);
+
+    await act(async () => {
+      await mia.ask("Search 3");
+    });
     expect(mia.quota?.freeRemaining).toBe(0);
 
-    // Search #3 triggers the paywall modal immediately
+    // Message #4 triggers the paywall modal immediately
     await act(async () => {
-      await expect(mia.ask("Search 3")).rejects.toThrow(MIA_FREE_LIMIT_MESSAGE);
+      await expect(mia.ask("Search 4")).rejects.toThrow(MIA_FREE_LIMIT_MESSAGE);
     });
-    expect(mocks.aiApi).toHaveBeenCalledTimes(2);
+    expect(mocks.aiApi).toHaveBeenCalledTimes(3);
     expect(await screen.findByRole("dialog")).toHaveTextContent(MIA_FREE_LIMIT_MESSAGE);
     expect(screen.getByRole("link", { name: "View subscription plans" })).toHaveAttribute(
       "href",
@@ -316,7 +337,7 @@ describe("Paywall promo code entry & Whop discount handoff", () => {
           priceAmount: 79.99,
           currencyCode: "USD",
           period: "year",
-          trialDays: 3,
+          trialDays: 7,
           purchase: mocks.purchase,
         },
       ],
@@ -334,7 +355,7 @@ describe("Paywall promo code entry & Whop discount handoff", () => {
     });
 
     mount(<PremiumPaywall />);
-    expect(await screen.findByText(/Make every meal count\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Eat better\./i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Have a promo code\?/i }));
     const input = screen.getByLabelText("Promo code");
@@ -347,7 +368,7 @@ describe("Paywall promo code entry & Whop discount handoff", () => {
     expect(await screen.findByText(/SAVE25 · 25% off applied/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\$59\.99/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /Start my free trial/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Start your free trial/i }));
     await waitFor(() => expect(mocks.createWhopCheckout).toHaveBeenCalledWith("yearly", "SAVE25"));
   });
 });

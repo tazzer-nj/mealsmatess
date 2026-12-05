@@ -18,8 +18,13 @@ import { toast } from "sonner";
 import { myPlannerQuery, myFavoritesQuery } from "@/lib/queries";
 import { firebaseData } from "@/lib/firebase-data";
 import { useSession } from "@/hooks/use-session";
+import { authRedirectSearch } from "@/lib/auth-redirect";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useOptionalMia } from "@/hooks/use-mia";
+import { usePremium } from "@/hooks/use-premium";
+import { useUpgradeModal } from "@/components/upgrade-modal";
+import { assertServerObject } from "@/lib/server-result";
+import { withTimeout } from "@/lib/async-timeout";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -91,6 +96,8 @@ function iso(d: Date) {
 function PlannerPage() {
   const { user, loading } = useSession();
   const { preferences } = usePreferences();
+  const { isPremium, loading: premiumLoading } = usePremium();
+  const { open: openUpgrade } = useUpgradeModal();
   const mia = useOptionalMia();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -141,18 +148,43 @@ function PlannerPage() {
     [plannedList, todayISO],
   );
 
+  function requirePremiumAction() {
+    if (premiumLoading) {
+      toast.message("Checking your plan…", { description: "Please try again in a moment." });
+      return false;
+    }
+    if (!isPremium) {
+      openUpgrade(
+        "AI meal planning, smart ideas and automatic grocery lists are part of MealMate Premium.",
+      );
+      return false;
+    }
+    return true;
+  }
+
   async function planAndShop() {
-    if (!user) return;
+    if (!user || !requirePremiumAction()) return;
     setPlanShop(true);
     try {
-      const res = await aiPlanAndShop({
-        data: { days: 7, startDate: fromISO, replaceExisting: false },
-      });
+      const res = assertServerObject<{ meals: number; groceries: number; skipped?: number }>(
+        await withTimeout(
+          aiPlanAndShop({
+            data: { days: 7, startDate: fromISO, replaceExisting: false },
+          }),
+          60_000,
+          "Mia is taking too long to plan and shop. Please try again.",
+        ),
+        "The meal plan could not be saved. Please try again.",
+      );
+      if (typeof res.meals !== "number" || typeof res.groceries !== "number") {
+        throw new Error("The meal plan could not be saved. Please try again.");
+      }
       await refresh();
       queryClient.invalidateQueries({ queryKey: ["grocery"] });
       mia?.reactToAction("meal_plan_created");
       toast.success(`Planned ${res.meals} meals, added ${res.groceries} to your list`, {
-        description: res.skipped > 0 ? `Skipped ${res.skipped} you already have.` : undefined,
+        description:
+          (res.skipped ?? 0) > 0 ? `Skipped ${res.skipped} you already have.` : undefined,
         action: { label: "View list", onClick: () => navigate({ to: "/list" }) },
       });
     } catch (e) {
@@ -163,12 +195,21 @@ function PlannerPage() {
   }
 
   async function generateAiPlan() {
-    if (!user) return;
+    if (!user || !requirePremiumAction()) return;
     setAiLoading(true);
     try {
-      const { suggestions } = await generatePersonalizedPlan({
-        data: { days: 7, startDate: fromISO },
-      });
+      const result = assertServerObject<{ suggestions: unknown }>(
+        await withTimeout(
+          generatePersonalizedPlan({ data: { days: 7, startDate: fromISO } }),
+          60_000,
+          "Mia is taking too long to build your plan. Please try again.",
+        ),
+        "Mia couldn't build meal ideas. Please try again.",
+      );
+      if (!Array.isArray(result.suggestions)) {
+        throw new Error("Mia couldn't build meal ideas. Please try again.");
+      }
+      const suggestions = result.suggestions as Array<{ meal_type: string; name: string }>;
       toast.success(`Generated ${suggestions.length} meal ideas`, {
         description: suggestions
           .slice(0, 3)
@@ -183,10 +224,21 @@ function PlannerPage() {
   }
 
   async function autoGrocery() {
+    if (!requirePremiumAction()) return;
     setAutoGroc(true);
     try {
-      const { inserted } = await buildGroceryFromPlan({ data: { from: fromISO, to: toISO } });
-      toast.success(`Added ${inserted} items to your grocery list`, {
+      const result = assertServerObject<{ inserted: number }>(
+        await withTimeout(
+          buildGroceryFromPlan({ data: { from: fromISO, to: toISO } }),
+          30_000,
+          "Building your grocery list is taking too long. Please try again.",
+        ),
+        "The grocery list could not be built. Please try again.",
+      );
+      if (typeof result.inserted !== "number") {
+        throw new Error("The grocery list could not be built. Please try again.");
+      }
+      toast.success(`Added ${result.inserted} items to your grocery list`, {
         action: { label: "View", onClick: () => navigate({ to: "/list" }) },
       });
     } catch (e) {
@@ -197,7 +249,7 @@ function PlannerPage() {
   }
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth", replace: true });
+    if (!loading && !user) navigate({ to: "/auth", search: authRedirectSearch(), replace: true });
   }, [user, loading, navigate]);
 
   function refresh() {
@@ -332,7 +384,7 @@ function PlannerPage() {
   const weekRangeLabel = `${week[0]?.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${week[6]?.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 text-foreground">
+    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 text-foreground sm:px-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">

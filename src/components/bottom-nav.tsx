@@ -1,11 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, UtensilsCrossed, CalendarDays, User } from "lucide-react";
-import { ChefMascot } from "@/components/chef-mascot";
+import { Home, UtensilsCrossed, CalendarDays, User, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/**
- * Five primary MealMate tabs with the AI chef raised in the centre.
- */
 const LEFT_TABS = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/restaurants", icon: UtensilsCrossed, label: "Dining" },
@@ -21,11 +17,13 @@ function Tab({
   icon: Icon,
   label,
   active,
+  accent = false,
 }: {
   to: string;
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   active: boolean;
+  accent?: boolean;
 }) {
   return (
     <Link
@@ -33,17 +31,18 @@ function Tab({
       aria-label={label}
       data-tour={label.toLowerCase()}
       className={cn(
-        "tap-spring group relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition-colors",
+        "tap-spring group flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition-colors",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <Icon className="h-5 w-5 transition-transform duration-200 group-hover:-translate-y-0.5 group-active:scale-90" />
-      {active && (
-        <span
-          className="absolute inset-x-3 -top-0.5 h-0.5 rounded-full bg-primary motion-reveal"
-          aria-hidden="true"
-        />
-      )}
+      <span
+        className={cn(
+          "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+          accent && active && "bg-accent text-primary",
+        )}
+      >
+        <Icon className="h-[18px] w-[18px] transition-transform duration-200 group-active:scale-90" />
+      </span>
       <span className="truncate">{label}</span>
     </Link>
   );
@@ -57,37 +56,13 @@ export function BottomNav() {
     <nav
       id="app-nav"
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/80"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/80"
     >
-      <div className="mx-auto grid max-w-3xl grid-cols-[1fr_1fr_64px_1fr_1fr] items-end px-2">
+      <div className="mx-auto grid h-16 max-w-3xl grid-cols-5 items-center px-2">
         {LEFT_TABS.map((t) => (
           <Tab key={t.to} {...t} active={isActive(t.to)} />
         ))}
-        <Link
-          to="/chat"
-          aria-label="Ask the AI chef"
-          data-tour="chef"
-          className={cn(
-            "tap-spring group relative mx-auto -mt-6 flex min-h-20 w-16 flex-col items-center justify-end gap-1 pb-2 text-[10px] font-semibold transition-colors",
-            isActive("/chat") ? "text-primary" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <span
-            className={cn(
-              "flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg ring-4 ring-background transition-transform duration-200 group-hover:scale-110 group-active:scale-95",
-              isActive("/chat") && "ai-floating-glow border-primary/40",
-            )}
-          >
-            <ChefMascot animate className="h-12 w-12" />
-          </span>
-          {isActive("/chat") && (
-            <span
-              className="absolute inset-x-3 top-5 h-0.5 rounded-full bg-primary motion-reveal"
-              aria-hidden="true"
-            />
-          )}
-          <span className="truncate">AI Chef</span>
-        </Link>
+        <Tab to="/chat" icon={Sparkles} label="AI Chef" active={isActive("/chat")} accent />
         {RIGHT_TABS.map((t) => (
           <Tab key={t.to} {...t} active={isActive(t.to)} />
         ))}

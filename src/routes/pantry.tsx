@@ -28,6 +28,7 @@ import { PremiumFeatureLock } from "@/components/premium-feature-lock";
 import { MiaCompanionPanel } from "@/components/mia-companion";
 import { RecipeCard } from "@/components/recipe-card";
 import { generateRecipe } from "@/lib/ai.functions";
+import { withTimeout } from "@/lib/async-timeout";
 import { pantryRecipeQuery } from "@/lib/pantry-recipe";
 import { categorizeGroceryItem } from "@/lib/grocery-categorizer";
 import { getExpiryStatus } from "@/lib/pantry-matcher";
@@ -253,7 +254,11 @@ function PantryPage() {
     if (!query || generating) return;
     setGenerating(true);
     try {
-      const { slug } = await generateRecipe({ data: { query } });
+      const { slug } = await withTimeout(
+        generateRecipe({ data: { query } }),
+        45_000,
+        "Recipe generation is taking too long. Please try again.",
+      );
       await navigate({ to: "/recipe/$slug", params: { slug } });
     } catch {
       toast.error("Mia couldn't generate a recipe right now. Please try again.");
@@ -262,18 +267,28 @@ function PantryPage() {
     }
   }
 
-  if (!loading && !premiumLoading && user && !isPremium) {
+  if (!loading && user && !isPremium) {
+    if (premiumLoading) {
+      return (
+        <main className="mx-auto flex w-full max-w-xl flex-1 items-center justify-center px-4 py-16 text-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Checking your pantry access…
+          </div>
+        </main>
+      );
+    }
     return (
       <PremiumFeatureLock
         featureLabel="Smart Pantry"
         title="Cook from what you already have"
-        description="Track pantry inventory, catch ingredients before they expire, and match recipes automatically with your 3-day free trial."
+        description="Track pantry inventory, catch ingredients before they expire, and match recipes automatically with your 7-day free trial."
       />
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-3.5 py-6 pb-24 text-foreground sm:px-4 sm:py-8">
+    <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-5 py-6 pb-24 text-foreground sm:px-6 sm:py-8">
       {/* Top Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">

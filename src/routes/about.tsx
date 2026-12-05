@@ -51,7 +51,7 @@ const ABOUT_FEATURES_JSON_LD = {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
-        description: "3-day free trial included on Monthly, Annual, and Family plans.",
+        description: "7-day free trial included on Monthly, Annual, and Family plans.",
       },
     },
     {
@@ -70,7 +70,7 @@ const ABOUT_FEATURES_JSON_LD = {
           name: "Does MealMate offer a free trial?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. Every MealMate Premium plan (Annual, Monthly, and Family) includes a 3-day free trial with a renewal reminder before billing.",
+            text: "Yes. Every MealMate Premium plan (Annual, Monthly, and Family) includes a 7-day free trial with a renewal reminder before billing.",
           },
         },
       ],
@@ -191,9 +191,9 @@ export function AboutPage() {
       </div>
 
       <header className="mt-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <div className="flex items-center gap-3.5">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
           <MealMateLogo imageClassName="size-11 rounded-xl border border-border" />
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--periwinkle)]">
               Taz Technologies · MealMate Consumer
             </span>
@@ -212,7 +212,7 @@ export function AboutPage() {
 
         <div className="mt-6 flex flex-wrap gap-3 text-xs">
           <span className="rounded-lg border border-border bg-secondary px-3 py-1.5 font-medium text-foreground">
-            3-day free trial on all plans
+            7-day free trial on all plans
           </span>
           <span className="rounded-lg border border-border bg-secondary px-3 py-1.5 font-medium text-foreground">
             Web, iOS &amp; Android
@@ -276,7 +276,7 @@ export function AboutPage() {
           <div className="flex justify-between gap-4 px-4 py-3.5">
             <dt className="text-muted-foreground">Plans &amp; Trial</dt>
             <dd className="font-medium text-foreground">
-              Annual, Monthly &amp; Family (3-day free trial)
+              Annual, Monthly &amp; Family (7-day free trial)
             </dd>
           </div>
         </dl>

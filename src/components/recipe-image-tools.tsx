@@ -111,7 +111,9 @@ export function ChangeImageButton({
     setSaving(o.id);
     try {
       await choose({ data: { recipeId: recipe.id, provider: o.provider, id: o.id } });
-      await queryClient.invalidateQueries({ queryKey: ["recipe", recipe.slug] });
+      void queryClient
+        .invalidateQueries({ queryKey: ["recipe", recipe.slug] })
+        .catch(() => undefined);
       toast.success("Recipe photo updated");
       setOpen(false);
     } catch (e) {

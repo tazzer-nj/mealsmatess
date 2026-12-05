@@ -59,7 +59,7 @@ export function OnboardingRewardCard({ className = "" }: { className?: string })
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Onboarding Reward Card
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
                 <CheckCircle2 size={12} />
                 Profile 100% Completed
               </span>
@@ -112,9 +112,7 @@ export function OnboardingRewardCard({ className = "" }: { className?: string })
                     <span className="truncate text-xs font-semibold text-foreground">
                       {badge.name}
                     </span>
-                    <span className="shrink-0 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                      Unlocked
-                    </span>
+                    <span className="shrink-0 text-[10px] font-medium text-primary">Unlocked</span>
                   </div>
                   <p className="truncate text-[11px] text-muted-foreground">{badge.reason}</p>
                 </div>
@@ -127,7 +125,7 @@ export function OnboardingRewardCard({ className = "" }: { className?: string })
       {/* Value & Benefits Forecast Strip */}
       <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-border bg-secondary/30 p-3">
         <div className="flex flex-col items-center text-center">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-1">
+          <div className="flex size-7 items-center justify-center rounded-lg bg-[var(--periwinkle-soft)] text-primary mb-1">
             <DollarSign size={14} />
           </div>
           <span className="tabular-nums font-semibold text-xs text-foreground sm:text-sm">
@@ -147,7 +145,7 @@ export function OnboardingRewardCard({ className = "" }: { className?: string })
         </div>
 
         <div className="flex flex-col items-center text-center">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 mb-1">
+          <div className="flex size-7 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--periwinkle)] mb-1">
             <TrendingUp size={14} />
           </div>
           <span className="tabular-nums font-semibold text-xs text-foreground sm:text-sm">

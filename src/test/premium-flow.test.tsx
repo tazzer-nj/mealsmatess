@@ -61,6 +61,7 @@ function mount(children: ReactNode) {
 beforeEach(() => {
   vi.clearAllMocks();
   onlineManager.setOnline(true);
+  Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   localStorage.clear();
   mocks.session.user = null;
   mocks.path = "/planner";
@@ -79,7 +80,7 @@ beforeEach(() => {
         kind: "yearly",
         price: "R399.00",
         period: "year",
-        trialDays: 3,
+        trialDays: 7,
         purchase: mocks.purchase,
       },
     ],
@@ -113,11 +114,60 @@ describe("onboarding and mandatory paywall", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
   });
 
+  it("keeps tour progress scoped to the signed-in account", () => {
+    localStorage.setItem("mealmate.tour-step.v3:user-a", "3");
+    mocks.session.user = { id: "user-b" };
+    mount(<Welcome />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  });
+
+  it("resumes the signed-in account's saved tour step", () => {
+    localStorage.setItem("mealmate.tour-step.v3:user-b", "3");
+    mocks.session.user = { id: "user-b" };
+    mount(<Welcome />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "4");
+  });
+
+  it("renders the Simple & Premium paywall copy and two-plan layout", async () => {
+    mount(<PremiumPaywall />);
+
+    expect(
+      await screen.findByRole("heading", { name: /Eat better\. Plan smarter\. Waste less\./i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Your personal food companion, powered by Mia.")).toBeInTheDocument();
+    for (const title of [
+      "Smart meal planning",
+      "Mia AI assistant",
+      "Discover more",
+      "Kitchen management",
+    ]) {
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
+    expect(screen.getByText("Choose your plan")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Cancel anytime. Terms and subscription details apply."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start your free trial" })).toBeInTheDocument();
+  });
+
+  it("shows a retryable error when the store returns no plans", async () => {
+    mocks.load.mockResolvedValueOnce({ plans: [], restore: mocks.restore });
+    mount(<PremiumPaywall />);
+
+    expect(await screen.findByText("Subscription plans unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/No subscription plans are available right now/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry loading plans/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start your free trial|Subscribe/i })).toBeDisabled();
+  });
+
   it("resumes a confirmed purchase without offering another checkout", async () => {
     mocks.create.mockResolvedValueOnce({ appUserId: "existing", isActive: true });
     mount(<PremiumPaywall />);
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/auth", replace: true }),
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/auth", replace: true }),
+      ),
     );
     expect(mocks.load).not.toHaveBeenCalled();
     expect(mocks.purchase).not.toHaveBeenCalled();
@@ -126,22 +176,18 @@ describe("onboarding and mandatory paywall", () => {
   it("keeps cancelled checkout on the paywall with no free exit", async () => {
     mocks.purchase.mockRejectedValue({ userCancelled: true });
     mount(<PremiumPaywall />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /Start your free trial|Subscribe/ }));
     await screen.findByText(/Checkout cancelled/);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(screen.queryByText(/Continue Free|Skip|Close paywall/)).not.toBeInTheDocument();
-    expect(screen.getByText(/3-day free trial, then R399\.00\/year/)).toBeInTheDocument();
+    expect(screen.getByText(/7-day free trial, then R399\.00\/year/)).toBeInTheDocument();
   });
 
   it("handles pending store payments without opening the app", async () => {
     mocks.purchase.mockRejectedValue({ errorCode: 20, name: "PaymentPendingError" });
     mount(<PremiumPaywall />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /Start your free trial|Subscribe/ }));
     await screen.findByText(/pending confirmation/);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Check subscription access" })).toBeEnabled();
@@ -155,14 +201,14 @@ describe("onboarding and mandatory paywall", () => {
       }),
     );
     mount(<PremiumPaywall />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /Start your free trial|Subscribe/ }));
     await waitFor(() => expect(mocks.verify).toHaveBeenCalled());
     expect(mocks.navigate).not.toHaveBeenCalled();
     resolve({ isPremium: true });
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/auth", replace: true }),
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/auth", replace: true }),
+      ),
     );
   });
 
@@ -182,9 +228,7 @@ describe("onboarding and mandatory paywall", () => {
   it("keeps failed verification retryable without opening the app", async () => {
     mocks.verify.mockRejectedValue(new Error("offline"));
     mount(<PremiumPaywall />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Start my free trial|Subscribe to Premium/ }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /Start your free trial|Subscribe/ }));
     await screen.findByText(/couldn’t confirm/);
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Check subscription access" })).toBeEnabled();
@@ -196,7 +240,8 @@ describe("onboarding and mandatory paywall", () => {
     const restore = (await screen.findAllByRole("button", { name: "Restore Purchases" }))[0]!;
     await waitFor(() => expect(restore).not.toBeDisabled());
     fireEvent.click(restore);
-    await screen.findByText(/subscription isn’t confirmed/, {}, { timeout: 4000 });
+    await screen.findByText(/No active subscription was found/, {}, { timeout: 4000 });
+    expect(screen.getByRole("button", { name: /Start your free trial|Subscribe/ })).toBeEnabled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(mocks.purchase).not.toHaveBeenCalled();
   });
@@ -204,7 +249,7 @@ describe("onboarding and mandatory paywall", () => {
   it("blocks checkout while offline", async () => {
     mount(<PremiumPaywall />);
     const purchase = await screen.findByRole("button", {
-      name: /Start my free trial|Subscribe to Premium/,
+      name: /Start your free trial|Subscribe/,
     });
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
     fireEvent(window, new Event("offline"));
@@ -232,7 +277,7 @@ describe("onboarding and mandatory paywall", () => {
           kind: "yearly",
           price: "R399.00",
           period: "year",
-          trialDays: 3,
+          trialDays: 7,
           purchase: mocks.purchase,
         },
         {
@@ -256,14 +301,15 @@ describe("onboarding and mandatory paywall", () => {
     });
     mount(<PremiumPaywall />);
     await screen.findAllByText("R399.00");
-    expect(screen.getByText(/Start your 3-day free trial/)).toBeInTheDocument();
+    expect(screen.getByText(/Start your 7-day free trial/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Monthly Premium"));
-    expect(screen.getByRole("button", { name: "Subscribe to Premium" })).toBeEnabled();
+    fireEvent.click(screen.getByText("Monthly"));
+    expect(screen.getByRole("button", { name: "Subscribe" })).toBeEnabled();
     expect(screen.getByText(/due today/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Family Premium"));
-    expect(screen.getByRole("button", { name: "Subscribe to Premium" })).toBeEnabled();
+    fireEvent.click(screen.getByText("Compare plans"));
+    fireEvent.click(await screen.findByText("Family Premium"));
+    expect(screen.getByRole("button", { name: "Subscribe" })).toBeEnabled();
     expect(screen.getByText(/due today/)).toBeInTheDocument();
   });
 
@@ -286,7 +332,9 @@ describe("Consumer route enforcement", () => {
       </ConsumerAccessGate>,
     );
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/auth", replace: true }),
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "/auth", replace: true }),
+      ),
     );
     expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
   });
@@ -303,6 +351,21 @@ describe("Consumer route enforcement", () => {
       expect(mocks.navigate).toHaveBeenCalledWith({ to: "/onboarding", replace: true }),
     );
     expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+  });
+
+  it("never shows a paywall before onboarding on /premium", async () => {
+    mocks.session.user = { id: "new-user-on-premium" };
+    mocks.prefs.mockResolvedValue(null);
+    mocks.path = "/premium";
+    mount(
+      <ConsumerAccessGate>
+        <div>Paywall Screen</div>
+      </ConsumerAccessGate>,
+    );
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/onboarding", replace: true }),
+    );
+    expect(screen.queryByText("Paywall Screen")).not.toBeInTheDocument();
   });
 
   it("redirects completed onboarding without premium to /premium", async () => {

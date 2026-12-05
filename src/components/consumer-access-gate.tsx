@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { isHoldingOnboardingResults, useFlowController } from "@/lib/flow-controller";
+import { currentPathWithSearch } from "@/lib/auth-redirect";
 
 const ALLOWED_UNAUTH_PREFIXES = [
   "/auth",
@@ -45,7 +46,11 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
 
     if (state === "unauthenticated") {
       if (!isPublic) {
-        void navigate({ to: "/auth", replace: true });
+        void navigate({
+          to: "/auth",
+          search: { redirect: currentPathWithSearch() },
+          replace: true,
+        });
       }
       return;
     }
@@ -127,7 +132,7 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  // When loading, never block with "Checking access..." screen — load immediately!
+  // While loading, render children immediately instead of a blocking status screen.
   if (state === "loading") {
     return <>{children}</>;
   }

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowRight,
   Bike,
   ChevronDown,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Store,
 } from "lucide-react";
@@ -73,24 +75,105 @@ export const Route = createFileRoute("/restaurants")({
   component: RestaurantsPage,
 });
 
+const DINING_PREVIEWS = [
+  {
+    title: "Local favourites",
+    copy: "Neighbourhood restaurants, curated for your taste.",
+    imageKey: "west-african-jollof-rice",
+  },
+  {
+    title: "Live food deals",
+    copy: "Real offers from kitchens near you, with no surprises.",
+    imageKey: "chicken-bunny-chow",
+  },
+  {
+    title: "From kitchen to door",
+    copy: "Clear delivery estimates and live order updates.",
+    imageKey: "cape-malay-bobotie",
+  },
+] as const;
+
 function DiningComingSoon() {
   return (
-    <main className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
-      <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <Store className="h-8 w-8 text-primary" />
-      </div>
-      <span className="mb-3 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-        Not yet available
-      </span>
-      <h1 className="font-sans text-2xl font-bold text-foreground">Dining is coming soon</h1>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        We're still getting restaurants and food delivery ready. Check back soon. In the meantime,
-        explore recipes and plan your meals.
-      </p>
-      <Button asChild className="mt-6">
-        <Link to="/">Back to Home</Link>
-      </Button>
-    </main>
+    <div className="mx-auto max-w-3xl px-5 pb-10 sm:px-6">
+      <section className="overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm">
+        <div className="relative h-64 sm:h-80">
+          <ResilientImage
+            src={RECIPE_PHOTOS["west-african-jollof-rice"]?.hero ?? FALLBACKS[0]}
+            fallbackSrc={FALLBACKS[0]}
+            alt="A vibrant shared meal"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Not yet available
+            </span>
+            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Dining is coming soon.
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
+              We're building a warmer way to discover local restaurants, honest deals and reliable
+              delivery. MealMate Free and Premium stay fully available while we finish it.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
+          {DINING_PREVIEWS.map((preview) => (
+            <article
+              key={preview.title}
+              className="overflow-hidden rounded-2xl border border-border bg-secondary/40"
+            >
+              <div className="h-28">
+                <ResilientImage
+                  src={RECIPE_PHOTOS[preview.imageKey]?.card}
+                  fallbackSrc={FALLBACKS[0]}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="p-3.5">
+                <h2 className="text-sm font-semibold text-foreground">{preview.title}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{preview.copy}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Own a restaurant? Apply to join the first cohort and help shape the launch.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="rounded-full">
+              <Link to="/">Explore recipes</Link>
+            </Button>
+            <Button asChild className="rounded-full">
+              <Link to="/partner">
+                Apply as a restaurant <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+            <Store className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">What you can do today</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Generate recipes with Mia, plan your week, scan your pantry and build a grocery list.
+              Dining will sit alongside those tools when it is ready.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -234,6 +317,7 @@ function RestaurantsPage() {
         ),
     [restaurants, coords, promoRestaurantIds, searchIndexByRestaurantId, search, category, filter],
   );
+  const hasActiveQuery = Boolean(search.trim() || category || filter !== "all");
 
   const visibleDishes = useMemo(() => {
     const visibleIds = new Set(rows.map((row) => row.restaurant.id));
@@ -510,13 +594,17 @@ function RestaurantsPage() {
             </Button>
           </div>
         ) : rows.length === 0 ? (
-          <EmptyResults
-            clear={() => {
-              setSearch("");
-              setCategory(null);
-              setFilter("all");
-            }}
-          />
+          restaurants.length === 0 && !hasActiveQuery ? (
+            <DiningComingSoon />
+          ) : (
+            <EmptyResults
+              clear={() => {
+                setSearch("");
+                setCategory(null);
+                setFilter("all");
+              }}
+            />
+          )
         ) : (
           <>
             {banners.length > 0 && (

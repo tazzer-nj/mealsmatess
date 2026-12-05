@@ -6,7 +6,7 @@
 
 - [MealMate Features & Overview](https://mealsmates.site/about): Full breakdown of MealMate capabilities including Mia AI Voice Sous Chef, Fridge Photo Scanner, AI Recipe Generator, Smart Pantry Tracking, Weekly Meal Planner, Aisle-Sorted Grocery Lists, Cookbook & Substitutions, Local Restaurant Discovery, and MealMate Hub.
 - [Help Center & FAQ](https://mealsmates.site/support): Feature usage answers, trial details, offline cookbook support, and support contact.
-- [Sign In / Get Started](https://mealsmates.site/auth): Account access and onboarding entry point (3-day free trial included across Monthly, Annual, and Family plans).
+- [Sign In / Get Started](https://mealsmates.site/auth): Account access and onboarding entry point (7-day free trial included across Monthly, Annual, and Family plans).
 
 ## Core Features Summary
 

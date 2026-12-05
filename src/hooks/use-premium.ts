@@ -72,7 +72,7 @@ async function verifyWithTimeout(userId: string | undefined) {
 
 export function usePremium() {
   const { user } = useSession();
-  const emailAdmin = isHardcodedAdminEmail(user?.email);
+  const emailAdmin = user?.emailVerified === true && isHardcodedAdminEmail(user?.email);
   const cachedLease = !emailAdmin ? readEntitlementLease(user?.id) : undefined;
 
   const query = useQuery({

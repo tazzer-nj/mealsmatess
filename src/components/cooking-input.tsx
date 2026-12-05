@@ -20,7 +20,7 @@ export function CookingInput({
         e.preventDefault();
         onSubmit();
       }}
-      className="cooking-input rounded-3xl bg-card/95 p-3 shadow-md backdrop-blur-md"
+      className="cooking-input rounded-3xl border border-border/70 bg-card/95 p-2.5 shadow-lg backdrop-blur-md"
     >
       <Input
         aria-label="Ask MealMate"
@@ -31,7 +31,7 @@ export function CookingInput({
         className="h-11 min-w-0 border-0 bg-transparent px-2 text-base shadow-none focus-visible:bg-transparent focus-visible:ring-0"
       />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <div className="flex min-w-0 gap-1">
+        <div className="flex min-w-0 gap-0.5">
           <Button
             asChild
             variant="ghost"
@@ -40,7 +40,7 @@ export function CookingInput({
             title="Scan ingredients"
           >
             <Link to="/scan" search={{ mode: "ingredients" }} aria-label="Scan ingredients">
-              <Camera />
+              <Camera className="h-4 w-4" />
             </Link>
           </Button>
           <Button
@@ -51,7 +51,7 @@ export function CookingInput({
             title="Pantry"
           >
             <Link to="/pantry" aria-label="Pantry">
-              <Refrigerator />
+              <Refrigerator className="h-4 w-4" />
             </Link>
           </Button>
           <Button
@@ -62,7 +62,7 @@ export function CookingInput({
             title="Meal planner"
           >
             <Link to="/planner" aria-label="Meal planner">
-              <CalendarDays />
+              <CalendarDays className="h-4 w-4" />
             </Link>
           </Button>
         </div>
@@ -73,7 +73,7 @@ export function CookingInput({
           disabled={busy || !value.trim()}
           aria-label="Send question"
         >
-          {busy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
         </Button>
       </div>
     </form>

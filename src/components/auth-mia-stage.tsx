@@ -92,7 +92,7 @@ export function AuthMiaStage() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[var(--periwinkle)]/15 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[var(--sage)]/15 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -138,8 +138,8 @@ export function AuthMiaStage() {
             >
               <div className="group">
                 <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--periwinkle)]">
-                    <Sparkles className="size-2.5 text-[var(--periwinkle)]" />
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sage)]">
+                    <Sparkles className="size-2.5 text-[var(--sage)]" />
                     Mia Fun Fact
                   </span>
                   <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
@@ -175,7 +175,7 @@ export function AuthMiaStage() {
             type="button"
             onClick={handleUserTap}
             aria-label="Tap Mia to see her dance and pop a culinary secret"
-            className="group flex flex-col items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--periwinkle)] focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            className="group flex flex-col items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sage)] focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             <div
               key={hopKey}
@@ -207,8 +207,8 @@ export function AuthMiaStage() {
 
       {/* Bottom Hero Pitch & Mia Assistant Notice */}
       <div className="relative z-10 hidden lg:block">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--periwinkle)]">
-          <span className="size-1.5 rounded-full bg-[var(--periwinkle)]" aria-hidden="true" />
+        <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--sage)]">
+          <span className="size-1.5 rounded-full bg-[var(--sage)]" aria-hidden="true" />
           Discover. Plan. Cook. Enjoy.
         </p>
         <h2 className="mt-1 text-balance text-lg font-bold leading-tight text-foreground lg:text-2xl">

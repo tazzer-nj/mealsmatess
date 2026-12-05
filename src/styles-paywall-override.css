@@ -1,33 +1,12 @@
 /* MealMate Consumer Paywall — Crisp White Canvas, Single-Page Fit, One Floating Full-Body Mia */
 .paywall-redesign {
-  --background: #faf6ee;
-  --foreground: #20342a;
-  --card: #fffdf8;
-  --card-foreground: #20342a;
-  --popover: #fffdf8;
-  --popover-foreground: #20342a;
-  --primary: #3f6b4f;
-  --primary-foreground: #fffdf8;
-  --secondary: #f4ecdf;
-  --secondary-foreground: #24362b;
-  --muted: #ece3d5;
-  --muted-foreground: #5d6a5f;
-  --border: #e7dccb;
-  --input: #ddd1bd;
-  --accent: #f7e2d1;
-  --accent-foreground: #2a3a2f;
-  --periwinkle: #5b8464;
-  --periwinkle-soft: rgba(91, 132, 100, 0.14);
-  --positive: #3f7a4b;
-  --destructive: #c34a3a;
-  color-scheme: light;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow-x: hidden;
-  background-color: #faf6ee;
-  color: #20342a;
+  background-color: var(--background);
+  color: var(--foreground);
   font-family: var(--font-sans);
   padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
 }
@@ -90,8 +69,8 @@
 /* Single-Page Card Frame */
 .paywall-redesign .paywall-card {
   border-radius: 20px;
-  border: 1px solid #e4e4e7;
-  background: #fffdf8;
+  border: 1px solid var(--border);
+  background: var(--card);
   overflow: hidden;
 }
 
@@ -102,8 +81,8 @@
 
 .paywall-redesign .paywall-left {
   padding: 14px 16px 12px;
-  background: #fffdf8;
-  border-bottom: 1px solid #e4e4e7;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
 }
 
 .paywall-redesign .paywall-right {
@@ -111,7 +90,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: #fffdf8;
+  background: var(--card);
 }
 
 @media (min-width: 820px) {
@@ -130,7 +109,7 @@
   .paywall-redesign .paywall-left {
     padding: 24px 26px;
     border-bottom: none;
-    border-right: 1px solid #e4e4e7;
+    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -159,8 +138,8 @@
   gap: 10px;
   padding: 10px 13px;
   border-radius: 12px;
-  background: #fffdf8;
-  border: 1px solid #e4e4e7;
+  background: var(--card);
+  border: 1px solid var(--border);
   cursor: pointer;
   transition:
     border-color 0.16s ease,
@@ -179,7 +158,7 @@
 }
 
 .paywall-redesign .premium-plan.selected {
-  background: #fffdf8;
+  background: var(--card);
   border-color: var(--periwinkle);
   box-shadow: 0 0 0 1px var(--periwinkle);
 }
@@ -301,8 +280,8 @@
 .paywall-redesign .premium-notice {
   padding: 9px 12px;
   border-radius: 10px;
-  background: rgba(220, 38, 38, 0.08);
-  border: 1px solid rgba(220, 38, 38, 0.28);
+  background: color-mix(in oklab, var(--destructive) 8%, transparent);
+  border: 1px solid color-mix(in oklab, var(--destructive) 28%, transparent);
   color: var(--destructive);
   font-size: 12px;
   margin-bottom: 10px;

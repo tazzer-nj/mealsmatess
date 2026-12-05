@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { MessageCircle, Sparkles, X } from "lucide-react";
-import { ChefMascot } from "@/components/chef-mascot";
+import { MiaOrb } from "@/components/mia-orb";
 import { Button } from "@/components/ui/button";
 import { useOptionalMia } from "@/hooks/use-mia";
 import type { MiaMood } from "@/lib/mia-companion";
@@ -36,12 +36,10 @@ export function MiaCompanionPanel({
   return (
     <section
       aria-label="Mia kitchen companion"
-      className="rounded-2xl border border-border bg-card p-4 sm:p-5"
+      className="rounded-3xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
     >
       <div className="flex items-start gap-3.5 sm:gap-4">
-        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-secondary/80 p-1.5">
-          <ChefMascot mood={mood} interactive className="h-full w-full" />
-        </div>
+        <MiaOrb mood={mood} className="h-14 w-14" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">
             Mia &middot; {MOOD_TITLES[mood]}
@@ -109,9 +107,7 @@ export function MiaReactionToast() {
       className="pointer-events-auto fixed bottom-20 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur-md transition-all"
     >
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 shrink-0 rounded-xl bg-secondary/80 p-1">
-          <ChefMascot mood={reaction.mood} className="h-full w-full" />
-        </div>
+        <MiaOrb mood={reaction.mood} className="h-10 w-10" animate={false} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground">{reaction.message}</p>
           {reaction.subtitle && (

@@ -101,62 +101,64 @@ html[data-font="fraunces"] {
 
 :root {
   color-scheme: light;
-  --radius: 0.875rem;
+  --radius: 1rem;
   --app-header-h: calc(4rem + env(safe-area-inset-top, 0px));
   --app-nav-h: calc(4rem + env(safe-area-inset-bottom, 0px));
-  --shadow-admin: 0 4px 20px -12px rgba(19, 52, 27, 0.12);
+  --shadow-admin: 0 4px 20px -12px rgba(31, 58, 42, 0.14);
 
-  /* Fresh Kitchen: warm ivory, creamy cards, soft sage and peach highlights. */
-  --cream: #fffdf8;
-  --ink: #20342a;
-  --ember: #c97b3f;
-  --leaf: #5b8464;
+  /* Classic: warm ivory canvas, deep green ink, sage actions and peach highlights. */
+  --cream: #fffcf7;
+  --ink: #1f3a2a;
+  --ember: #d98e63;
+  --leaf: #4f7355;
   --highlight: var(--accent);
   --sage: var(--periwinkle);
-  --background: #faf6ee;
-  --foreground: #20342a;
-  --card: #fffdf8;
-  --card-foreground: #20342a;
-  --popover: #fffdf8;
-  --popover-foreground: #20342a;
-  --primary: #3f6b4f;
+  --sage-soft: var(--periwinkle-soft);
+  --peach: var(--accent);
+  --background: #fbf7ef;
+  --foreground: #1f3a2a;
+  --card: #fffcf7;
+  --card-foreground: #1f3a2a;
+  --popover: #fffcf7;
+  --popover-foreground: #1f3a2a;
+  --primary: #4f7355;
   --primary-foreground: #fffdf8;
-  --secondary: #f4ecdf;
-  --secondary-foreground: #24362b;
-  --muted: #ece3d5;
-  --muted-foreground: #5d6a5f;
-  --accent: #f7e2d1;
-  --accent-foreground: #2a3a2f;
-  --periwinkle: #5b8464;
-  --periwinkle-soft: rgba(91, 132, 100, 0.14);
-  --nav-background: rgba(255, 252, 246, 0.94);
-  --header-background: rgba(250, 246, 238, 0.92);
-  --destructive: #c34a3a;
+  --secondary: #f3ebdd;
+  --secondary-foreground: #24402e;
+  --muted: #f1e9db;
+  --muted-foreground: #667565;
+  --accent: #f7dcc8;
+  --accent-foreground: #2b3a2c;
+  --periwinkle: #7e9b7a;
+  --periwinkle-soft: rgba(126, 155, 122, 0.16);
+  --nav-background: rgba(255, 252, 247, 0.94);
+  --header-background: rgba(251, 247, 239, 0.92);
+  --destructive: #b95545;
   --destructive-foreground: #ffffff;
-  --border: #e7dccb;
-  --input: #ddd1bd;
-  --ring: #5b8464;
-  --positive: #3f7a4b;
-  --negative: #c34a3a;
-  --setup-mint: #edf3e9;
-  --setup-coral: #f7e2d1;
-  --setup-sky: #eef3ea;
-  --setup-yellow: #fbf0df;
-  --setup-ink: #20342a;
-  --market-hero: #faf6ee;
-  --chart-1: #5b8464;
-  --chart-2: #c97b3f;
-  --chart-3: #d9b56b;
-  --chart-4: #8aa58b;
-  --chart-5: #c9877a;
-  --sidebar: oklch(0.965 0.018 125);
-  --sidebar-foreground: oklch(0.3 0.055 152);
-  --sidebar-primary: oklch(0.61 0.16 139);
-  --sidebar-primary-foreground: oklch(0.99 0.004 120);
-  --sidebar-accent: oklch(0.94 0.03 132);
-  --sidebar-accent-foreground: oklch(0.34 0.07 152);
-  --sidebar-border: oklch(0.91 0.025 128);
-  --sidebar-ring: oklch(0.61 0.16 139);
+  --border: #e7ddce;
+  --input: #ded2c0;
+  --ring: #6f8d6c;
+  --positive: #2f7d44;
+  --negative: #c05a4a;
+  --setup-mint: #edf3e8;
+  --setup-coral: #f9e3d3;
+  --setup-sky: #f4eee3;
+  --setup-yellow: #fbf7ef;
+  --setup-ink: #1f3a2a;
+  --market-hero: #fbf7ef;
+  --chart-1: #4f7355;
+  --chart-2: #7e9b7a;
+  --chart-3: #d98e63;
+  --chart-4: #667565;
+  --chart-5: #e7ddce;
+  --sidebar: #fffcf7;
+  --sidebar-foreground: #1f3a2a;
+  --sidebar-primary: #4f7355;
+  --sidebar-primary-foreground: #fffdf8;
+  --sidebar-accent: #f7dcc8;
+  --sidebar-accent-foreground: #2b3a2c;
+  --sidebar-border: #e7ddce;
+  --sidebar-ring: #7e9b7a;
 }
 
 .marketplace-dark {
@@ -219,6 +221,9 @@ html[data-mascot]:not([data-mascot="classic"]) .marketplace-dark {
   --negative: #ef4444;
   --periwinkle: oklch(0.72 0.16 140);
   --periwinkle-soft: oklch(0.72 0.16 140 / 16%);
+  --sage: var(--periwinkle);
+  --sage-soft: var(--periwinkle-soft);
+  --peach: var(--accent);
   --cream: oklch(0.19 0.03 150);
   --ink: oklch(0.95 0.015 125);
   --ember: oklch(0.75 0.15 55);
@@ -399,7 +404,7 @@ html[data-lang-fade="b"] #app-scroll {
     background-color 180ms var(--ease-md3-standard);
   &:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px -12px oklch(0 0 0 / 0.25);
+    box-shadow: 0 8px 24px -18px oklch(0 0 0 / 0.22);
   }
   &:active {
     transform: translateY(0) scale(0.98);
@@ -682,7 +687,7 @@ html.theme-transition *::after {
 
 .recipe-card-lift:hover {
   transform: translateY(-4px);
-  box-shadow: 0 16px 36px -12px oklch(0 0 0 / 14%);
+  box-shadow: 0 14px 30px -20px oklch(0 0 0 / 18%);
 }
 
 .recipe-card-lift:active {
@@ -1359,5 +1364,29 @@ html[data-mascot]:not([data-mascot="classic"]):not([data-mascot="classic-light"]
 
 @import "./styles-onboarding-override.css";
 @import "./styles-paywall-override.css";
+@import "./styles-paywall-mobile.css";
 @import "./styles-auth-override.css";
 @import "./styles-tour.css";
+
+/* Mia orb — the assistant's soft, theme-aware visual signature. */
+.mia-orb-ring {
+  background: conic-gradient(
+    from 120deg,
+    transparent,
+    var(--periwinkle-soft),
+    transparent 45%,
+    var(--accent),
+    transparent 80%
+  );
+  animation: mia-orb-spin 16s linear infinite;
+}
+@keyframes mia-orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mia-orb-ring {
+    animation: none;
+  }
+}

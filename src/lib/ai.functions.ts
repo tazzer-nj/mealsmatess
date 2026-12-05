@@ -1,7 +1,7 @@
 import { aiProfile } from "@/lib/ai-profile";
 import { preferenceSummary } from "@/lib/preferences";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAiCredit } from "@/lib/ai-credits.server";
+import { assertAiCreditAvailable, requireAiCredit } from "@/lib/ai-credits.server";
 import {
   aiRequestFingerprint,
   deduplicateAiRequest,
@@ -13,6 +13,7 @@ import { z } from "zod";
 import { slugify } from "@/lib/slug";
 import { curatedRecipeImageUrl } from "@/lib/recipe-image";
 import { requirePremium } from "@/lib/premium-middleware";
+import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";
 import { enforceRateLimit, auditLog, trackEvent } from "@/lib/security.server";
 
@@ -78,7 +79,7 @@ async function callModel(prompt: string): Promise<GeneratedRecipe> {
     instructions: SYSTEM,
     prompt,
     schema: RecipeSchema,
-    timeoutMs: 15_000,
+    timeoutMs: 30_000,
   });
 }
 
@@ -117,9 +118,8 @@ function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
 
 // Surprise Me — signed-in users only, rate limited to 10/min per user
 export const surpriseMe = createServerFn({ method: "POST" })
-  .middleware([requirePremium])
+  .middleware([requireFirebaseAuth])
   .handler(async ({ context }) => {
-    await requireAiCredit(context.userId);
     await enforceRateLimit("ai_generate", context.userId, 10);
     const { firebaseAdmin } = await loadFirebaseAdmin();
     const { data: savedProfile } = await firebaseAdmin
@@ -139,9 +139,18 @@ export const surpriseMe = createServerFn({ method: "POST" })
     const theme = themes[Math.floor(Math.random() * themes.length)];
     const t0 = Date.now();
     try {
+      await assertAiCreditAvailable(context.userId, {
+        feature: "recipe",
+        email: typeof context.claims?.email === "string" ? context.claims.email : null,
+      });
       const recipe = await callModel(
         `Surprise the user with ${theme}. Pick something delightful and specific, not generic. Include one fun fact. Saved preferences: ${profile ? preferenceSummary(profile.preferences) : "none specified"}. Dietary preferences: ${(profile?.dietary_preferences ?? []).join(", ") || "none specified"}. Allergies that must be excluded: ${(profile?.allergies ?? []).join(", ") || "none specified"}.`,
       );
+      await requireAiCredit(context.userId, {
+        allowFreeTier: true,
+        feature: "recipe",
+        email: typeof context.claims?.email === "string" ? context.claims.email : null,
+      });
       const row = toDbRecipe(recipe, context.userId);
       const { data, error } = await firebaseAdmin
         .from("recipes")
@@ -151,7 +160,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       if (!row.image_url) {
         const { ensureCreatedRecipeImage } = await import("@/lib/recipe-creation-service.server");
-        await ensureCreatedRecipeImage(data.id, {
+        void ensureCreatedRecipeImage(data.id, {
           name: recipe.name,
           cuisine: recipe.cuisine,
           category: recipe.category,
@@ -160,7 +169,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
           diet_tags: recipe.diet_tags,
           ingredients: recipe.ingredients,
           steps: recipe.steps,
-        });
+        }).catch(() => undefined);
       }
       const { invalidateRecipeCatalogCache } = await import("@/lib/recipe-catalog.functions");
       invalidateRecipeCatalogCache();
@@ -188,7 +197,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
 
 // Search / generate a specific recipe — signed-in users only, rate limited.
 export const generateRecipe = createServerFn({ method: "POST" })
-  .middleware([requirePremium])
+  .middleware([requireFirebaseAuth])
   .validator((v: unknown) =>
     z
       .object({
@@ -244,7 +253,6 @@ export const generateRecipe = createServerFn({ method: "POST" })
           }
         }
 
-        await requireAiCredit(context.userId);
         const { data: savedProfile } = await firebaseAdmin
           .from("profiles")
           .select("allergies,dietary_preferences,preferences")
@@ -253,6 +261,10 @@ export const generateRecipe = createServerFn({ method: "POST" })
         const profile = aiProfile(savedProfile);
         const allergies = (profile?.allergies ?? []) as string[];
         const dietaryPreferences = (profile?.dietary_preferences ?? []) as string[];
+        await assertAiCreditAvailable(context.userId, {
+          feature: "recipe",
+          email: typeof context.claims?.email === "string" ? context.claims.email : null,
+        });
         const recipe = await callModel(
           [
             `Create a real, authentic recipe for: "${data.query}". If the dish exists in any culture, use the traditional version. Be specific and accurate.`,
@@ -281,6 +293,13 @@ export const generateRecipe = createServerFn({ method: "POST" })
             "The generated recipe conflicted with a saved allergy. Please try again.",
           );
         }
+        // Consume only after a valid recipe exists, so failed generations never
+        // use up a free or paid allowance.
+        await requireAiCredit(context.userId, {
+          allowFreeTier: true,
+          feature: "recipe",
+          email: typeof context.claims?.email === "string" ? context.claims.email : null,
+        });
         const row = toDbRecipe(recipe, context.userId);
         const { data: inserted, error } = await firebaseAdmin
           .from("recipes")
@@ -290,7 +309,9 @@ export const generateRecipe = createServerFn({ method: "POST" })
         if (error) throw new Error(error.message);
         if (!row.image_url) {
           const { ensureCreatedRecipeImage } = await import("@/lib/recipe-creation-service.server");
-          await ensureCreatedRecipeImage(inserted.id, {
+          // Photo generation can outlast the recipe request. Return the recipe
+          // immediately; the detail screen fetches the image asynchronously.
+          void ensureCreatedRecipeImage(inserted.id, {
             name: recipe.name,
             cuisine: recipe.cuisine,
             category: recipe.category,
@@ -299,7 +320,7 @@ export const generateRecipe = createServerFn({ method: "POST" })
             diet_tags: recipe.diet_tags,
             ingredients: recipe.ingredients,
             steps: recipe.steps,
-          });
+          }).catch(() => undefined);
         }
         const { invalidateRecipeCatalogCache } = await import("@/lib/recipe-catalog.functions");
         invalidateRecipeCatalogCache();

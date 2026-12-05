@@ -27,6 +27,9 @@ describe("generated recipe photos in Vercel Blob", () => {
     vi.resetAllMocks();
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "synthetic-test-token");
     vi.stubEnv("BLOB_STORE_ID", "");
+    vi.stubEnv("FIREBASE_STORAGE_BUCKET", "");
+    vi.stubEnv("VITE_FIREBASE_STORAGE_BUCKET", "");
+    vi.stubEnv("FIREBASE_SERVICE_ACCOUNT_JSON", "");
     mocks.generate.mockResolvedValue({ bytes, mediaType: "image/png", model: "test-model" });
     mocks.put.mockResolvedValue({ url });
     mocks.del.mockResolvedValue(undefined);

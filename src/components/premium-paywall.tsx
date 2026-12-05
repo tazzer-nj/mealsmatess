@@ -45,6 +45,8 @@ import {
   type PlanKind,
 } from "@/lib/billing-client";
 import { useCurrency } from "@/lib/currency";
+import { withTimeout } from "@/lib/async-timeout";
+import { assertServerObject } from "@/lib/server-result";
 import { RECIPE_PHOTOS } from "@/assets/recipes/manifest";
 import { MealMateLogo } from "@/components/mealmate-logo";
 import { SuccessAnimation } from "@/components/success-animation";
@@ -80,6 +82,29 @@ const COLLAGE_TILES: CollageTile[] = [
   { slug: "greek-chicken-salad", title: "Greek Chicken Salad", caption: "Fresh" },
   { slug: "creamy-chicken-alfredo", title: "Creamy Chicken Alfredo", caption: "Plated" },
 ];
+
+const PAYWALL_BENEFITS = [
+  {
+    icon: CalendarDays,
+    title: "Smart meal planning",
+    description: "Plan meals around your lifestyle.",
+  },
+  {
+    icon: Sparkles,
+    title: "Mia AI assistant",
+    description: "Get personalised food and cooking help.",
+  },
+  {
+    icon: Search,
+    title: "Discover more",
+    description: "Explore recipes, cuisines and new ideas.",
+  },
+  {
+    icon: Refrigerator,
+    title: "Kitchen management",
+    description: "Track ingredients and reduce food waste.",
+  },
+] as const;
 
 const PREMIUM_BENEFITS = [
   {
@@ -136,6 +161,12 @@ function planDisplayName(kind: PlanKind, fallbackTitle?: string): string {
   return fallbackTitle || "MealMate Premium";
 }
 
+function primaryPlanName(kind: PlanKind): string {
+  if (kind === "yearly") return "Yearly";
+  if (kind === "monthly") return "Monthly";
+  return "Family";
+}
+
 function formatDiscountedPriceDisplay(
   plan: Pick<BillingPlan, "price" | "priceAmount">,
   percentOff: number,
@@ -165,6 +196,19 @@ function formatTrialEndDate(days: number): string {
   }
 }
 
+function formatMoneyAmount(amount: number, currencyCode?: string | null): string {
+  if (!Number.isFinite(amount) || amount <= 0) return "";
+  try {
+    return new Intl.NumberFormat("en-ZA", {
+      style: "currency",
+      currency: currencyCode || "USD",
+      maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return amount.toFixed(2);
+  }
+}
+
 function formatReminderDate(days: number): string {
   const offsetDays = days > 1 ? days - 1 : 1;
   const target = new Date(Date.now() + offsetDays * 86400_000);
@@ -183,11 +227,13 @@ function CollagePhotoTile({ tile }: { tile: CollageTile }) {
   const src = RECIPE_PHOTOS[tile.slug]?.card;
 
   return (
-    <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-[#0f172a]">
+    <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-secondary">
       {errored || !src ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#162241] to-[#0b1120] p-2 text-center">
-          <UtensilsCrossed className="h-4 w-4 text-[#818cf8]" aria-hidden="true" />
-          <span className="line-clamp-1 text-[10px] font-medium text-slate-300">{tile.title}</span>
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-secondary to-card p-2 text-center">
+          <UtensilsCrossed className="h-4 w-4 text-primary" aria-hidden="true" />
+          <span className="line-clamp-1 text-[10px] font-medium text-muted-foreground">
+            {tile.title}
+          </span>
         </div>
       ) : (
         <img
@@ -202,9 +248,9 @@ function CollagePhotoTile({ tile }: { tile: CollageTile }) {
       )}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060913]/80 via-[#060913]/15 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent"
       />
-      <span className="pointer-events-none absolute bottom-1.5 left-2 right-2 truncate text-[10px] font-medium text-slate-200">
+      <span className="pointer-events-none absolute bottom-1.5 left-2 right-2 truncate text-[10px] font-medium text-card">
         {tile.caption}
       </span>
     </div>
@@ -561,7 +607,7 @@ export function PremiumPaywall() {
     return () => {
       active = false;
     };
-  }, [currency, selected]);
+  }, [currency, selected, userId]);
 
   const plans = useMemo(() => store?.plans ?? [], [store?.plans]);
   const monthlyPlan = useMemo(() => plans.find((p) => p.kind === "monthly"), [plans]);
@@ -571,14 +617,34 @@ export function PremiumPaywall() {
     [plans, selected],
   );
 
+  const primaryPlans = useMemo(() => {
+    const ordered = [yearlyPlan, monthlyPlan].filter((p): p is BillingPlan => Boolean(p));
+    if (selected === "family") {
+      const family = plans.find((p) => p.kind === "family");
+      if (family && !ordered.some((p) => p.kind === family.kind)) ordered.push(family);
+    }
+    return ordered.length > 0 ? ordered : plans.slice(0, 2);
+  }, [monthlyPlan, plans, selected, yearlyPlan]);
+
   const annualSavingsPct = useMemo(
     () => calculateAnnualSavingsPercent(monthlyPlan, yearlyPlan),
     [monthlyPlan, yearlyPlan],
   );
 
-  async function confirm() {
+  async function confirm(): Promise<boolean> {
     for (let i = 0; i < 3; i++) {
-      const access = userId ? await verifyMyPremium() : await verifyCheckout();
+      const access = assertServerObject<{
+        isPremium: boolean;
+        tier?: string;
+        store?: string;
+      }>(
+        await withTimeout(
+          userId ? verifyMyPremium() : verifyCheckout(),
+          15_000,
+          "Subscription verification timed out. Please try again.",
+        ),
+        "Could not verify your subscription. Please try again.",
+      );
       if (access.isPremium) {
         if (userId) {
           queryClient.setQueryData(["entitlement", userId], access);
@@ -602,12 +668,12 @@ export function PremiumPaywall() {
           (typeof process !== "undefined" && process.env.NODE_ENV === "test");
         if (isTest) {
           await routeNext();
-          return;
+          return true;
         }
         setShowSuccess(true);
         await new Promise((resolve) => window.setTimeout(resolve, 1500));
         await routeNext();
-        return;
+        return true;
       }
       if (i < 2) await new Promise((resolve) => window.setTimeout(resolve, 1000));
     }
@@ -615,6 +681,7 @@ export function PremiumPaywall() {
     setMessage(
       "Your subscription isn’t confirmed yet. If you just completed checkout, tap Check subscription access. You won’t be charged twice.",
     );
+    return false;
   }
 
   const applyPromoCodeValue = useCallback(
@@ -707,9 +774,13 @@ export function PremiumPaywall() {
           const planKind =
             targetPlan.whopPlanKind ?? (stage === "exit" ? "yearly_exit" : targetPlan.kind);
           isWhopSetupError = true;
-          const session = await createWhopCheckoutSession(
-            planKind,
-            stage === "exit" ? null : (appliedPromo?.code ?? null),
+          const session = await withTimeout(
+            createWhopCheckoutSession(
+              planKind,
+              stage === "exit" ? null : (appliedPromo?.code ?? null),
+            ),
+            20_000,
+            "Checkout setup is taking too long. Please try again.",
           );
           isWhopSetupError = false;
           setWhopCheckout(session);
@@ -724,6 +795,14 @@ export function PremiumPaywall() {
           return;
         }
         await store.restore();
+        const restored = await confirm();
+        if (!restored) {
+          setPendingVerification(false);
+          setMessage(
+            "No active subscription was found for this account. You can start a free trial below.",
+          );
+        }
+        return;
       }
       await confirm();
     } catch (error) {
@@ -760,7 +839,11 @@ export function PremiumPaywall() {
       return;
     }
     try {
-      const access = await verifyWhopCheckoutCompletion(paymentId);
+      const access = await withTimeout(
+        verifyWhopCheckoutCompletion(paymentId),
+        20_000,
+        "Subscription verification is taking too long. Please try again.",
+      );
       setWhopCheckout(null);
       if (access.isPremium) {
         if (userId) {
@@ -808,8 +891,9 @@ export function PremiumPaywall() {
             freeModeEntered: true,
           }),
         );
-        await enterFreeMode().catch(() => undefined);
-        await queryClient.invalidateQueries({ queryKey: ["user-flow-progress", userId] });
+        void enterFreeMode()
+          .then(() => queryClient.invalidateQueries({ queryKey: ["user-flow-progress", userId] }))
+          .catch(() => undefined);
       }
       await navigate({ to: "/", replace: true });
     } finally {
@@ -959,7 +1043,14 @@ export function PremiumPaywall() {
     setMessage("");
     setStatusNotice("");
     try {
-      const access = userId ? await verifyMyPremium() : await verifyCheckout();
+      const access = assertServerObject<{ isPremium: boolean }>(
+        await withTimeout(
+          userId ? verifyMyPremium() : verifyCheckout(),
+          15_000,
+          "Subscription verification timed out. Please try again.",
+        ),
+        "Could not refresh subscription status right now.",
+      );
       if (userId) {
         queryClient.setQueryData(["entitlement", userId], access);
       }
@@ -988,15 +1079,30 @@ export function PremiumPaywall() {
     return `${prefix} ${monthly.toFixed(0)}/mo`;
   };
 
-  const exitCheckoutPlan = store?.exitOfferPlan ?? yearlyPlan ?? plans[0] ?? null;
-  const exitDiscountedDisplay = useMemo(() => {
-    if (store?.exitOfferPlan) return store.exitOfferPlan.price;
-    const base = yearlyPlan ?? plans[0];
-    if (!base?.priceAmount || base.priceAmount <= 0) return null;
-    const discounted = (base.priceAmount * 0.8).toFixed(2);
-    const prefix = base.price.match(/^[^\d\s-]+/)?.[0] ?? "";
-    return `${prefix}${discounted}`;
-  }, [plans, store?.exitOfferPlan, yearlyPlan]);
+  // Only show the 20% offer when the store returns a real discounted product.
+  // Falling back to a computed price here would advertise a discount the
+  // checkout cannot honour.
+  const exitCheckoutPlan = store?.exitOfferPlan ?? null;
+  const exitSavingsPct = useMemo(() => {
+    if (
+      !exitCheckoutPlan?.priceAmount ||
+      !yearlyPlan?.priceAmount ||
+      exitCheckoutPlan.priceAmount >= yearlyPlan.priceAmount
+    ) {
+      return null;
+    }
+    return Math.round((1 - exitCheckoutPlan.priceAmount / yearlyPlan.priceAmount) * 100);
+  }, [exitCheckoutPlan, yearlyPlan]);
+  const exitOfferAvailable = Boolean(exitCheckoutPlan && yearlyPlan && exitSavingsPct === 20);
+  const exitSavingsAmount = useMemo(() => {
+    if (!exitOfferAvailable || !exitCheckoutPlan?.priceAmount || !yearlyPlan?.priceAmount) {
+      return "";
+    }
+    return formatMoneyAmount(
+      yearlyPlan.priceAmount - exitCheckoutPlan.priceAmount,
+      exitCheckoutPlan.currencyCode ?? yearlyPlan.currencyCode,
+    );
+  }, [exitOfferAvailable, exitCheckoutPlan, yearlyPlan]);
   const effectivePlanPrice = useMemo(() => {
     if (!plan) return "";
     if (!appliedPromo) return plan.price;
@@ -1043,21 +1149,21 @@ export function PremiumPaywall() {
           <header className="flex flex-wrap items-center justify-between gap-3 py-2">
             <Link
               to="/settings"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#0b1120] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Settings
             </Link>
             <MealMateLogo
-              imageClassName="size-8 rounded-xl border border-white/15 bg-white/5"
+              imageClassName="size-8 rounded-xl border border-border bg-primary/5"
               showName
-              className="text-white"
+              className="text-foreground"
             />
             <button
               type="button"
               onClick={() => void handleRefreshStatus()}
               disabled={busy || !online}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#0b1120] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground disabled:opacity-40"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
               Refresh status
@@ -1067,7 +1173,7 @@ export function PremiumPaywall() {
           {!online && (
             <div
               role="alert"
-              className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+              className="mt-3 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
             >
               You’re offline. Connect to the internet to switch plans, restore purchases, or update
               your subscription.
@@ -1077,21 +1183,21 @@ export function PremiumPaywall() {
           {/* Current Subscription Overview */}
           <section
             aria-labelledby="manage-premium-heading"
-            className="mt-4 rounded-3xl border border-emerald-400/30 bg-gradient-to-br from-[#0e2618] via-[#0f1c18] to-[#0b1120] p-6 shadow-xl"
+            className="mt-4 rounded-3xl border border-primary/30 bg-card p-6 shadow-xl"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-secondary px-3 py-1 text-xs font-semibold text-primary">
                   <Crown className="h-3.5 w-3.5" aria-hidden="true" />
                   {statusLabel}
                 </div>
                 <h1
                   id="manage-premium-heading"
-                  className="mt-3 font-display text-3xl font-semibold tracking-tight text-white"
+                  className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground"
                 >
                   {tierLabel(activeTier)}
                 </h1>
-                <p className="mt-1 text-sm text-slate-300">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Manage your MealMate Premium membership, billing schedule, and plan tier.
                 </p>
               </div>
@@ -1099,24 +1205,26 @@ export function PremiumPaywall() {
                 type="button"
                 onClick={() => void perform("restore")}
                 disabled={busy || loading || !online || !store}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground transition-colors hover:bg-secondary/80 disabled:opacity-40"
               >
                 Restore Purchases
               </button>
             </div>
 
             <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-2xl border border-border bg-secondary p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Current Plan
                 </dt>
-                <dd className="mt-1 text-sm font-semibold text-white">{tierLabel(activeTier)}</dd>
+                <dd className="mt-1 text-sm font-semibold text-foreground">
+                  {tierLabel(activeTier)}
+                </dd>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-2xl border border-border bg-secondary p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {autoRenew ? "Next Renewal / End" : "Access Ends"}
                 </dt>
-                <dd className="mt-1 text-sm font-semibold text-white tabular-nums">
+                <dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">
                   {isManualGrant
                     ? "Ongoing access"
                     : renewalIso
@@ -1124,22 +1232,24 @@ export function PremiumPaywall() {
                       : "Verified active"}
                 </dd>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-2xl border border-border bg-secondary p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Payment Method &amp; Store
                 </dt>
-                <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-white">
-                  <CreditCard className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <CreditCard className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   {storeLabel(activeStore)}
                 </dd>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-2xl border border-border bg-secondary p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Trial &amp; Payment Status
                 </dt>
-                <dd className="mt-1 text-sm font-semibold text-emerald-300">
+                <dd className="mt-1 text-sm font-semibold text-primary">
                   {entitlement?.trialActive || trialActive
-                    ? "3-day free trial active"
+                    ? plan?.trialDays
+                      ? `${plan.trialDays}-day free trial active`
+                      : "Free trial active"
                     : isManualGrant
                       ? "Complimentary access"
                       : autoRenew
@@ -1152,7 +1262,7 @@ export function PremiumPaywall() {
             {statusNotice && (
               <p
                 role="status"
-                className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-sm text-emerald-100"
+                className="mt-4 rounded-2xl border border-primary/30 bg-secondary px-4 py-3 text-sm text-primary"
               >
                 {statusNotice}
               </p>
@@ -1160,7 +1270,7 @@ export function PremiumPaywall() {
             {message && (
               <p
                 role="alert"
-                className="mt-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+                className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
               >
                 {message}
               </p>
@@ -1173,11 +1283,11 @@ export function PremiumPaywall() {
               <div>
                 <h2
                   id="switch-plan-heading"
-                  className="text-lg font-semibold tracking-tight text-white"
+                  className="text-lg font-semibold tracking-tight text-foreground"
                 >
                   Available plans ({currency})
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   Compare Monthly, Yearly, and Family plans or switch your subscription tier.
                 </p>
               </div>
@@ -1188,20 +1298,20 @@ export function PremiumPaywall() {
                 {[0, 1, 2].map((idx) => (
                   <div
                     key={idx}
-                    className="h-20 animate-pulse rounded-2xl border border-white/10 bg-[#0b1120]"
+                    className="h-20 animate-pulse rounded-2xl border border-border bg-card"
                   />
                 ))}
               </div>
             ) : loadError || !store ? (
-              <div className="rounded-2xl border border-white/15 bg-[#0b1120] p-5 text-center">
-                <p className="text-sm text-slate-300">
+              <div className="rounded-2xl border border-border bg-card p-5 text-center">
+                <p className="text-sm text-muted-foreground">
                   {loadError ?? "Couldn't load store pricing right now."}
                 </p>
                 <button
                   type="button"
                   disabled={!online}
                   onClick={() => setAttempt((n) => n + 1)}
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#818cf8] px-4 text-xs font-semibold text-[#060913]"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Retry loading plans
@@ -1221,28 +1331,26 @@ export function PremiumPaywall() {
                     <div
                       key={option.id}
                       className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
-                        isCurrent
-                          ? "border-emerald-400/50 bg-[#0f2419]"
-                          : "border-white/10 bg-[#0b1120]"
+                        isCurrent ? "border-primary bg-secondary" : "border-border bg-card"
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-semibold text-white">
+                          <span className="text-base font-semibold text-foreground">
                             {planDisplayName(option.kind, option.title)}
                           </span>
                           {isCurrent && (
-                            <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                               Current plan
                             </span>
                           )}
                           {option.kind === "yearly" && annualSavingsPct !== null && !isCurrent && (
-                            <span className="text-xs font-semibold text-[#a5b4fc]">
+                            <span className="text-xs font-semibold text-primary">
                               Save {annualSavingsPct}%
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-slate-300">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {option.price} / {option.period}
                           {monthlyEq ? ` (${monthlyEq})` : ""} ·{" "}
                           {option.trialDays > 0
@@ -1250,24 +1358,26 @@ export function PremiumPaywall() {
                             : "Auto-renewing"}
                         </p>
                         {option.billingNote && (
-                          <p className="mt-0.5 text-[11px] text-slate-400">{option.billingNote}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {option.billingNote}
+                          </p>
                         )}
                       </div>
 
                       <div className="shrink-0">
                         {isCurrent ? (
-                          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-200">
+                          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-primary/30 bg-secondary px-3.5 text-xs font-semibold text-primary">
                             <Check className="h-3.5 w-3.5" />
                             Active
                           </span>
                         ) : isManualGrant ? (
-                          <span className="text-xs text-slate-400">Managed by admin</span>
+                          <span className="text-xs text-muted-foreground">Managed by admin</span>
                         ) : (
                           <button
                             type="button"
                             disabled={!online || busy}
                             onClick={() => void perform("purchase", option)}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-semibold text-slate-950 transition-opacity hover:opacity-90 disabled:opacity-40"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
                           >
                             {isUpgrade ? "Upgrade" : "Switch plan"}
                             <ArrowRight className="h-3.5 w-3.5" />
@@ -1284,19 +1394,19 @@ export function PremiumPaywall() {
           {/* Cancel / Store Management Controls */}
           <section
             aria-labelledby="cancel-sub-heading"
-            className="mt-7 rounded-3xl border border-white/10 bg-[#0b1120] p-5 sm:p-6"
+            className="mt-7 rounded-3xl border border-border bg-card p-5 sm:p-6"
           >
-            <h2 id="cancel-sub-heading" className="text-base font-semibold text-white">
+            <h2 id="cancel-sub-heading" className="text-base font-semibold text-foreground">
               Manage or cancel subscription
             </h2>
             {isManualGrant ? (
-              <p className="mt-1.5 text-sm text-slate-300">
+              <p className="mt-1.5 text-sm text-muted-foreground">
                 Your account has MealMate admin or promotional access, so there is no recurring
                 store charge to cancel.
               </p>
             ) : isWhopSub ? (
               <div className="mt-2 space-y-3">
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-muted-foreground">
                   {autoRenew
                     ? "Cancel anytime. Stopping auto-renewal keeps your Premium access until the end of your current billing period or trial."
                     : `Auto-renewal is already turned off. Your access remains active until ${formatSubscriptionDate(renewalIso)}.`}
@@ -1307,13 +1417,13 @@ export function PremiumPaywall() {
                       type="button"
                       disabled={!online || cancelling}
                       onClick={() => setCancelConfirmOpen(true)}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-400/35 bg-red-500/10 px-4 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-destructive/35 bg-destructive/10 px-4 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-40"
                     >
                       Cancel subscription
                     </button>
                   ) : (
-                    <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-red-400/30 bg-red-500/10 p-3.5">
-                      <span className="flex-1 text-xs text-red-100">
+                    <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/10 p-3.5">
+                      <span className="flex-1 text-xs text-destructive">
                         Stop future renewals for your Whop subscription? You keep access through{" "}
                         {formatSubscriptionDate(renewalIso)}.
                       </span>
@@ -1321,7 +1431,7 @@ export function PremiumPaywall() {
                         type="button"
                         disabled={cancelling}
                         onClick={() => setCancelConfirmOpen(false)}
-                        className="inline-flex min-h-[38px] items-center rounded-xl border border-white/20 px-3 text-xs font-medium text-white"
+                        className="inline-flex min-h-[38px] items-center rounded-xl border border-border px-3 text-xs font-medium text-foreground"
                       >
                         Keep plan
                       </button>
@@ -1329,7 +1439,7 @@ export function PremiumPaywall() {
                         type="button"
                         disabled={cancelling}
                         onClick={() => void handleCancelWhopSubscription()}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-500 px-3.5 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-50"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-destructive px-3.5 text-xs font-semibold text-foreground hover:bg-destructive/90 disabled:opacity-50"
                       >
                         {cancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         Confirm cancel
@@ -1339,7 +1449,7 @@ export function PremiumPaywall() {
               </div>
             ) : isPlaySub ? (
               <div className="mt-2 space-y-3">
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-muted-foreground">
                   Google Play manages billing and cancellations for this subscription. Opening
                   Google Play lets you cancel or change renewal settings directly.
                 </p>
@@ -1347,7 +1457,7 @@ export function PremiumPaywall() {
                   href="https://play.google.com/store/account/subscriptions"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground hover:bg-secondary/80"
                 >
                   Open Google Play Subscriptions
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1355,14 +1465,14 @@ export function PremiumPaywall() {
               </div>
             ) : isAppleSub ? (
               <div className="mt-2 space-y-3">
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-muted-foreground">
                   Apple App Store manages billing and cancellations for this subscription.
                 </p>
                 <a
                   href="https://apps.apple.com/account/subscriptions"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground hover:bg-secondary/80"
                 >
                   Open Apple Subscriptions
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1374,7 +1484,7 @@ export function PremiumPaywall() {
                   href="https://play.google.com/store/account/subscriptions"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground hover:bg-secondary/80"
                 >
                   Google Play Subscriptions
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1383,14 +1493,14 @@ export function PremiumPaywall() {
                   href="https://apps.apple.com/account/subscriptions"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white hover:bg-white/15"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-border bg-secondary px-4 text-xs font-semibold text-foreground hover:bg-secondary/80"
                 >
                   Apple Subscriptions
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
                 <Link
                   to="/support"
-                  className="inline-flex min-h-[42px] items-center rounded-xl border border-white/15 px-4 text-xs font-medium text-slate-300 hover:text-white"
+                  className="inline-flex min-h-[42px] items-center rounded-xl border border-border px-4 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   Billing support
                 </Link>
@@ -1402,7 +1512,7 @@ export function PremiumPaywall() {
           <section aria-labelledby="manage-benefits-heading" className="mt-8">
             <h2
               id="manage-benefits-heading"
-              className="font-display text-2xl font-semibold tracking-tight text-white"
+              className="font-display text-2xl font-semibold tracking-tight text-foreground"
             >
               Included with your subscription
             </h2>
@@ -1412,14 +1522,14 @@ export function PremiumPaywall() {
                 return (
                   <div
                     key={benefit.title}
-                    className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#0b1120] p-4"
+                    className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
                   >
-                    <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-[#a5b4fc]">
+                    <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-primary">
                       <Icon size={17} aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-white">{benefit.title}</h3>
-                      <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
+                      <h3 className="text-sm font-semibold text-foreground">{benefit.title}</h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                         {benefit.description}
                       </p>
                     </div>
@@ -1438,14 +1548,15 @@ export function PremiumPaywall() {
   const ctaLabel = pendingVerification
     ? "Check subscription access"
     : hasTrial
-      ? "Start my free trial"
-      : "Subscribe to Premium";
+      ? "Start your free trial"
+      : "Subscribe";
 
   if (stage === "exit") {
     const exitHasTrial = Boolean(exitCheckoutPlan && exitCheckoutPlan.trialDays > 0);
     const exitZeroToday = formatZeroToday(exitCheckoutPlan?.currencyCode, exitCheckoutPlan?.price);
+    const firstName = user?.displayName?.trim().split(/\s+/)[0] || "there";
     return (
-      <main className="premium-flow paywall paywall-redesign pb-44 sm:pb-40">
+      <main className="premium-flow paywall paywall-redesign paywall-exit">
         {showSuccess && <SuccessAnimation onComplete={() => void routeNext()} />}
         {whopCheckout && (
           <WhopCheckoutSheet
@@ -1461,165 +1572,189 @@ export function PremiumPaywall() {
           />
         )}
 
-        <div className="paywall-exit-slide mx-auto w-full max-w-2xl px-4 pt-[max(14px,env(safe-area-inset-top))] sm:px-6 sm:pt-8">
-          <header className="flex items-center justify-between gap-4 py-2">
+        <div className="paywall-screen">
+          <header className="paywall-topbar paywall-topbar-exit">
             <MealMateLogo
-              imageClassName="size-8 rounded-xl border border-white/15 bg-white/5"
+              imageClassName="size-9 rounded-xl border border-border bg-card"
               showName
-              className="text-white"
+              className="text-foreground"
             />
-            <div className="flex min-h-[44px] items-center gap-2">
-              {closeVisible && (
-                <button
-                  type="button"
-                  aria-label="Continue with limited free mode"
-                  disabled={exitingFree || busy}
-                  onClick={() => void dismissToFreeMode()}
-                  className="paywall-close-fade flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 bg-[#0b1120]/90 text-slate-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            {closeVisible && (
+              <button
+                type="button"
+                aria-label="Continue with limited free mode"
+                disabled={exitingFree || busy}
+                onClick={() => void dismissToFreeMode()}
+                className="paywall-close paywall-close-fade"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
           </header>
 
-          <section
-            aria-labelledby="exit-offer-heading"
-            className="mt-4 overflow-hidden rounded-3xl border border-[#818cf8]/40 bg-gradient-to-b from-[#131d3b] via-[#0b1120] to-[#060913] p-6 sm:p-8"
-          >
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#818cf8]/40 bg-[#818cf8]/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#a5b4fc]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              20% Off Year 1
-            </div>
+          <div className="paywall-scroll">
+            <section aria-labelledby="exit-offer-heading" className="paywall-exit-hero">
+              <div className="paywall-exit-photo">
+                <CollagePhotoTile tile={COLLAGE_TILES[0]} />
+              </div>
+              <span className="paywall-exit-badge">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                20% OFF
+              </span>
+              <h1 id="exit-offer-heading" className="paywall-exit-headline">
+                Wait! Here&apos;s 20% OFF just for you.
+              </h1>
+              <p className="paywall-exit-copy">
+                Hi {firstName}, because you&apos;ve come this far, here&apos;s a genuine 20% saving
+                on your first year of MealMate Premium.
+              </p>
+            </section>
 
-            <h1
-              id="exit-offer-heading"
-              className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-4xl"
-            >
-              Wait — take 20% off Year 1
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-              {exitPersonalizedMessage}
-            </p>
-
-            {exitCheckoutPlan ? (
-              <div className="mt-6 rounded-2xl border border-[#818cf8]/50 bg-[#0b1120]/90 p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-3">
+            {exitOfferAvailable && exitCheckoutPlan && yearlyPlan ? (
+              <section
+                className="paywall-exit-card paywall-exit-slide"
+                aria-label="Your discounted offer"
+              >
+                <div className="paywall-exit-price-row">
                   <div>
-                    <p className="text-base font-semibold text-white">
+                    <p className="paywall-exit-plan-name">
                       {planDisplayName(exitCheckoutPlan.kind, exitCheckoutPlan.title)}
                     </p>
-                    <p className="mt-1 text-xs text-emerald-300">
-                      {exitHasTrial
-                        ? `Includes ${exitCheckoutPlan.trialDays}-day free trial · Cancel anytime`
-                        : "Introductory annual savings · Cancel anytime"}
+                    <p className="paywall-exit-plan-meta">
+                      {exitHasTrial ? `${exitCheckoutPlan.trialDays}-day free trial · ` : ""}
+                      {exitCheckoutPlan.period === "year"
+                        ? "12 months"
+                        : `1 ${exitCheckoutPlan.period}`}
                     </p>
                   </div>
-                  <div className="text-right">
-                    {exitDiscountedDisplay && (
-                      <div className="text-2xl font-bold text-white tabular-nums">
-                        {exitDiscountedDisplay}
-                        <span className="text-xs font-normal text-slate-400">
-                          {" "}
-                          / {exitCheckoutPlan.period}
-                        </span>
-                      </div>
-                    )}
-                    {yearlyPlan && !store?.exitOfferPlan && (
-                      <div className="text-xs text-slate-400 tabular-nums">
-                        <span className="line-through">{yearlyPlan.price}</span> standard rate · 20%
-                        off reference
-                      </div>
-                    )}
-                    {store?.exitOfferPlan && yearlyPlan && (
-                      <div className="text-xs text-slate-400 line-through tabular-nums">
-                        {yearlyPlan.price} / {yearlyPlan.period}
-                      </div>
-                    )}
+                  <div className="paywall-exit-price">
+                    <p className="paywall-exit-discounted">{exitCheckoutPlan.price}</p>
+                    <p className="paywall-exit-original">{yearlyPlan.price}</p>
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-white/10 pt-3.5 text-xs leading-relaxed text-slate-300">
-                  {exitHasTrial ? (
-                    <span>
-                      Pay <strong className="text-white">{exitZeroToday}</strong> today. Your{" "}
-                      {exitCheckoutPlan.trialDays}-day trial ends on{" "}
-                      <strong className="text-white">
-                        {formatTrialEndDate(exitCheckoutPlan.trialDays)}
-                      </strong>
-                      , then bills <strong className="text-white">{exitCheckoutPlan.price}</strong>{" "}
-                      per {exitCheckoutPlan.period} unless cancelled in store settings.
-                    </span>
-                  ) : (
-                    <span>
-                      Billed through your official store account at{" "}
-                      <strong className="text-white">{exitCheckoutPlan.price}</strong> per{" "}
-                      {exitCheckoutPlan.period} unless cancelled.
-                    </span>
-                  )}
+                <div className="paywall-savings">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    You save {exitSavingsAmount || `${exitSavingsPct}%`} ({exitSavingsPct}% off)
+                  </span>
                 </div>
-              </div>
+
+                <p className="paywall-exit-renewal">
+                  {exitHasTrial ? (
+                    <>
+                      Pay <strong>{exitZeroToday}</strong> today. Your {exitCheckoutPlan.trialDays}
+                      -day trial ends{" "}
+                      <strong>{formatTrialEndDate(exitCheckoutPlan.trialDays)}</strong>, then renews
+                      at <strong>{exitCheckoutPlan.price}</strong> per {exitCheckoutPlan.period}
+                      unless cancelled.
+                    </>
+                  ) : (
+                    <>
+                      Billed <strong>{exitCheckoutPlan.price}</strong> per {exitCheckoutPlan.period}
+                      . Renews automatically unless cancelled.
+                    </>
+                  )}
+                </p>
+              </section>
             ) : (
-              <div className="mt-6 rounded-2xl border border-white/10 bg-[#0b1120] p-5 text-sm text-slate-300">
-                Live store pricing couldn’t be loaded right now. You can retry loading plans or
-                dismiss to explore MealMate’s Dining features.
-              </div>
+              <section className="paywall-exit-card paywall-exit-slide" aria-label="Standard plans">
+                <p className="paywall-exit-copy">
+                  Your personalised 20% offer isn&apos;t available right now. We won&apos;t show a
+                  price that checkout can&apos;t honour.
+                </p>
+                <div className="mt-4 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStage("primary")}
+                    className="paywall-secondary-cta"
+                  >
+                    Review standard plans
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exitingFree}
+                    onClick={() => void dismissToFreeMode()}
+                    className="paywall-text-cta"
+                  >
+                    Continue with Free
+                  </button>
+                </div>
+              </section>
             )}
 
-            <ul className="mt-6 space-y-2.5 text-sm text-slate-200">
-              <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                Unlimited Mia AI chef &amp; voice cooking guidance
+            <ul className="paywall-benefit-list">
+              <li>
+                <Check className="h-4 w-4" aria-hidden="true" /> Unlimited Mia AI chef and voice
+                cooking guidance
               </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                Automated weekly meal plans &amp; aisle-sorted grocery lists
+              <li>
+                <Check className="h-4 w-4" aria-hidden="true" /> Automated weekly meal plans and
+                aisle-sorted grocery lists
               </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                Kitchen fridge scanning &amp; full pantry tracking
+              <li>
+                <Check className="h-4 w-4" aria-hidden="true" /> Kitchen fridge scanning and full
+                pantry tracking
               </li>
             </ul>
 
             {message && (
-              <p
-                role="status"
-                className="mt-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-center text-sm text-red-200"
-              >
+              <p role="status" className="paywall-message">
                 {message}
               </p>
             )}
-          </section>
-        </div>
 
-        <div className="paywall-sticky-dock">
-          <div className="mx-auto max-w-2xl">
-            <button
-              type="button"
-              className="paywall-cta"
-              disabled={!online || busy || !exitCheckoutPlan}
-              onClick={() =>
-                void perform(
-                  pendingVerification ? "verify" : "purchase",
-                  exitCheckoutPlan ?? undefined,
-                )
-              }
-            >
-              {busy ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
+            <p className="paywall-fine-print">
+              One genuine 20% discount on the yearly plan. Subscription renews automatically at the
+              displayed rate unless cancelled at least 24 hours before renewal. Manage or cancel
+              anytime in your store account.
+            </p>
+          </div>
+
+          <div className="paywall-sticky-dock">
+            <div className="paywall-dock-inner">
+              {exitOfferAvailable && exitCheckoutPlan ? (
+                <button
+                  type="button"
+                  className="paywall-cta"
+                  disabled={!online || busy}
+                  onClick={() =>
+                    void perform(pendingVerification ? "verify" : "purchase", exitCheckoutPlan)
+                  }
+                >
+                  {busy ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      <span>
+                        {pendingVerification
+                          ? "Check subscription access"
+                          : exitHasTrial
+                            ? "Claim 20% off Year 1 + Free Trial"
+                            : "Claim 20% off Year 1"}
+                      </span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               ) : (
-                <>
-                  <span>
-                    {pendingVerification
-                      ? "Check subscription access"
-                      : exitHasTrial
-                        ? "Claim 20% off Year 1 + Free Trial"
-                        : "Claim 20% off Year 1"}
-                  </span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </>
+                <button
+                  type="button"
+                  className="paywall-cta"
+                  disabled={exitingFree}
+                  onClick={() => void dismissToFreeMode()}
+                >
+                  {exitingFree ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      <span>Continue with MealMate Free</span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               )}
-            </button>
+            </div>
           </div>
         </div>
       </main>
@@ -1627,7 +1762,7 @@ export function PremiumPaywall() {
   }
 
   return (
-    <main className="premium-flow paywall paywall-redesign pb-44 sm:pb-40">
+    <main className="premium-flow paywall paywall-redesign paywall-primary">
       {showSuccess && <SuccessAnimation onComplete={() => void routeNext()} />}
       {whopCheckout && (
         <WhopCheckoutSheet
@@ -1643,375 +1778,207 @@ export function PremiumPaywall() {
         />
       )}
 
-      <div className="mx-auto w-full max-w-4xl px-4 pt-[max(14px,env(safe-area-inset-top))] sm:px-6 sm:pt-6">
-        {/* Top Utility Bar */}
-        <header className="flex items-center justify-between gap-4 py-2">
-          <MealMateLogo
-            imageClassName="size-8 rounded-xl border border-white/15 bg-white/5"
-            showName
-            className="text-white"
-          />
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => void perform("restore")}
-              disabled={busy || loading || !online || !store}
-              className="min-h-[44px] px-2 text-xs font-medium text-slate-300 underline underline-offset-4 transition-colors hover:text-white disabled:opacity-40"
-            >
-              Restore Purchases
-            </button>
-            {userId ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  void import("@/hooks/use-session")
-                    .then((m) => m.signOutUnified())
-                    .catch(() => undefined)
-                    .finally(() => {
-                      queryClient.clear();
-                      void navigate({ to: "/auth", replace: true });
-                    });
-                }}
-                className="min-h-[44px] px-2 text-xs font-medium text-slate-400 transition-colors hover:text-white disabled:opacity-40"
-              >
-                Switch account
-              </button>
-            ) : (
-              <Link
-                to="/auth"
-                search={{ mode: "signin" }}
-                className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-slate-300 transition-colors hover:text-white"
-              >
-                Sign in
-              </Link>
-            )}
-            {closeVisible && (
-              <button
-                type="button"
-                aria-label="Close offer"
-                disabled={busy}
-                onClick={() => {
-                  setMessage("");
-                  if (userId) {
-                    void dispatchAnalyticsEvent({
-                      userId,
-                      eventName: "paywall_dismissed",
-                      dedupeKey: `paywall_primary_${new Date().toISOString().slice(0, 10)}`,
-                      metadata: { stage: "primary" },
-                    });
-                  }
-                  setStage("exit");
-                }}
-                className="paywall-close-fade flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 bg-[#0b1120]/90 text-slate-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-40"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+      <div className="paywall-screen">
+        <header className="paywall-topbar paywall-topbar-primary">
+          <button
+            type="button"
+            aria-label="Close"
+            disabled={exitingFree || busy}
+            onClick={() => void dismissToFreeMode()}
+            className="paywall-close paywall-close-primary"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <span className="paywall-brand">MealMate Premium</span>
+          <span className="paywall-topbar-spacer" aria-hidden="true" />
         </header>
 
-        {/* Hero Section: Horizontal Food Photography Collage + Editorial Heading */}
-        <section className="relative mt-2 overflow-hidden rounded-3xl border border-white/10 bg-[#0b1120] p-4 sm:p-6">
-          <div className="paywall-collage-track">
-            {sortedCollageTiles.map((tile) => (
-              <CollagePhotoTile key={tile.slug} tile={tile} />
-            ))}
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none -mt-12 h-12 bg-gradient-to-t from-[#0b1120] to-transparent"
-          />
-
-          <div className="relative mt-1 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a5b4fc]">
-              MealMate Premium
-            </p>
-            <h1 className="mt-2 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-white [text-wrap:balance] sm:text-5xl">
-              {paywall1Headline}
+        <div className="paywall-scroll paywall-scroll-primary">
+          <section className="paywall-hero paywall-hero-primary">
+            <h1 className="paywall-headline paywall-headline-primary">
+              Eat better.
+              <br />
+              Plan smarter.
+              <br />
+              Waste less.
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-              Discover recipes, plan your meals, organise your kitchen and enjoy smarter cooking
-              with MealMate Premium.
-            </p>
-          </div>
-        </section>
+            <p className="paywall-subtitle">Your personal food companion, powered by Mia.</p>
+          </section>
 
-        {/* Subscription Options + Trial Clarity */}
-        <section aria-labelledby="paywall-plans-heading" className="mt-6">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2
-              id="paywall-plans-heading"
-              className="text-lg font-semibold tracking-tight text-white sm:text-xl"
-            >
-              Choose your plan
-            </h2>
-            {plans.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setAllPlansOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#a5b4fc] underline underline-offset-4 transition-colors hover:text-white"
-              >
-                View all plans
-              </button>
+          <section className="paywall-benefits-primary" aria-label="Premium benefits">
+            {PAYWALL_BENEFITS.map((benefit) => {
+              const Icon = benefit.icon;
+              return (
+                <div key={benefit.title} className="paywall-benefit-row">
+                  <span className="paywall-benefit-icon">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3>{benefit.title}</h3>
+                    <p>{benefit.description}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          <section
+            aria-labelledby="paywall-plans-heading"
+            className="paywall-section paywall-plans-primary"
+          >
+            <div className="paywall-section-heading">
+              <h2 id="paywall-plans-heading">Choose your plan</h2>
+              {plans.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAllPlansOpen(true)}
+                  className="paywall-inline-link"
+                >
+                  Compare plans
+                </button>
+              )}
+            </div>
+
+            {!online && (
+              <div role="alert" className="paywall-alert">
+                You’re offline. Connect to load live pricing and start a subscription.
+              </div>
             )}
-          </div>
 
-          {!online && (
-            <div
-              role="alert"
-              className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-            >
-              You’re offline. Connect to the internet to load live pricing, start a subscription, or
-              restore purchases.
-            </div>
-          )}
-
-          {loading ? (
-            <div className="space-y-3" aria-busy="true" aria-label="Loading subscription plans">
-              {[0, 1, 2].map((idx) => (
-                <div
-                  key={idx}
-                  className="h-20 animate-pulse rounded-2xl border border-white/10 bg-[#0b1120]"
-                />
-              ))}
-            </div>
-          ) : loadError || !store ? (
-            <div
-              role="alert"
-              className="rounded-2xl border border-white/15 bg-[#0b1120] p-5 text-center"
-            >
-              <Crown className="mx-auto h-7 w-7 text-[#818cf8]" aria-hidden="true" />
-              <h3 className="mt-3 text-base font-semibold text-white">
-                Subscription plans unavailable
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-300">
-                {loadError ??
-                  "We couldn’t retrieve live subscription offerings from RevenueCat. Please try again."}
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-3">
+            {loading ? (
+              <div className="space-y-3" aria-busy="true" aria-label="Loading subscription plans">
+                {[0, 1].map((idx) => (
+                  <div key={idx} className="paywall-plan-skeleton" />
+                ))}
+              </div>
+            ) : loadError || !store || plans.length === 0 ? (
+              <div role="alert" className="paywall-plan-error">
+                <Crown className="mx-auto h-7 w-7 text-primary" aria-hidden="true" />
+                <h3>Subscription plans unavailable</h3>
+                <p>
+                  {loadError ??
+                    (plans.length === 0
+                      ? "No subscription plans are available right now. Please try again in a moment."
+                      : "We couldn't retrieve live subscription offerings right now. Please try again.")}
+                </p>
                 <button
                   type="button"
                   disabled={!online}
                   onClick={() => setAttempt((n) => n + 1)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#818cf8] px-5 text-sm font-semibold text-[#060913] transition-opacity hover:opacity-90 disabled:opacity-40"
+                  className="paywall-secondary-cta mt-4"
                 >
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  Retry loading plans
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry loading plans
                 </button>
               </div>
-            </div>
-          ) : (
-            <fieldset className="space-y-3" disabled={busy}>
-              <legend className="sr-only">Choose a MealMate Premium subscription plan</legend>
-              {plans.map((option) => {
-                const isSelected = plan?.kind === option.kind;
-                const monthlyEq = getMonthlyEquivalent(option);
-                const showYearlyBadge = option.kind === "yearly" && annualSavingsPct !== null;
-
-                return (
-                  <label
-                    key={option.id}
-                    className={`paywall-plan-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => setSelected(option.kind)}
-                  >
-                    <input
-                      type="radio"
-                      name="subscription"
-                      value={option.kind}
-                      checked={isSelected}
-                      onChange={() => setSelected(option.kind)}
-                    />
-
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <span
-                        className={`flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                          isSelected
-                            ? "border-[#818cf8] bg-[#818cf8] text-[#060913]"
-                            : "border-slate-500 bg-transparent"
-                        }`}
-                      >
+            ) : (
+              <fieldset className="paywall-plan-list" disabled={busy}>
+                <legend className="sr-only">Choose a MealMate Premium subscription plan</legend>
+                {primaryPlans.map((option) => {
+                  const isSelected = plan?.kind === option.kind;
+                  const monthlyEq = getMonthlyEquivalent(option);
+                  const showYearlyBadge = option.kind === "yearly" && annualSavingsPct !== null;
+                  const planMeta =
+                    option.kind === "yearly" && monthlyEq
+                      ? `Just ${monthlyEq.replace("/mo", " per month")}`
+                      : `Billed every ${option.period}`;
+                  return (
+                    <label
+                      key={option.id}
+                      className={`paywall-plan-card ${isSelected ? "selected" : ""}`}
+                      onClick={() => setSelected(option.kind)}
+                    >
+                      <input
+                        type="radio"
+                        name="subscription"
+                        value={option.kind}
+                        checked={isSelected}
+                        onChange={() => setSelected(option.kind)}
+                      />
+                      <span className={`paywall-plan-radio ${isSelected ? "selected" : ""}`}>
                         {isSelected && <Check size={12} strokeWidth={3} />}
                       </span>
-
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <span className="text-base font-semibold text-white">
-                            {planDisplayName(option.kind, option.title)}
-                          </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="paywall-plan-name">{primaryPlanName(option.kind)}</span>
                           {showYearlyBadge && (
-                            <span className="text-xs font-semibold tracking-wide text-[#a5b4fc]">
-                              · BEST VALUE · Save {annualSavingsPct}%
-                            </span>
-                          )}
-                          {option.kind === "family" && (
-                            <span className="text-xs text-slate-400">· Household sharing</span>
+                            <span className="paywall-plan-badge">Save {annualSavingsPct}%</span>
                           )}
                         </div>
-
-                        <p className="mt-0.5 text-xs text-slate-300">
-                          {option.trialDays > 0 ? (
-                            <span className="font-medium text-emerald-300">
-                              {option.trialDays}-day free trial available
-                            </span>
-                          ) : (
-                            <span>Billed every {option.period} · Cancel anytime</span>
-                          )}
-                        </p>
+                        <p className="paywall-plan-meta">{planMeta}</p>
                         {option.billingNote && (
-                          <p className="mt-0.5 text-[11px] text-slate-400">{option.billingNote}</p>
+                          <p className="paywall-plan-note">{option.billingNote}</p>
                         )}
                       </div>
-                    </div>
-
-                    <div className="shrink-0 text-right">
-                      <div className="text-base font-bold text-white tabular-nums sm:text-lg">
-                        {appliedPromo ? (
-                          <>
-                            <span>
+                      <div className="paywall-plan-price">
+                        <div>
+                          {appliedPromo ? (
+                            <>
                               {formatDiscountedPriceDisplay(option, appliedPromo.percentOff)}
-                            </span>
-                            <span className="ml-1.5 text-xs font-normal text-slate-400 line-through">
-                              {option.price}
-                            </span>
-                          </>
-                        ) : (
-                          option.price
-                        )}
-                        <span className="text-xs font-normal text-slate-400">
-                          {" "}
-                          / {option.period}
-                        </span>
-                      </div>
-                      {monthlyEq && (
-                        <div className="text-xs font-medium text-[#a5b4fc] tabular-nums">
-                          {monthlyEq}
+                              <span className="paywall-plan-original">{option.price}</span>
+                            </>
+                          ) : (
+                            option.price
+                          )}
+                          <span className="paywall-plan-period"> / {option.period}</span>
                         </div>
-                      )}
-                    </div>
-                  </label>
-                );
-              })}
-            </fieldset>
-          )}
+                      </div>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
 
-          {/* Honest Trial Explanation Card */}
-          {plan && (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#0b1120] p-4 sm:p-5">
-              {plan.trialDays > 0 ? (
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <ShieldCheck className="h-4 w-4 text-[#818cf8]" aria-hidden="true" />
-                    <span>Start your {plan.trialDays}-day free trial.</span>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-                    Pay <span className="font-semibold text-white tabular-nums">{zeroToday}</span>{" "}
-                    today. After your trial ends on{" "}
-                    <span className="font-semibold text-white">
-                      {formatTrialEndDate(plan.trialDays)}
-                    </span>
-                    , your subscription renews at{" "}
-                    <span className="font-semibold text-white tabular-nums">
-                      {effectivePlanPrice}
-                    </span>{" "}
-                    per {plan.period} unless cancelled.
-                  </p>
-                  <p className="mt-1.5 text-xs text-slate-400">
-                    Cancel at least 24 hours before renewal in Google Play Subscriptions, Apple
-                    Account Settings, or MealMate Profile.
-                  </p>
-                </div>
-              ) : (
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <ShieldCheck className="h-4 w-4 text-[#818cf8]" aria-hidden="true" />
-                    <span>Transparent billing from day one</span>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-                    <span className="font-semibold text-white tabular-nums">
-                      {effectivePlanPrice}
-                    </span>{" "}
-                    due today, then renews automatically at{" "}
-                    <span className="font-semibold text-white tabular-nums">
-                      {effectivePlanPrice}
-                    </span>{" "}
-                    per {plan.period} unless cancelled. Cancel anytime in your store settings.
-                  </p>
-                </div>
-              )}
-
-              {/* Optional Trial Reminder Toggle */}
-              {plan.trialDays > 0 && (
-                <div className="mt-4 border-t border-white/10 pt-3.5">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#a5b4fc]" aria-hidden="true" />
-                      <div>
-                        <label
-                          htmlFor="trial-reminder-toggle"
-                          className="block cursor-pointer text-sm font-medium text-white"
-                        >
-                          Remind me before my trial ends.
-                        </label>
-                        <p className="text-xs text-slate-400">
-                          We’ll send a reminder before renewal when notifications are enabled.
+            {plan && (
+              <div className="paywall-billing">
+                <h3>{plan.trialDays > 0 ? "How your free trial works" : "Billing summary"}</h3>
+                {plan.trialDays > 0 ? (
+                  <>
+                    <div className="paywall-timeline">
+                      <div className="paywall-timeline-step">
+                        <span className="paywall-timeline-date">Today</span>
+                        <p>
+                          Start your {plan.trialDays}-day free trial. Pay{" "}
+                          <strong>{zeroToday}</strong> today. No charge during the trial.
+                        </p>
+                      </div>
+                      <div className="paywall-timeline-step">
+                        <span className="paywall-timeline-date">
+                          {formatTrialEndDate(plan.trialDays)}
+                        </span>
+                        <p>
+                          Billing starts at <strong>{effectivePlanPrice}</strong> per {plan.period}{" "}
+                          unless you cancel before.
                         </p>
                       </div>
                     </div>
-
-                    <button
-                      id="trial-reminder-toggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={reminderEnabled}
-                      aria-label="Remind me before my trial ends."
-                      disabled={reminderBusy}
-                      onClick={() => void handleToggleReminder()}
-                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#818cf8] disabled:opacity-50 ${
-                        reminderEnabled
-                          ? "border-[#818cf8] bg-[#818cf8]"
-                          : "border-white/20 bg-slate-800"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block size-5 transform rounded-full bg-white shadow transition-transform ${
-                          reminderEnabled ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {reminderStatus && (
-                    <p className="mt-2 text-xs font-medium text-emerald-300">{reminderStatus}</p>
-                  )}
-                  {reminderWarning && (
-                    <p role="alert" className="mt-2 text-xs font-medium text-amber-300">
-                      {reminderWarning}
+                    <p className="paywall-renewal">
+                      Subscription renews automatically. Cancel anytime in Google Play.
                     </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                  </>
+                ) : (
+                  <p className="paywall-billing-copy">
+                    <strong>{effectivePlanPrice}</strong> due today, then renews automatically at{" "}
+                    <strong>{effectivePlanPrice}</strong> per {plan.period} unless cancelled.
+                  </p>
+                )}
+              </div>
+            )}
 
-          {/* Promo Code Entry */}
-          <div className="mt-4 rounded-2xl border border-white/10 bg-[#0b1120] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="paywall-promo">
               <button
                 type="button"
                 onClick={() => {
                   setPromoOpen((prev) => !prev);
                   setPromoFeedback(null);
                 }}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[#a5b4fc] transition-colors hover:text-white"
+                className="paywall-inline-link"
               >
                 <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{promoOpen ? "Hide promo code" : "Have a promo code?"}</span>
               </button>
 
               {appliedPromo && (
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <div className="paywall-promo-applied">
                   <span>
                     {appliedPromo.code} · {appliedPromo.percentOff}% off applied
                   </span>
@@ -2023,267 +1990,197 @@ export function PremiumPaywall() {
                       setPromoFeedback(null);
                       setPromoCodeInput("");
                     }}
-                    className="rounded-full p-0.5 text-emerald-200/80 hover:text-white"
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </div>
               )}
+
+              {promoOpen && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void applyPromoCodeValue(promoCodeInput);
+                  }}
+                  className="paywall-promo-form"
+                >
+                  <input
+                    type="text"
+                    value={promoCodeInput}
+                    onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Enter promo code"
+                    aria-label="Promo code"
+                    maxLength={40}
+                    disabled={promoBusy || !online}
+                  />
+                  <button
+                    type="submit"
+                    disabled={promoBusy || !online || promoCodeInput.trim().length < 2}
+                    className="paywall-promo-submit"
+                  >
+                    {promoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply code"}
+                  </button>
+                </form>
+              )}
+
+              {promoFeedback && (
+                <p
+                  role={promoFeedback.kind === "error" ? "alert" : "status"}
+                  className={`paywall-promo-feedback ${promoFeedback.kind}`}
+                >
+                  {promoFeedback.text}{" "}
+                  {promoFeedback.kind === "error" && !userId && (
+                    <Link to="/auth" className="underline underline-offset-2">
+                      Sign in
+                    </Link>
+                  )}
+                </p>
+              )}
             </div>
 
-            {promoOpen && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void applyPromoCodeValue(promoCodeInput);
-                }}
-                className="mt-3 flex flex-col gap-2 sm:flex-row"
-              >
-                <input
-                  type="text"
-                  value={promoCodeInput}
-                  onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-                  placeholder="Enter promo code"
-                  aria-label="Promo code"
-                  maxLength={40}
-                  disabled={promoBusy || !online}
-                  className="h-11 flex-1 rounded-xl border border-white/15 bg-[#060913] px-3.5 text-sm uppercase tracking-wide text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500 focus:border-[#818cf8] focus:outline-none disabled:opacity-50"
-                />
+            {message && (
+              <p role="status" className="paywall-message">
+                {message}
+              </p>
+            )}
+
+            <details className="paywall-more-options">
+              <summary>More options</summary>
+              {plan && plan.trialDays > 0 && (
+                <div className="paywall-reminder">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div>
+                      <label htmlFor="trial-reminder-toggle" className="paywall-reminder-label">
+                        Remind me before my trial ends.
+                      </label>
+                      <p className="paywall-plan-note">
+                        We&apos;ll send a reminder before renewal when notifications are enabled.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    id="trial-reminder-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={reminderEnabled}
+                    aria-label="Remind me before my trial ends."
+                    disabled={reminderBusy}
+                    onClick={() => void handleToggleReminder()}
+                    className={`paywall-switch ${reminderEnabled ? "on" : ""}`}
+                  >
+                    <span />
+                  </button>
+                </div>
+              )}
+              {reminderStatus && <p className="paywall-reminder-ok">{reminderStatus}</p>}
+              {reminderWarning && (
+                <p role="alert" className="paywall-reminder-warn">
+                  {reminderWarning}
+                </p>
+              )}
+              {exitOfferAvailable && (
                 <button
-                  type="submit"
-                  disabled={promoBusy || !online || promoCodeInput.trim().length < 2}
-                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#818cf8] px-5 text-sm font-semibold text-[#060913] transition-opacity hover:opacity-90 disabled:opacity-40"
+                  type="button"
+                  onClick={() => setStage("exit")}
+                  className="paywall-more-link"
                 >
-                  {promoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply code"}
+                  View limited 20% offer
                 </button>
-              </form>
-            )}
+              )}
+              {userId ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    void import("@/hooks/use-session")
+                      .then((m) => m.signOutUnified())
+                      .catch(() => undefined)
+                      .finally(() => {
+                        queryClient.clear();
+                        void navigate({ to: "/auth", replace: true });
+                      });
+                  }}
+                  className="paywall-more-link"
+                >
+                  Switch account
+                </button>
+              ) : (
+                <Link to="/auth" search={{ mode: "signin" }} className="paywall-more-link">
+                  Sign in
+                </Link>
+              )}
+            </details>
+          </section>
+        </div>
 
-            {promoFeedback && (
-              <p
-                role={promoFeedback.kind === "error" ? "alert" : "status"}
-                className={`mt-2.5 text-xs font-medium ${
-                  promoFeedback.kind === "error" ? "text-red-300" : "text-emerald-300"
-                }`}
-              >
-                {promoFeedback.text}{" "}
-                {promoFeedback.kind === "error" && !userId && (
-                  <Link to="/auth" className="underline underline-offset-2 hover:text-white">
-                    Sign in
-                  </Link>
-                )}
-              </p>
-            )}
-          </div>
-
-          {message && (
-            <p
-              role="status"
-              className="mt-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-center text-sm text-red-200"
+        <div className="paywall-sticky-dock paywall-sticky-dock-primary">
+          <div className="paywall-dock-inner">
+            <button
+              type="button"
+              className="paywall-cta"
+              disabled={
+                !online ||
+                busy ||
+                (!pendingVerification && (loading || !plan || Boolean(loadError)))
+              }
+              onClick={() => void perform(pendingVerification ? "verify" : "purchase")}
             >
-              {message}
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <span>{ctaLabel}</span>}
+            </button>
+            <p className="paywall-reassurance">
+              Cancel anytime. Terms and subscription details apply.
             </p>
-          )}
-        </section>
-
-        {/* Premium Benefits Section */}
-        <section aria-labelledby="paywall-benefits-heading" className="mt-8">
-          <h2
-            id="paywall-benefits-heading"
-            className="font-display text-2xl font-semibold tracking-tight text-white"
-          >
-            Everything included with MealMate Premium
-          </h2>
-          <p className="mt-1 text-sm text-slate-300">
-            Practical everyday cooking tools designed around your preferences and kitchen.
-          </p>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {PREMIUM_BENEFITS.map((benefit) => {
-              const Icon = benefit.icon;
-              return (
-                <div
-                  key={benefit.title}
-                  className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#0b1120] p-4"
-                >
-                  <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--periwinkle-soft)] text-[#a5b4fc]">
-                    <Icon size={17} aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-white">{benefit.title}</h3>
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
-                      {benefit.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Transparent Free vs Premium Comparison (No fake prices) */}
-          <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1120]">
-            <div className="border-b border-white/10 px-4 py-3 sm:px-5">
-              <h3 className="text-sm font-semibold text-white">Compare Free vs MealMate Premium</h3>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Keep cooking with generous free recipes, or unlock Mia&apos;s full kitchen planner.
-              </p>
-            </div>
-            <div className="divide-y divide-white/10 text-xs">
-              {[
-                {
-                  feature: "Curated recipes, ratings & Cookbook collections",
-                  free: "Included",
-                  premium: "Included",
-                },
-                {
-                  feature: "Mia AI cooking guidance",
-                  free: "10 prompts / day",
-                  premium: "Unlimited + Voice Mode",
-                },
-                {
-                  feature: "Weekly meal planner & auto grocery lists",
-                  free: "Manual planning",
-                  premium: "Full AI Plan & Shop + Aisle Sort",
-                },
-                {
-                  feature: "Smart pantry tracking & expiry alerts",
-                  free: "—",
-                  premium: "Included",
-                },
-                {
-                  feature: "Pricing",
-                  free: "Free forever",
-                  premium: yearlyPlan
-                    ? `${yearlyPlan.price}/${yearlyPlan.period}${annualSavingsPct ? ` (Save ${annualSavingsPct}%)` : ""}`
-                    : monthlyPlan
-                      ? `${monthlyPlan.price}/${monthlyPlan.period}`
-                      : "Live store rate",
-                },
-              ].map((row) => (
-                <div
-                  key={row.feature}
-                  className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1fr)] items-center gap-2 px-4 py-3 sm:px-5"
-                >
-                  <span className="font-medium text-slate-200">{row.feature}</span>
-                  <span className="text-slate-400">{row.free}</span>
-                  <span className="font-semibold text-[#a5b4fc] tabular-nums">{row.premium}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Trust & Transparency Footer */}
-        <footer className="mt-8 rounded-2xl border border-white/10 bg-[#0b1120] p-4 text-xs leading-relaxed text-slate-400 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
-              <Lock size={13} className="text-emerald-400" aria-hidden="true" />
-              {store?.provider === "whop"
-                ? "Verified Whop checkout & subscription billing"
-                : "Verified RevenueCat & store billing"}
-            </span>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-300">
+            <div className="paywall-dock-links">
               <button
                 type="button"
                 onClick={() => void perform("restore")}
                 disabled={busy || loading || !online || !store}
-                className="font-medium underline underline-offset-4 hover:text-white disabled:opacity-40"
               >
                 Restore Purchases
               </button>
-              <Link to="/legal/terms" className="underline underline-offset-4 hover:text-white">
-                Terms of Service
-              </Link>
-              <Link to="/legal/privacy" className="underline underline-offset-4 hover:text-white">
-                Privacy Policy
-              </Link>
-              <Link to="/support" className="underline underline-offset-4 hover:text-white">
-                Help &amp; Manage Subscription
-              </Link>
+              <Link to="/legal/terms">Terms</Link>
+              <Link to="/legal/privacy">Privacy</Link>
             </div>
-          </div>
-
-          <p className="mt-3">
-            Subscriptions automatically renew for the selected billing period at the stated rate
-            unless cancelled at least 24 hours before the end of the current period or free trial.
-            You can manage or cancel your subscription anytime in Google Play Store, Apple App
-            Store, or your MealMate account settings.
-          </p>
-        </footer>
-      </div>
-
-      {/* Persistent Bottom Sticky Purchase Panel */}
-      <div className="paywall-sticky-dock">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
-              <Lock size={12} className="text-[#818cf8]" aria-hidden="true" />
-              Secure subscription. Manage or cancel anytime.
-            </span>
             {plan && (
-              <span className="font-medium text-white tabular-nums">
+              <p className="paywall-dock-terms">
                 {hasTrial
-                  ? `${zeroToday} today · then ${effectivePlanPrice}/${plan.period}`
-                  : `${effectivePlanPrice} / ${plan.period}`}
-              </span>
+                  ? `${plan.trialDays}-day free trial, then ${effectivePlanPrice}/${plan.period}. Auto-renews unless cancelled.`
+                  : `Billed ${effectivePlanPrice} per ${plan.period}. Auto-renews unless cancelled.`}
+              </p>
             )}
           </div>
-
-          <button
-            type="button"
-            className="paywall-cta"
-            disabled={
-              !online || busy || (!pendingVerification && (loading || !plan || Boolean(loadError)))
-            }
-            onClick={() => void perform(pendingVerification ? "verify" : "purchase")}
-          >
-            {busy ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <>
-                <span>{ctaLabel}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </>
-            )}
-          </button>
-
-          {plan && (
-            <p className="mt-1.5 text-center text-[11px] text-slate-400">
-              {hasTrial
-                ? `${plan.trialDays}-day free trial, then ${effectivePlanPrice}/${plan.period}. Auto-renews unless cancelled.`
-                : `Billed ${effectivePlanPrice} per ${plan.period}. Auto-renews unless cancelled.`}
-            </p>
-          )}
         </div>
       </div>
 
       {/* View All Plans Comparison Modal */}
       {allPlansOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="all-plans-title"
           onClick={() => setAllPlansOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-t-3xl border border-white/15 bg-[#0b1120] p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:rounded-3xl sm:p-6"
+            className="w-full max-w-lg rounded-t-3xl border border-border bg-card p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-card-foreground shadow-2xl sm:rounded-3xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div>
-                <h2 id="all-plans-title" className="text-lg font-semibold text-white">
+                <h2 id="all-plans-title" className="text-lg font-semibold text-foreground">
                   All MealMate Premium plans
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Live pricing from RevenueCat offering ({store?.offeringId ?? "default"})
+                <p className="text-xs text-muted-foreground">
+                  Live pricing from {store?.provider === "whop" ? "Whop" : "RevenueCat"} offering (
+                  {store?.offeringId ?? "default"})
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Close all plans"
                 onClick={() => setAllPlansOpen(false)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-[#111a2e] text-slate-300 hover:text-white"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-secondary text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2303,38 +2200,38 @@ export function PremiumPaywall() {
                     }}
                     className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? "border-[#818cf8] bg-[#162040]"
-                        : "border-white/10 bg-[#0f172a] hover:border-white/25"
+                        ? "border-primary bg-secondary"
+                        : "border-border bg-background hover:border-primary/40"
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-white">
+                        <span className="text-sm font-semibold text-foreground">
                           {planDisplayName(option.kind, option.title)}
                         </span>
                         {isSelected && (
-                          <span className="text-xs font-semibold text-[#a5b4fc]">· Selected</span>
+                          <span className="text-xs font-semibold text-primary">· Selected</span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-300">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {option.trialDays > 0
                           ? `${option.trialDays}-day free trial · Then ${option.price}/${option.period}`
                           : `Billed every ${option.period} · No trial`}
                       </p>
                       {option.productId && (
-                        <p className="mt-0.5 text-[11px] text-slate-500">
+                        <p className="mt-0.5 text-[11px] text-muted-foreground/70">
                           Product ID: {option.productId}
                         </p>
                       )}
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <div className="text-base font-bold text-white tabular-nums">
+                      <div className="text-base font-bold text-foreground tabular-nums">
                         {option.price}
                       </div>
-                      <div className="text-[11px] text-slate-400">per {option.period}</div>
+                      <div className="text-[11px] text-muted-foreground">per {option.period}</div>
                       {monthlyEq && (
-                        <div className="text-[11px] font-medium text-[#a5b4fc] tabular-nums">
+                        <div className="text-[11px] font-medium text-primary tabular-nums">
                           {monthlyEq}
                         </div>
                       )}

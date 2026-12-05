@@ -1,9 +1,14 @@
-/* MealMate Consumer Auth System — Theme-Aware Light & Dark with Subtle Periwinkle Accent */
+/* MealMate Consumer Auth System — warm ivory, sage and peach accents. */
 .auth-redesign {
   min-height: 100dvh;
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans);
+  font-family: var(--app-font-sans);
+  background-image: radial-gradient(
+    ellipse 90% 65% at 50% 0%,
+    color-mix(in oklab, var(--accent) 55%, transparent),
+    transparent 72%
+  );
 }
 
 .auth-redesign .auth-input {
@@ -27,9 +32,9 @@
 
 .auth-redesign .auth-input:focus-visible {
   outline: none;
-  border-color: var(--periwinkle);
+  border-color: var(--sage);
   background-color: var(--card);
-  box-shadow: 0 0 0 3px var(--periwinkle-soft);
+  box-shadow: 0 0 0 3px var(--sage-soft);
 }
 
 .auth-redesign .auth-input[aria-invalid="true"] {

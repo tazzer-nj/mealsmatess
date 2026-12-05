@@ -47,11 +47,7 @@ export async function isAdmin(userId: string): Promise<boolean> {
     .select("isAdmin,role,email")
     .eq("id", userId)
     .maybeSingle();
-  if (
-    profile?.isAdmin === true ||
-    profile?.role === "admin" ||
-    (profile?.email && isHardcodedAdminEmail(String(profile.email)))
-  ) {
+  if (profile?.isAdmin === true || profile?.role === "admin") {
     return true;
   }
   return false;
