@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 import { ChefMascot } from "@/components/chef-mascot";
 import { CookingInput } from "@/components/cooking-input";
-import { MiaOrb } from "@/components/mia-orb";
 import { MiaThoughtBubble } from "@/components/mia-thought-bubble";
+import { MiaWelcomeCard } from "@/components/mia-welcome-card";
 import { useMia } from "@/hooks/use-mia";
 import { usePremium } from "@/hooks/use-premium";
 import { FREE_MIA_SEARCH_LIMIT, MIA_FREE_LIMIT_ERROR_CODE } from "@/lib/freemium";
@@ -41,13 +41,13 @@ export const Route = createFileRoute("/chat")({
     typeof search["q"] === "string" ? { q: search["q"].slice(0, 200) } : {},
   head: () => ({
     meta: [
-      { title: "Mia AI Chef & Voice Mode | MealMate" },
+      { title: "Mia, your kitchen companion | MealMate" },
       {
         name: "description",
         content:
           "Ask Mia anything about cooking, pantry ingredients, meal plans, and voice-guided recipes.",
       },
-      { property: "og:title", content: "Mia AI Chef & Voice Mode | MealMate" },
+      { property: "og:title", content: "Mia, your kitchen companion | MealMate" },
       {
         property: "og:description",
         content: "Chat with Mia or open hands-free Voice Mode while cooking.",
@@ -158,18 +158,16 @@ function ChatPage() {
       )}
 
       {turns.length === 0 ? (
-        <div className="flex flex-col items-center py-2 text-center">
-          <MiaOrb mood={mia.mood} className="h-36 w-36" />
-          <h1 className="mt-5 font-display text-3xl">Your little kitchen companion.</h1>
-          <p className="mt-2 text-sm text-muted-foreground">What&apos;s cooking, Chef?</p>
-        </div>
+        <MiaWelcomeCard mood={mia.mood} />
       ) : (
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <MiaOrb mood={mia.mood} className="h-10 w-10" animate={false} />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-secondary/70">
+              <ChefMascot mood={mia.mood} className="h-8 w-8" />
+            </span>
             <div>
               <h1 className="font-display text-xl leading-none">Mia</h1>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">AI sous-chef</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Your kitchen companion</p>
             </div>
           </div>
           <Button
@@ -300,7 +298,9 @@ function ChatPage() {
 
         {waitingForFirstToken && (
           <div className="flex items-end gap-2.5">
-            <MiaOrb className="h-10 w-10 shrink-0" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-secondary/70">
+              <ChefMascot className="h-8 w-8" animate />
+            </span>
             <MiaThoughtBubble
               variant="thinking"
               tone="surface"

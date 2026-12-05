@@ -535,7 +535,7 @@ function RecipesPage() {
           className="h-12 rounded-xl border-border bg-card text-foreground hover:bg-secondary"
           onClick={handleAiGenerate}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ask AI chef"}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ask Mia"}
         </Button>
         <Button
           type="button"
@@ -810,7 +810,7 @@ function RecipesPage() {
           <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
             <p className="text-sm text-muted-foreground">
               No recipes matched your current filters. Try adjusting time, clearing your search, or
-              asking the AI Chef above.
+              asking Mia above.
             </p>
             <Button
               variant="outline"

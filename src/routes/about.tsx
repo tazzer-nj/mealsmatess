@@ -132,7 +132,7 @@ const CORE_FEATURES = [
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "MealMate Features & Overview – AI Chef, Meal Planner & Pantry" },
+      { title: "MealMate Features & Overview – Mia, Meal Planner & Pantry" },
       {
         name: "description",
         content:
@@ -141,7 +141,7 @@ export const Route = createFileRoute("/about")({
       { name: "robots", content: "index, follow" },
       {
         property: "og:title",
-        content: "MealMate Features & Overview – AI Chef, Meal Planner & Pantry",
+        content: "MealMate Features & Overview – Mia, Meal Planner & Pantry",
       },
       {
         property: "og:description",
@@ -152,7 +152,7 @@ export const Route = createFileRoute("/about")({
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "twitter:title",
-        content: "MealMate Features & Overview – AI Chef, Meal Planner & Pantry",
+        content: "MealMate Features & Overview – Mia, Meal Planner & Pantry",
       },
       {
         name: "twitter:description",

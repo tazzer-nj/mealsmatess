@@ -68,7 +68,7 @@ export function ChefMascot({
   return (
     <img
       src={chef}
-      alt={mood ? `Mia AI Chef (${MOOD_ACCESSIBILITY_LABEL[mood]})` : "Mia AI Chef Mascot"}
+      alt={mood ? `Mia (${MOOD_ACCESSIBILITY_LABEL[mood]})` : "Mia, your kitchen companion"}
       width={1024}
       height={1024}
       onClick={() => {

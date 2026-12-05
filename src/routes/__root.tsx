@@ -23,6 +23,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { auth, onAuthStateChanged } from "@/lib/firebase";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
+import { DesktopNav } from "@/components/desktop-nav";
 
 import { AuthGate } from "@/components/auth-gate";
 import { MascotThemeProvider } from "@/hooks/use-mascot-theme";
@@ -406,9 +407,10 @@ function RootComponent() {
                       <MiaProvider>
                         <div className="theme-backdrop h-dvh w-full overflow-hidden bg-background">
                           {showAppHeader && <AppHeader />}
+                          {hideConsumerChrome ? null : <DesktopNav />}
                           <div
                             id="app-scroll"
-                            className={`h-full overflow-x-hidden overflow-y-auto overscroll-y-none ${hideConsumerChrome ? "" : "pb-[calc(var(--app-nav-h)+14px)] pt-[var(--app-header-h)]"}`}
+                            className={`h-full overflow-x-hidden overflow-y-auto overscroll-y-none ${hideConsumerChrome ? "" : "pb-[calc(var(--app-nav-h)+14px)] pt-[var(--app-header-h)] lg:pl-[248px]"}`}
                           >
                             <div
                               className={`mx-auto flex min-h-full w-full min-w-0 flex-col ${hideConsumerChrome ? "" : pathname === "/admin" ? "max-w-6xl" : "max-w-3xl"}`}

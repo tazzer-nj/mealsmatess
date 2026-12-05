@@ -65,7 +65,7 @@ export const en = {
     whatsCooking: "What's cooking today?",
     trending: "Trending",
     quickActions: "Quick actions",
-    aiChef: "AI Chef",
+    aiChef: "Mia",
     scan: "Scan food",
     generate: "Generate recipe",
     plan: "Plan meals",
@@ -99,7 +99,7 @@ export const en = {
     empty: "Your list is empty",
   },
   chat: {
-    title: "AI Chef",
+    title: "Mia",
     placeholder: "Ask anything about cooking…",
     send: "Send",
     thinking: "Cooking up an answer…",
@@ -112,7 +112,7 @@ export const en = {
   premium: {
     title: "MealMate Premium",
     tagline: "Cook without limits.",
-    subtitle: "Unlimited AI chef, personalised recipes, and smarter meal plans.",
+    subtitle: "Unlimited Mia, personalised recipes, and smarter meal plans.",
     trialCta: "View subscription plans",
     trialFinePrint: "Trial eligibility and terms are confirmed at checkout.",
     plans: { monthly: "Monthly", annual: "Annual" },
@@ -124,7 +124,7 @@ export const en = {
     youAreMember: "You're Premium",
     benefitsTitle: "What you get",
     benefits: {
-      unlimitedChat: "Unlimited AI Chef chats",
+      unlimitedChat: "Unlimited Mia chats",
       unlimitedRecipes: "Unlimited recipe generation",
       unlimitedPlans: "Unlimited meal plans",
       unlimitedLists: "Unlimited grocery lists",

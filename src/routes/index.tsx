@@ -507,7 +507,7 @@ function Index() {
       <MotionStagger className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-1 pt-4">
         {[
           { to: "/coach", icon: HeartPulse, label: "Nutrition" },
-          { to: "/chat", icon: MessageCircleQuestion, label: "AI Chef" },
+          { to: "/chat", icon: MessageCircleQuestion, label: "Mia" },
           { to: "/scan", icon: Camera, label: "Scan Fridge" },
           { to: "/planner", icon: Calendar, label: "Planner" },
         ].map((a) => (

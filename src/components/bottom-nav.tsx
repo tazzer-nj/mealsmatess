@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, UtensilsCrossed, CalendarDays, User, Sparkles } from "lucide-react";
+import { Home, UtensilsCrossed, CalendarDays, User } from "lucide-react";
+import { ChefMascot } from "@/components/chef-mascot";
 import { cn } from "@/lib/utils";
 
 const LEFT_TABS = [
@@ -17,32 +18,30 @@ function Tab({
   icon: Icon,
   label,
   active,
-  accent = false,
 }: {
   to: string;
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   active: boolean;
-  accent?: boolean;
 }) {
   return (
     <Link
       to={to}
       aria-label={label}
+      aria-current={active ? "page" : undefined}
       data-tour={label.toLowerCase()}
       className={cn(
-        "tap-spring group flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition-colors",
+        "tap-spring group relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition-colors",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <span
-        className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
-          accent && active && "bg-accent text-primary",
-        )}
-      >
-        <Icon className="h-[18px] w-[18px] transition-transform duration-200 group-active:scale-90" />
-      </span>
+      <Icon className="h-5 w-5 transition-transform duration-200 group-hover:-translate-y-0.5 group-active:scale-90" />
+      {active && (
+        <span
+          className="absolute inset-x-3 -top-0.5 h-0.5 rounded-full bg-primary motion-reveal"
+          aria-hidden="true"
+        />
+      )}
       <span className="truncate">{label}</span>
     </Link>
   );
@@ -51,18 +50,38 @@ function Tab({
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const miaActive = isActive("/chat");
 
   return (
     <nav
       id="app-nav"
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/80"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/80 lg:hidden"
     >
-      <div className="mx-auto grid h-16 max-w-3xl grid-cols-5 items-center px-2">
+      <div className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_1fr_64px_1fr_1fr] items-end px-2">
         {LEFT_TABS.map((t) => (
           <Tab key={t.to} {...t} active={isActive(t.to)} />
         ))}
-        <Tab to="/chat" icon={Sparkles} label="AI Chef" active={isActive("/chat")} accent />
+        <Link
+          to="/chat"
+          aria-label="Mia, your kitchen companion"
+          aria-current={miaActive ? "page" : undefined}
+          data-tour="chef"
+          className={cn(
+            "tap-spring group relative mx-auto -mt-6 flex min-h-20 w-16 flex-col items-center justify-end gap-1 pb-2 text-[10px] font-semibold transition-colors",
+            miaActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <span
+            className={cn(
+              "flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg ring-4 ring-background transition-transform duration-200 group-hover:scale-110 group-active:scale-95",
+              miaActive && "ai-floating-glow border-primary/40",
+            )}
+          >
+            <ChefMascot animate className="h-12 w-12" />
+          </span>
+          <span className="truncate">Mia</span>
+        </Link>
         {RIGHT_TABS.map((t) => (
           <Tab key={t.to} {...t} active={isActive(t.to)} />
         ))}
