@@ -19,124 +19,92 @@ function ThemeMiniPreview({
   locked: boolean;
 }) {
   const t = theme.tokens;
+  const highlighted = active || previewing;
   return (
     <div
-      className="relative aspect-[16/11] w-full overflow-hidden rounded-xl border transition-transform duration-200"
+      className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border transition-transform duration-200 group-hover:scale-[1.01]"
       style={{
         backgroundColor: t.background,
-        borderColor: previewing || active ? t.periwinkle : t.border,
+        borderColor: highlighted ? t.periwinkle : t.border,
       }}
       aria-hidden="true"
     >
-      {/* Mini status / header bar */}
       <div
-        className="flex items-center justify-between border-b px-2 py-1"
+        className="absolute inset-0"
         style={{
-          backgroundColor: t.headerBackground,
-          borderColor: t.border,
+          background: `radial-gradient(120% 90% at 50% 18%, ${t.card} 0%, ${t.secondary} 58%, ${t.background} 100%)`,
+        }}
+      />
+      <div
+        className="absolute -right-6 -top-7 h-24 w-24 rounded-full opacity-20"
+        style={{ backgroundColor: t.periwinkle }}
+      />
+      <div
+        className="absolute -bottom-9 -left-7 h-24 w-24 rounded-full opacity-15"
+        style={{ backgroundColor: t.accent }}
+      />
+
+      <img
+        src={theme.mascotImage}
+        alt=""
+        width={160}
+        height={160}
+        loading="lazy"
+        decoding="async"
+        className="absolute left-1/2 top-[44%] h-[50%] w-[50%] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-sm"
+      />
+
+      <span
+        className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
+        style={{ backgroundColor: t.card, borderColor: t.border, color: t.foreground }}
+      >
+        <Sparkles className="h-2.5 w-2.5" style={{ color: t.periwinkle }} />
+        {theme.premium ? "Premium" : "Included"}
+      </span>
+
+      <div
+        className="absolute inset-x-0 bottom-0 px-2.5 pb-2.5 pt-8"
+        style={{
+          background: `linear-gradient(180deg, transparent 0%, ${t.background} 72%)`,
         }}
       >
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.periwinkle }} />
-          <span
-            className="h-1 w-7 rounded-full opacity-85"
-            style={{ backgroundColor: t.foreground }}
-          />
-        </div>
-        <span
-          className="h-1.5 w-3 rounded-full"
-          style={{ backgroundColor: t.mutedForeground, opacity: 0.45 }}
-        />
-      </div>
-
-      {/* Mini MealMate content body with prominent mascot image preview */}
-      <div className="p-2 pb-5">
-        <div
-          className="flex items-center gap-2 rounded-lg border p-1.5"
-          style={{
-            backgroundColor: t.card,
-            borderColor: t.border,
-          }}
-        >
-          <div
-            className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
-            style={{ borderColor: t.border, backgroundColor: t.secondary }}
-          >
-            <img
-              src={theme.mascotImage}
-              alt=""
-              width={44}
-              height={44}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+        <div className="flex items-end justify-between gap-2">
+          <div className="flex items-center gap-1">
+            {[t.primary, t.accent, t.periwinkle].map((color, index) => (
+              <span
+                key={index}
+                className="h-2.5 w-2.5 rounded-full border"
+                style={{ backgroundColor: color, borderColor: t.card }}
+              />
+            ))}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-1">
-              <span
-                className="h-1.5 w-10 rounded-full"
-                style={{ backgroundColor: t.foreground, opacity: 0.88 }}
-              />
-              <span className="h-2 w-4 rounded" style={{ backgroundColor: t.periwinkleSoft }} />
-            </div>
-            <div
-              className="mt-1 h-1 w-12 rounded-full"
-              style={{ backgroundColor: t.mutedForeground, opacity: 0.55 }}
+          <div className="flex items-center gap-1">
+            <span
+              className="h-1.5 w-6 rounded-full"
+              style={{ backgroundColor: t.foreground, opacity: 0.72 }}
             />
-            <div className="mt-2 flex items-center gap-1">
-              <span className="h-2.5 w-7 rounded" style={{ backgroundColor: t.primary }} />
-              <span
-                className="h-2.5 w-5 rounded border"
-                style={{ backgroundColor: t.secondary, borderColor: t.border }}
-              />
-            </div>
+            <span
+              className="h-1.5 w-3 rounded-full"
+              style={{ backgroundColor: t.mutedForeground, opacity: 0.4 }}
+            />
           </div>
         </div>
       </div>
 
-      {/* Mini bottom nav */}
-      <div
-        className="absolute inset-x-0 bottom-0 flex items-center justify-around border-t px-2 py-1"
-        style={{
-          backgroundColor: t.navBackground,
-          borderColor: t.border,
-        }}
-      >
-        <span
-          className="h-1 w-3 rounded-full"
-          style={{ backgroundColor: t.mutedForeground, opacity: 0.5 }}
-        />
-        <span
-          className="h-1 w-3 rounded-full"
-          style={{ backgroundColor: t.mutedForeground, opacity: 0.5 }}
-        />
-        <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: t.periwinkle }} />
-        <span
-          className="h-1 w-3 rounded-full"
-          style={{ backgroundColor: t.mutedForeground, opacity: 0.5 }}
-        />
-        <span
-          className="h-1 w-3 rounded-full"
-          style={{ backgroundColor: t.mutedForeground, opacity: 0.5 }}
-        />
-      </div>
-
-      {/* Top-right status marker */}
       {active && (
         <span
-          className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-md shadow-sm"
+          className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full shadow-sm"
           style={{
             backgroundColor: t.periwinkle,
             color: theme.colorScheme === "dark" ? t.background : "#ffffff",
           }}
         >
-          <Check className="h-3 w-3 stroke-[2.5]" />
+          <Check className="h-3.5 w-3.5 stroke-[2.5]" />
         </span>
       )}
       {!active && previewing && (
         <span
-          className="absolute right-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
+          className="absolute right-1.5 top-1.5 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide shadow-sm"
           style={{
             backgroundColor: t.periwinkle,
             color: theme.colorScheme === "dark" ? t.background : "#ffffff",
@@ -146,8 +114,8 @@ function ThemeMiniPreview({
         </span>
       )}
       {!active && !previewing && locked && (
-        <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-md bg-black/75 text-white">
-          <Lock className="h-2.5 w-2.5" />
+        <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white shadow-sm">
+          <Lock className="h-3 w-3" />
         </span>
       )}
     </div>
@@ -175,38 +143,61 @@ function ThemeCard({
       aria-label={`${theme.name} theme${active ? " (active)" : ""}${previewing ? " (previewing)" : ""}${locked ? " (Premium)" : ""}`}
       onClick={() => onSelect(theme)}
       className={cn(
-        "group flex min-w-0 flex-col rounded-2xl border bg-card p-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+        "group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
         previewing
-          ? "border-[var(--periwinkle)] ring-2 ring-[var(--periwinkle-soft)]"
+          ? "border-[var(--periwinkle)] ring-2 ring-[var(--periwinkle-soft)] shadow-md"
           : active
-            ? "border-[var(--periwinkle)] bg-[var(--periwinkle-soft)]/40"
-            : "border-border hover:border-foreground/30",
+            ? "border-[var(--periwinkle)] shadow-md"
+            : "border-border hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-md",
       )}
     >
-      <ThemeMiniPreview theme={theme} active={active} previewing={previewing} locked={locked} />
+      <div className="p-2 pb-0">
+        <ThemeMiniPreview theme={theme} active={active} previewing={previewing} locked={locked} />
+      </div>
 
-      <div className="mt-2 flex min-w-0 items-center justify-between gap-2 px-0.5">
-        <img
-          src={theme.mascotImage}
-          alt={`${theme.name} logo`}
-          width={24}
-          height={24}
-          loading="lazy"
-          decoding="async"
-          className="h-6 w-6 shrink-0 rounded-lg border border-border/70 object-cover"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: theme.tokens.periwinkle }}
-              aria-hidden="true"
-            />
-            <span className="truncate text-xs font-semibold text-foreground">{theme.name}</span>
+      <div className="flex flex-1 flex-col gap-1.5 p-3.5 pt-3">
+        <div className="flex items-start gap-2">
+          <img
+            src={theme.mascotImage}
+            alt={`${theme.name} logo`}
+            width={28}
+            height={28}
+            loading="lazy"
+            decoding="async"
+            className="h-7 w-7 shrink-0 rounded-lg border border-border/70 object-cover"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-display text-[15px] leading-tight text-foreground">
+                {theme.name}
+              </span>
+              {active && (
+                <span className="shrink-0 rounded-full bg-[var(--periwinkle-soft)] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--periwinkle)]">
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+              {theme.subtitle}
+            </p>
           </div>
-          <p className="mt-0.5 truncate text-[10px] leading-tight text-muted-foreground">
-            {theme.subtitle}
-          </p>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
+          <div className="flex items-center gap-1">
+            {[theme.tokens.primary, theme.tokens.accent, theme.tokens.periwinkle].map(
+              (color, index) => (
+                <span
+                  key={index}
+                  className="h-2 w-2 rounded-full border border-border/60"
+                  style={{ backgroundColor: color }}
+                />
+              ),
+            )}
+          </div>
+          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            {theme.premium ? "Premium" : "Free"}
+          </span>
         </div>
       </div>
     </button>
@@ -425,10 +416,7 @@ export function ThemeGallery({ compact = false }: { compact?: boolean }) {
         <div
           role="radiogroup"
           aria-label="Default themes"
-          className={cn(
-            "grid grid-cols-2 gap-2.5",
-            compact ? "sm:grid-cols-2" : "sm:grid-cols-2 sm:gap-3",
-          )}
+          className={cn("grid grid-cols-1 gap-3", compact ? "sm:grid-cols-2" : "sm:grid-cols-2")}
         >
           {FREE_THEMES.map((theme) => (
             <ThemeCard
@@ -469,8 +457,8 @@ export function ThemeGallery({ compact = false }: { compact?: boolean }) {
           role="radiogroup"
           aria-label="Premium themes"
           className={cn(
-            "grid grid-cols-2 gap-2.5",
-            compact ? "sm:grid-cols-3" : "sm:grid-cols-3 sm:gap-3",
+            "grid grid-cols-1 gap-3",
+            compact ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3",
           )}
         >
           {PREMIUM_THEMES.map((theme) => (

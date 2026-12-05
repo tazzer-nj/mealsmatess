@@ -110,7 +110,7 @@ export function ThemePicker() {
         <div
           role="radiogroup"
           aria-label="Mascot theme"
-          className="grid grid-cols-3 gap-3 sm:grid-cols-6"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3"
         >
           {MASCOT_THEMES.map((t) => {
             const selected =
@@ -132,12 +132,17 @@ export function ThemePicker() {
                     ? open(`Unlock the ${t.name} theme with MealMate Premium.`)
                     : void setTheme(t.id)
                 }
-                className="group flex cursor-pointer flex-col items-center gap-2 rounded-2xl p-1.5 text-center transition-transform active:scale-95"
+                className={cn(
+                  "group flex cursor-pointer flex-col items-center gap-2 rounded-2xl border bg-card p-2 text-center shadow-sm transition-all active:scale-95",
+                  selected
+                    ? "border-[var(--periwinkle)] ring-2 ring-[var(--periwinkle-soft)]"
+                    : "border-border hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-md",
+                )}
               >
                 <span
                   className={cn(
-                    "relative block aspect-square w-full overflow-hidden rounded-2xl border-2 transition-colors",
-                    selected ? "border-foreground ring-2 ring-primary/20" : "border-transparent",
+                    "relative block aspect-square w-full overflow-hidden rounded-xl border transition-colors",
+                    selected ? "border-[var(--periwinkle)]" : "border-border/70",
                   )}
                 >
                   <img
@@ -158,7 +163,7 @@ export function ThemePicker() {
                     </span>
                   )}
                 </span>
-                <span className="flex items-center gap-1.5 text-xs font-medium">
+                <span className="flex items-center gap-1.5 text-xs font-semibold">
                   <span
                     className="h-2 w-2 rounded-full"
                     style={{ background: t.accent }}
