@@ -83,6 +83,29 @@ const COLLAGE_TILES: CollageTile[] = [
   { slug: "creamy-chicken-alfredo", title: "Creamy Chicken Alfredo", caption: "Plated" },
 ];
 
+const PAYWALL_BENEFITS = [
+  {
+    icon: CalendarDays,
+    title: "Smart meal planning",
+    description: "Plan meals around your lifestyle.",
+  },
+  {
+    icon: Sparkles,
+    title: "Mia AI assistant",
+    description: "Get personalised food and cooking help.",
+  },
+  {
+    icon: Search,
+    title: "Discover more",
+    description: "Explore recipes, cuisines and new ideas.",
+  },
+  {
+    icon: Refrigerator,
+    title: "Kitchen management",
+    description: "Track ingredients and reduce food waste.",
+  },
+] as const;
+
 const PREMIUM_BENEFITS = [
   {
     icon: Sparkles,
@@ -136,6 +159,12 @@ function planDisplayName(kind: PlanKind, fallbackTitle?: string): string {
   if (kind === "monthly") return "Monthly Premium";
   if (kind === "family") return "Family Premium";
   return fallbackTitle || "MealMate Premium";
+}
+
+function primaryPlanName(kind: PlanKind): string {
+  if (kind === "yearly") return "Yearly";
+  if (kind === "monthly") return "Monthly";
+  return "Family";
 }
 
 function formatDiscountedPriceDisplay(
@@ -587,6 +616,15 @@ export function PremiumPaywall() {
     () => plans.find((p) => p.kind === selected) ?? plans[0],
     [plans, selected],
   );
+
+  const primaryPlans = useMemo(() => {
+    const ordered = [yearlyPlan, monthlyPlan].filter((p): p is BillingPlan => Boolean(p));
+    if (selected === "family") {
+      const family = plans.find((p) => p.kind === "family");
+      if (family && !ordered.some((p) => p.kind === family.kind)) ordered.push(family);
+    }
+    return ordered.length > 0 ? ordered : plans.slice(0, 2);
+  }, [monthlyPlan, plans, selected, yearlyPlan]);
 
   const annualSavingsPct = useMemo(
     () => calculateAnnualSavingsPercent(monthlyPlan, yearlyPlan),
@@ -1502,8 +1540,8 @@ export function PremiumPaywall() {
   const ctaLabel = pendingVerification
     ? "Check subscription access"
     : hasTrial
-      ? "Start my free trial"
-      : "Subscribe to Premium";
+      ? "Start your free trial"
+      : "Subscribe";
 
   if (stage === "exit") {
     const exitHasTrial = Boolean(exitCheckoutPlan && exitCheckoutPlan.trialDays > 0);
@@ -1733,134 +1771,53 @@ export function PremiumPaywall() {
       )}
 
       <div className="paywall-screen">
-        <header className="paywall-topbar">
-          <MealMateLogo
-            imageClassName="size-9 rounded-xl border border-border bg-card"
-            showName
-            className="text-foreground"
-          />
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => void perform("restore")}
-              disabled={busy || loading || !online || !store}
-              className="paywall-topbar-link"
-            >
-              Restore
-            </button>
-            {userId ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  void import("@/hooks/use-session")
-                    .then((m) => m.signOutUnified())
-                    .catch(() => undefined)
-                    .finally(() => {
-                      queryClient.clear();
-                      void navigate({ to: "/auth", replace: true });
-                    });
-                }}
-                className="paywall-topbar-link"
-              >
-                Switch
-              </button>
-            ) : (
-              <Link to="/auth" search={{ mode: "signin" }} className="paywall-topbar-link">
-                Sign in
-              </Link>
-            )}
-            {closeVisible && (
-              <button
-                type="button"
-                aria-label="Close offer"
-                disabled={busy}
-                onClick={() => {
-                  setMessage("");
-                  if (userId) {
-                    void dispatchAnalyticsEvent({
-                      userId,
-                      eventName: "paywall_dismissed",
-                      dedupeKey: `paywall_primary_${new Date().toISOString().slice(0, 10)}`,
-                      metadata: { stage: "primary" },
-                    });
-                  }
-                  setStage("exit");
-                }}
-                className="paywall-close paywall-close-fade"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+        <header className="paywall-topbar paywall-topbar-primary">
+          <button
+            type="button"
+            aria-label="Close"
+            disabled={exitingFree || busy}
+            onClick={() => void dismissToFreeMode()}
+            className="paywall-close paywall-close-primary"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <span className="paywall-brand">MealMate Premium</span>
+          <span className="paywall-topbar-spacer" aria-hidden="true" />
         </header>
 
-        <div className="paywall-scroll">
-          <section className="paywall-hero">
-            <div className="paywall-photo-strip" aria-hidden="true">
-              {COLLAGE_TILES.slice(0, 3).map((tile) => (
-                <div key={tile.slug} className="min-w-0 flex-1">
-                  <CollagePhotoTile tile={tile} />
-                </div>
-              ))}
-            </div>
-            <p className="paywall-eyebrow">MealMate Premium</p>
-            <h1 className="paywall-headline">Your kitchen deserves an upgrade.</h1>
-            <p className="paywall-offer">
-              {plan
-                ? hasTrial
-                  ? `Start your ${plan.trialDays}-day free trial.`
-                  : "Start your MealMate Premium plan."
-                : "Choose a plan below to continue."}
-            </p>
-            {plan && (
-              <p className="paywall-subcopy">
-                {hasTrial
-                  ? `Then ${effectivePlanPrice} per ${plan.period}. Cancel anytime.`
-                  : `${effectivePlanPrice} per ${plan.period}. Cancel anytime.`}
-              </p>
-            )}
+        <div className="paywall-scroll paywall-scroll-primary">
+          <section className="paywall-hero paywall-hero-primary">
+            <h1 className="paywall-headline paywall-headline-primary">
+              Eat better.
+              <br />
+              Plan smarter.
+              <br />
+              Waste less.
+            </h1>
+            <p className="paywall-subtitle">Your personal food companion, powered by Mia.</p>
           </section>
 
-          <section aria-labelledby="paywall-benefits-heading" className="paywall-section">
-            <div className="paywall-section-heading">
-              <div>
-                <p className="paywall-eyebrow">Why go Premium</p>
-                <h2 id="paywall-benefits-heading">Everything you need to cook better</h2>
-              </div>
-            </div>
-            <div className="paywall-benefit-grid">
-              {PREMIUM_BENEFITS.slice(0, 4).map((benefit) => {
-                const Icon = benefit.icon;
-                return (
-                  <div key={benefit.title} className="paywall-benefit-card">
-                    <span className="paywall-benefit-icon">
-                      <Icon size={17} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3>{benefit.title}</h3>
-                      <p>{benefit.description}</p>
-                    </div>
+          <section className="paywall-benefits-primary" aria-label="Premium benefits">
+            {PAYWALL_BENEFITS.map((benefit) => {
+              const Icon = benefit.icon;
+              return (
+                <div key={benefit.title} className="paywall-benefit-row">
+                  <span className="paywall-benefit-icon">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3>{benefit.title}</h3>
+                    <p>{benefit.description}</p>
                   </div>
-                );
-              })}
-            </div>
-            <details className="paywall-more">
-              <summary>See all Premium benefits</summary>
-              <ul>
-                {PREMIUM_BENEFITS.slice(4).map((benefit) => (
-                  <li key={benefit.title}>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      <strong>{benefit.title}</strong> — {benefit.description}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
+                </div>
+              );
+            })}
           </section>
 
-          <section aria-labelledby="paywall-plans-heading" className="paywall-section">
+          <section
+            aria-labelledby="paywall-plans-heading"
+            className="paywall-section paywall-plans-primary"
+          >
             <div className="paywall-section-heading">
               <h2 id="paywall-plans-heading">Choose your plan</h2>
               {plans.length > 0 && (
@@ -1906,10 +1863,14 @@ export function PremiumPaywall() {
             ) : (
               <fieldset className="paywall-plan-list" disabled={busy}>
                 <legend className="sr-only">Choose a MealMate Premium subscription plan</legend>
-                {plans.map((option) => {
+                {primaryPlans.map((option) => {
                   const isSelected = plan?.kind === option.kind;
                   const monthlyEq = getMonthlyEquivalent(option);
                   const showYearlyBadge = option.kind === "yearly" && annualSavingsPct !== null;
+                  const planMeta =
+                    option.kind === "yearly" && monthlyEq
+                      ? `Just ${monthlyEq.replace("/mo", " per month")}`
+                      : `Billed every ${option.period}`;
                   return (
                     <label
                       key={option.id}
@@ -1928,18 +1889,12 @@ export function PremiumPaywall() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="paywall-plan-name">
-                            {planDisplayName(option.kind, option.title)}
-                          </span>
+                          <span className="paywall-plan-name">{primaryPlanName(option.kind)}</span>
                           {showYearlyBadge && (
                             <span className="paywall-plan-badge">Save {annualSavingsPct}%</span>
                           )}
                         </div>
-                        <p className="paywall-plan-meta">
-                          {option.trialDays > 0
-                            ? `${option.trialDays}-day free trial available`
-                            : `Billed every ${option.period} · Cancel anytime`}
-                        </p>
+                        <p className="paywall-plan-meta">{planMeta}</p>
                         {option.billingNote && (
                           <p className="paywall-plan-note">{option.billingNote}</p>
                         )}
@@ -1956,7 +1911,6 @@ export function PremiumPaywall() {
                           )}
                           <span className="paywall-plan-period"> / {option.period}</span>
                         </div>
-                        {monthlyEq && <div className="paywall-plan-monthly">{monthlyEq}</div>}
                       </div>
                     </label>
                   );
@@ -1965,61 +1919,36 @@ export function PremiumPaywall() {
             )}
 
             {plan && (
-              <div className="paywall-terms-card">
-                <div className="paywall-terms-title">
-                  <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>{plan.trialDays > 0 ? "Your free trial" : "Billing summary"}</span>
-                </div>
+              <div className="paywall-billing">
+                <h3>{plan.trialDays > 0 ? "How your free trial works" : "Billing summary"}</h3>
                 {plan.trialDays > 0 ? (
                   <>
-                    <p className="paywall-terms-copy">
-                      Pay <strong>{zeroToday}</strong> today. After your trial ends on{" "}
-                      <strong>{formatTrialEndDate(plan.trialDays)}</strong>, your subscription
-                      renews at <strong>{effectivePlanPrice}</strong> per {plan.period} unless
-                      cancelled.
-                    </p>
-                    <p className="paywall-fine-print">
-                      Cancel at least 24 hours before renewal in Google Play Subscriptions, Apple
-                      Account Settings, or MealMate Profile.
-                    </p>
-                    <div className="paywall-reminder">
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                        <div>
-                          <label htmlFor="trial-reminder-toggle" className="paywall-reminder-label">
-                            Remind me before my trial ends.
-                          </label>
-                          <p className="paywall-plan-note">
-                            We&apos;ll send a reminder before renewal when notifications are
-                            enabled.
-                          </p>
-                        </div>
+                    <div className="paywall-timeline">
+                      <div className="paywall-timeline-step">
+                        <span className="paywall-timeline-date">Today</span>
+                        <p>
+                          Start your {plan.trialDays}-day free trial. Pay{" "}
+                          <strong>{zeroToday}</strong> today. No charge during the trial.
+                        </p>
                       </div>
-                      <button
-                        id="trial-reminder-toggle"
-                        type="button"
-                        role="switch"
-                        aria-checked={reminderEnabled}
-                        aria-label="Remind me before my trial ends."
-                        disabled={reminderBusy}
-                        onClick={() => void handleToggleReminder()}
-                        className={`paywall-switch ${reminderEnabled ? "on" : ""}`}
-                      >
-                        <span />
-                      </button>
+                      <div className="paywall-timeline-step">
+                        <span className="paywall-timeline-date">
+                          {formatTrialEndDate(plan.trialDays)}
+                        </span>
+                        <p>
+                          Billing starts at <strong>{effectivePlanPrice}</strong> per {plan.period}{" "}
+                          unless you cancel before.
+                        </p>
+                      </div>
                     </div>
-                    {reminderStatus && <p className="paywall-reminder-ok">{reminderStatus}</p>}
-                    {reminderWarning && (
-                      <p role="alert" className="paywall-reminder-warn">
-                        {reminderWarning}
-                      </p>
-                    )}
+                    <p className="paywall-renewal">
+                      Subscription renews automatically. Cancel anytime in Google Play.
+                    </p>
                   </>
                 ) : (
-                  <p className="paywall-terms-copy">
+                  <p className="paywall-billing-copy">
                     <strong>{effectivePlanPrice}</strong> due today, then renews automatically at{" "}
-                    <strong>{effectivePlanPrice}</strong> per {plan.period} unless cancelled. Cancel
-                    anytime in your store settings.
+                    <strong>{effectivePlanPrice}</strong> per {plan.period} unless cancelled.
                   </p>
                 )}
               </div>
@@ -2104,98 +2033,79 @@ export function PremiumPaywall() {
                 {message}
               </p>
             )}
-          </section>
 
-          <details className="paywall-compare">
-            <summary>Compare Free vs MealMate Premium</summary>
-            <div className="paywall-compare-table">
-              {[
-                {
-                  feature: "Curated recipes, ratings & Cookbook collections",
-                  free: "Included",
-                  premium: "Included",
-                },
-                {
-                  feature: "Mia AI cooking guidance",
-                  free: "3 messages / day",
-                  premium: "Unlimited + Voice Mode",
-                },
-                {
-                  feature: "AI recipe generation",
-                  free: "2 recipes / day",
-                  premium: "Unlimited",
-                },
-                {
-                  feature: "Weekly meal planner & auto grocery lists",
-                  free: "Manual planning",
-                  premium: "Full AI Plan & Shop + Aisle Sort",
-                },
-                {
-                  feature: "Smart pantry tracking & expiry alerts",
-                  free: "—",
-                  premium: "Included",
-                },
-                {
-                  feature: "Pricing",
-                  free: "Free forever",
-                  premium: yearlyPlan
-                    ? `${yearlyPlan.price}/${yearlyPlan.period}${annualSavingsPct ? ` (Save ${annualSavingsPct}%)` : ""}`
-                    : monthlyPlan
-                      ? `${monthlyPlan.price}/${monthlyPlan.period}`
-                      : "Live store rate",
-                },
-              ].map((row) => (
-                <div key={row.feature} className="paywall-compare-row">
-                  <span>{row.feature}</span>
-                  <span>{row.free}</span>
-                  <strong>{row.premium}</strong>
+            <details className="paywall-more-options">
+              <summary>More options</summary>
+              {plan && plan.trialDays > 0 && (
+                <div className="paywall-reminder">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div>
+                      <label htmlFor="trial-reminder-toggle" className="paywall-reminder-label">
+                        Remind me before my trial ends.
+                      </label>
+                      <p className="paywall-plan-note">
+                        We&apos;ll send a reminder before renewal when notifications are enabled.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    id="trial-reminder-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={reminderEnabled}
+                    aria-label="Remind me before my trial ends."
+                    disabled={reminderBusy}
+                    onClick={() => void handleToggleReminder()}
+                    className={`paywall-switch ${reminderEnabled ? "on" : ""}`}
+                  >
+                    <span />
+                  </button>
                 </div>
-              ))}
-            </div>
-          </details>
-
-          <footer className="paywall-footer">
-            <span className="paywall-footer-trust">
-              <Lock size={13} aria-hidden="true" />
-              {store?.provider === "whop"
-                ? "Verified Whop checkout & subscription billing"
-                : "Verified RevenueCat & store billing"}
-            </span>
-            <div className="paywall-footer-links">
-              <button
-                type="button"
-                onClick={() => void perform("restore")}
-                disabled={busy || loading || !online || !store}
-              >
-                Restore Purchases
-              </button>
-              <Link to="/legal/terms">Terms of Service</Link>
-              <Link to="/legal/privacy">Privacy Policy</Link>
-              <Link to="/support">Help &amp; Manage Subscription</Link>
-            </div>
-            <p>
-              Subscriptions automatically renew for the selected billing period at the stated rate
-              unless cancelled at least 24 hours before the end of the current period or free trial.
-              Manage or cancel anytime in Google Play, the Apple App Store, or your MealMate account
-              settings.
-            </p>
-          </footer>
+              )}
+              {reminderStatus && <p className="paywall-reminder-ok">{reminderStatus}</p>}
+              {reminderWarning && (
+                <p role="alert" className="paywall-reminder-warn">
+                  {reminderWarning}
+                </p>
+              )}
+              {exitOfferAvailable && (
+                <button
+                  type="button"
+                  onClick={() => setStage("exit")}
+                  className="paywall-more-link"
+                >
+                  View limited 20% offer
+                </button>
+              )}
+              {userId ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    void import("@/hooks/use-session")
+                      .then((m) => m.signOutUnified())
+                      .catch(() => undefined)
+                      .finally(() => {
+                        queryClient.clear();
+                        void navigate({ to: "/auth", replace: true });
+                      });
+                  }}
+                  className="paywall-more-link"
+                >
+                  Switch account
+                </button>
+              ) : (
+                <Link to="/auth" search={{ mode: "signin" }} className="paywall-more-link">
+                  Sign in
+                </Link>
+              )}
+            </details>
+          </section>
         </div>
 
-        <div className="paywall-sticky-dock">
+        <div className="paywall-sticky-dock paywall-sticky-dock-primary">
           <div className="paywall-dock-inner">
-            <div className="paywall-dock-summary">
-              <span>
-                <Lock size={12} aria-hidden="true" /> Secure subscription. Cancel anytime.
-              </span>
-              {plan && (
-                <strong>
-                  {hasTrial
-                    ? `${zeroToday} today · then ${effectivePlanPrice}/${plan.period}`
-                    : `${effectivePlanPrice} / ${plan.period}`}
-                </strong>
-              )}
-            </div>
             <button
               type="button"
               className="paywall-cta"
@@ -2206,15 +2116,22 @@ export function PremiumPaywall() {
               }
               onClick={() => void perform(pendingVerification ? "verify" : "purchase")}
             >
-              {busy ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <>
-                  <span>{ctaLabel}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </>
-              )}
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <span>{ctaLabel}</span>}
             </button>
+            <p className="paywall-reassurance">
+              Cancel anytime. Terms and subscription details apply.
+            </p>
+            <div className="paywall-dock-links">
+              <button
+                type="button"
+                onClick={() => void perform("restore")}
+                disabled={busy || loading || !online || !store}
+              >
+                Restore Purchases
+              </button>
+              <Link to="/legal/terms">Terms</Link>
+              <Link to="/legal/privacy">Privacy</Link>
+            </div>
             {plan && (
               <p className="paywall-dock-terms">
                 {hasTrial
@@ -2229,7 +2146,7 @@ export function PremiumPaywall() {
       {/* View All Plans Comparison Modal */}
       {allPlansOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="all-plans-title"
