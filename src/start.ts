@@ -71,7 +71,7 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, reque
     const baseCsp = [
       "default-src 'self'",
       ...(consumerVoice ? ["worker-src 'self' blob:"] : []),
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://js.stripe.com https://cdn.paddle.com https://sdk.revenuecat-static.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://js.stripe.com https://cdn.paddle.com https://sdk.revenuecat-static.com https://www.googletagmanager.com https://static.cloudflareinsights.com",
       `frame-src 'self' ${firebaseFrameSources} https://accounts.google.com https://js.stripe.com https://hooks.stripe.com https://*.paddle.com https://*.revenuecat.com https://*.whop.com`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
