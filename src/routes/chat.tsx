@@ -16,7 +16,6 @@ import {
 import { ChefMascot } from "@/components/chef-mascot";
 import { CookingInput } from "@/components/cooking-input";
 import { MiaThoughtBubble } from "@/components/mia-thought-bubble";
-import { MiaWelcomeCard } from "@/components/mia-welcome-card";
 import { useMia } from "@/hooks/use-mia";
 import { usePremium } from "@/hooks/use-premium";
 import { FREE_MIA_SEARCH_LIMIT, MIA_FREE_LIMIT_ERROR_CODE } from "@/lib/freemium";
@@ -158,17 +157,16 @@ function ChatPage() {
       )}
 
       {turns.length === 0 ? (
-        <MiaWelcomeCard mood={mia.mood} />
+        <div className="flex flex-col items-center py-4 text-center">
+          <ChefMascot mood={mia.mood} interactive className="h-44 w-44" />
+          <h1 className="mt-5 font-display text-3xl">Your little kitchen companion.</h1>
+          <p className="mt-2 text-sm text-muted-foreground">What&apos;s cooking, Chef?</p>
+        </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-secondary/70">
-              <ChefMascot mood={mia.mood} className="h-8 w-8" />
-            </span>
-            <div>
-              <h1 className="font-display text-xl leading-none">Mia</h1>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Your kitchen companion</p>
-            </div>
+            <ChefMascot mood={mia.mood} className="h-9 w-9" />
+            <h1 className="font-display text-2xl">Mia</h1>
           </div>
           <Button
             type="button"
