@@ -1,6 +1,7 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import {
+  FieldValue,
   getFirestore,
   Timestamp,
   type DocumentData,
@@ -162,6 +163,43 @@ export function getFirebaseAdminConfigStatus() {
     usesPreviewDatabaseFallback,
     error,
   };
+}
+
+/**
+ * Atomically increment user gamification counters. Used by the server-only XP
+ * engine; clients never write user_stats directly.
+ */
+export async function incrementUserStats(
+  userId: string,
+  increments: Record<string, number>,
+  values: Record<string, unknown> = {},
+) {
+  const { db } = getServices();
+  const collectionRef = db.collection("user_stats");
+  const snapshot = await collectionRef.where("user_id", "==", userId).limit(1).get();
+  const now = new Date().toISOString();
+  const existing = snapshot.docs[0];
+  if (existing) {
+    const update: Record<string, unknown> = { ...values, updated_at: now };
+    for (const [field, amount] of Object.entries(increments)) {
+      update[field] = FieldValue.increment(amount);
+    }
+    await existing.ref.set(update, { merge: true });
+    return;
+  }
+  const create: Record<string, unknown> = {
+    user_id: userId,
+    total_xp: 0,
+    current_streak: 0,
+    longest_streak: 0,
+    created_at: now,
+    ...values,
+    updated_at: now,
+  };
+  for (const [field, amount] of Object.entries(increments)) {
+    create[field] = Number(create[field] ?? 0) + amount;
+  }
+  await collectionRef.add(create);
 }
 
 const USER_SUBCOLLECTIONS: Record<string, string> = {

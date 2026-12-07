@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { awardXp } from "@/lib/xp.functions";
+import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 
 export const Route = createFileRoute("/list")({
   head: () => ({

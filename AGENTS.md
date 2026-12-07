@@ -20,3 +20,9 @@
 - RecipeImage renders stored/curated media only; explicit search events call authenticated ensureRecipeImage and bulk backfill stays disabled, preventing browse-driven image costs.
 - The shared bottom navigation always has exactly Home, Dining, AI Chef, Planner, and Profile; Pantry remains accessible through AI Chef.
 - Keep typography and admin/onboarding presentation tokens in the global stylesheet; expand the shared shell only for the admin workspace so analytics have room without changing consumer layouts.
+
+- Rewards, achievements, levels and challenges live in `src/lib/rewards.ts`; keep XP/points definitions there and let `src/lib/xp.ts` re-export them. Why: one source of truth for Mia celebrations, the Rewards Centre, profile cards and history.
+- XP and achievements are written only by server functions (`src/lib/xp.server.ts`) with deterministic `dedupe_key` values. Client calls go through `awardXpWithCelebration`; never trust client-supplied point totals.
+- The Rewards Centre is `/rewards` with `/rewards/history`; Settings and the profile gamification card link to it. The global celebration host is mounted in `src/routes/__root.tsx` so every genuine award can show Mia and the share card.
+- Action point values can be overridden in Firestore `app_settings/reward_points` (a map of action name to points); challenge rewards come from the `challenges.xp_reward` field. Keep server-side validation for recipe, meal-plan and collection entity IDs.
+- New rewards collections (`xp_events`, `user_achievements`, `user_stats`, `user_challenges`, `achievement_shares`) stay server-only through the default-deny Firestore rule; do not add client writes.

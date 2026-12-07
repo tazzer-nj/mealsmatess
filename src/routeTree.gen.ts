@@ -32,6 +32,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestaurantsRouteImport } from './routes/restaurants'
+import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SupportRouteImport } from './routes/support'
@@ -49,6 +50,7 @@ import { Route as PartnerDashboardRouteImport } from './routes/partner.dashboard
 import { Route as PremiumCompleteRouteImport } from './routes/premium.complete'
 import { Route as RecipeSlugRouteImport } from './routes/recipe.$slug'
 import { Route as RestaurantSlugRouteImport } from './routes/restaurant.$slug'
+import { Route as RewardsHistoryRouteImport } from './routes/rewards_.history'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth.callback'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth.logout'
 import { Route as ApiAuthSessionRouteImport } from './routes/api/auth.session'
@@ -180,6 +182,11 @@ const RestaurantsRoute = RestaurantsRouteImport.update({
   path: '/restaurants',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RewardsRoute = RewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScanRoute = ScanRouteImport.update({
   id: '/scan',
   path: '/scan',
@@ -263,6 +270,11 @@ const RecipeSlugRoute = RecipeSlugRouteImport.update({
 const RestaurantSlugRoute = RestaurantSlugRouteImport.update({
   id: '/restaurant/$slug',
   path: '/restaurant/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RewardsHistoryRoute = RewardsHistoryRouteImport.update({
+  id: '/rewards_/history',
+  path: '/rewards/history',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
@@ -369,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/recipes': typeof RecipesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restaurants': typeof RestaurantsRoute
+  '/rewards': typeof RewardsRoute
   '/scan': typeof ScanRoute
   '/settings': typeof SettingsRoute
   '/support': typeof SupportRoute
@@ -386,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/premium/complete': typeof PremiumCompleteRoute
   '/recipe/$slug': typeof RecipeSlugRoute
   '/restaurant/$slug': typeof RestaurantSlugRoute
+  '/rewards/history': typeof RewardsHistoryRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
@@ -426,6 +440,7 @@ export interface FileRoutesByTo {
   '/recipes': typeof RecipesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restaurants': typeof RestaurantsRoute
+  '/rewards': typeof RewardsRoute
   '/scan': typeof ScanRoute
   '/settings': typeof SettingsRoute
   '/support': typeof SupportRoute
@@ -443,6 +458,7 @@ export interface FileRoutesByTo {
   '/premium/complete': typeof PremiumCompleteRoute
   '/recipe/$slug': typeof RecipeSlugRoute
   '/restaurant/$slug': typeof RestaurantSlugRoute
+  '/rewards/history': typeof RewardsHistoryRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
@@ -484,6 +500,7 @@ export interface FileRoutesById {
   '/recipes': typeof RecipesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restaurants': typeof RestaurantsRoute
+  '/rewards': typeof RewardsRoute
   '/scan': typeof ScanRoute
   '/settings': typeof SettingsRoute
   '/support': typeof SupportRoute
@@ -501,6 +518,7 @@ export interface FileRoutesById {
   '/premium/complete': typeof PremiumCompleteRoute
   '/recipe/$slug': typeof RecipeSlugRoute
   '/restaurant/$slug': typeof RestaurantSlugRoute
+  '/rewards_/history': typeof RewardsHistoryRoute
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
@@ -543,6 +561,7 @@ export interface FileRouteTypes {
     | '/recipes'
     | '/reset-password'
     | '/restaurants'
+    | '/rewards'
     | '/scan'
     | '/settings'
     | '/support'
@@ -560,6 +579,7 @@ export interface FileRouteTypes {
     | '/premium/complete'
     | '/recipe/$slug'
     | '/restaurant/$slug'
+    | '/rewards/history'
     | '/api/auth/callback'
     | '/api/auth/logout'
     | '/api/auth/session'
@@ -600,6 +620,7 @@ export interface FileRouteTypes {
     | '/recipes'
     | '/reset-password'
     | '/restaurants'
+    | '/rewards'
     | '/scan'
     | '/settings'
     | '/support'
@@ -617,6 +638,7 @@ export interface FileRouteTypes {
     | '/premium/complete'
     | '/recipe/$slug'
     | '/restaurant/$slug'
+    | '/rewards/history'
     | '/api/auth/callback'
     | '/api/auth/logout'
     | '/api/auth/session'
@@ -657,6 +679,7 @@ export interface FileRouteTypes {
     | '/recipes'
     | '/reset-password'
     | '/restaurants'
+    | '/rewards'
     | '/scan'
     | '/settings'
     | '/support'
@@ -674,6 +697,7 @@ export interface FileRouteTypes {
     | '/premium/complete'
     | '/recipe/$slug'
     | '/restaurant/$slug'
+    | '/rewards_/history'
     | '/api/auth/callback'
     | '/api/auth/logout'
     | '/api/auth/session'
@@ -715,6 +739,7 @@ export interface RootRouteChildren {
   RecipesRoute: typeof RecipesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestaurantsRoute: typeof RestaurantsRoute
+  RewardsRoute: typeof RewardsRoute
   ScanRoute: typeof ScanRoute
   SettingsRoute: typeof SettingsRoute
   SupportRoute: typeof SupportRoute
@@ -728,6 +753,7 @@ export interface RootRouteChildren {
   OrderIdRoute: typeof OrderIdRoute
   RecipeSlugRoute: typeof RecipeSlugRoute
   RestaurantSlugRoute: typeof RestaurantSlugRoute
+  RewardsHistoryRoute: typeof RewardsHistoryRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
@@ -908,6 +934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RestaurantsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rewards': {
+      id: '/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof RewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/scan': {
       id: '/scan'
       path: '/scan'
@@ -1025,6 +1058,13 @@ declare module '@tanstack/react-router' {
       path: '/restaurant/$slug'
       fullPath: '/restaurant/$slug'
       preLoaderRoute: typeof RestaurantSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rewards_/history': {
+      id: '/rewards_/history'
+      path: '/rewards/history'
+      fullPath: '/rewards/history'
+      preLoaderRoute: typeof RewardsHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/callback': {
@@ -1193,6 +1233,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecipesRoute: RecipesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestaurantsRoute: RestaurantsRoute,
+  RewardsRoute: RewardsRoute,
   ScanRoute: ScanRoute,
   SettingsRoute: SettingsRoute,
   SupportRoute: SupportRoute,
@@ -1206,6 +1247,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrderIdRoute: OrderIdRoute,
   RecipeSlugRoute: RecipeSlugRoute,
   RestaurantSlugRoute: RestaurantSlugRoute,
+  RewardsHistoryRoute: RewardsHistoryRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthSessionRoute: ApiAuthSessionRoute,

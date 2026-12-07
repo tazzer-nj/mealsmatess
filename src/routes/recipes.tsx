@@ -38,6 +38,7 @@ import {
   submitUserStory,
 } from "@/lib/community.functions";
 import { unlockStatusAchievement } from "@/lib/xp.functions";
+import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 import { RecipeCard } from "@/components/recipe-card";
 import { MiaLoadingCard } from "@/components/mia-loading-card";
 import { Button } from "@/components/ui/button";
@@ -431,6 +432,7 @@ function RecipesPage() {
           .insert({ user_id: user.id, recipe_id: recipeId });
         if (error) throw error;
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => undefined);
+        void awardXp({ data: { action: "recipe_saved", entityId: recipeId } }).catch(() => {});
         mia?.reactToAction("recipe_saved", { recipeName });
       }
       void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);

@@ -33,7 +33,7 @@ export function GamificationCard() {
   const todayIso = new Date().toISOString().slice(0, 10);
   const weekAgoIso = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["gamification"],
     queryFn: () => getGamification(),
     enabled: !!user,
@@ -68,6 +68,20 @@ export function GamificationCard() {
   if (!user) return null;
 
   const level = data?.level;
+  if (isError) {
+    return (
+      <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
+        <p className="text-sm font-semibold">Rewards are taking a breather</p>
+        <p className="text-xs text-muted-foreground">
+          Your points and badges are safe. Try again in a moment.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </section>
+    );
+  }
+
   if (isLoading || !data || !level) {
     return (
       <div className="space-y-3 rounded-3xl border border-border bg-card p-5">
@@ -338,6 +352,16 @@ export function GamificationCard() {
           )}
         </div>
       </div>
+
+      <Link
+        to="/rewards"
+        className="flex min-h-11 items-center justify-between rounded-2xl border border-border bg-secondary/50 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+      >
+        <span className="inline-flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-primary" /> Open Rewards Centre
+        </span>
+        <span className="text-primary">→</span>
+      </Link>
 
       {/* Recent XP */}
       {data.recentEvents.length > 0 && (
