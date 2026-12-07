@@ -41,7 +41,7 @@ import {
   aiPlanAndShop,
 } from "@/lib/planner.functions";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
-import { awardXp } from "@/lib/xp.functions";
+import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 import { dispatchAnalyticsEvent } from "@/lib/analytics-events";
 import { getCurrentWeekKey } from "@/lib/psychology";
 import {
@@ -272,6 +272,9 @@ function PlannerPage() {
         ...(fav?.recipes?.name ? { custom_name: fav.recipes.name } : {}),
       });
       if (error) throw error;
+      void awardXp({
+        data: { action: "meal_planned", entityId: `${day}:${mealType}:${recipeId}` },
+      }).catch(() => undefined);
       setAddingDay(null);
       setRecipeId("");
       await refresh();

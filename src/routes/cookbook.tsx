@@ -30,7 +30,8 @@ import {
   myCollectionsQuery,
   toggleRecipeInCollection,
 } from "@/lib/psychology-storage";
-import { awardXp, unlockStatusAchievement } from "@/lib/xp.functions";
+import { unlockStatusAchievement } from "@/lib/xp.functions";
+import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 import { dispatchAnalyticsEvent } from "@/lib/analytics-events";
 import type { RecipeCollection } from "@/lib/psychology";
 import {

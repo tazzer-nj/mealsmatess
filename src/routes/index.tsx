@@ -69,7 +69,8 @@ import { getSeasonalCollectionsForDate } from "@/lib/seasonal-collections";
 import { computeEndowedProgress, getCurrentWeekKey } from "@/lib/psychology";
 import { myWeeklyGoalQuery, togglePlannedMealCompleted } from "@/lib/psychology-storage";
 import { dispatchAnalyticsEvent } from "@/lib/analytics-events";
-import { awardXp, unlockStatusAchievement } from "@/lib/xp.functions";
+import { unlockStatusAchievement } from "@/lib/xp.functions";
+import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 import type { CatalogRecipe } from "@/lib/recipe-catalog";
 
 export const Route = createFileRoute("/")({
@@ -332,6 +333,7 @@ function Index() {
           entityId: recipeId,
         });
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => {});
+        void awardXp({ data: { action: "recipe_saved", entityId: recipeId } }).catch(() => {});
         toast.success("Saved to your cookbook");
       }
       void queryClient.invalidateQueries({ queryKey: ["favorites"] }).catch(() => undefined);

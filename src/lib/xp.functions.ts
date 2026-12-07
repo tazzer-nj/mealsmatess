@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 
+const timeZoneSchema = z.string().min(1).max(64).optional();
+
 /**
  * Client-facing XP surface. xp.server.ts owns the service-role client
  * (xp_events is write-locked for end users by RLS, so XP writes must
@@ -9,9 +11,10 @@ import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
  */
 export const getGamification = createServerFn({ method: "GET" })
   .middleware([requireFirebaseAuth])
-  .handler(async ({ context }) => {
+  .validator((v: unknown) => z.object({ timeZone: timeZoneSchema }).optional().parse(v) ?? {})
+  .handler(async ({ data, context }) => {
     const { fetchGamification } = await import("@/lib/xp.server");
-    return fetchGamification(context.userId);
+    return fetchGamification(context.userId, data.timeZone);
   });
 
 /**
@@ -21,6 +24,8 @@ export const getGamification = createServerFn({ method: "GET" })
  */
 const CLIENT_ACTIONS = [
   "recipe_cooked",
+  "recipe_saved",
+  "meal_planned",
   "planned_meal_completed",
   "grocery_list_completed",
   "weekly_plan_completed",
@@ -34,13 +39,17 @@ export const awardXp = createServerFn({ method: "POST" })
       .object({
         action: z.enum(CLIENT_ACTIONS),
         entityId: z.string().max(120).optional(),
+        timeZone: timeZoneSchema,
       })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
-    const { awardXpFor, dayKey } = await import("@/lib/xp.server");
-    const refKey = data.entityId ? `${data.entityId}:${dayKey()}` : `${context.userId}:${dayKey()}`;
-    return awardXpFor(firebaseUserId(context.userId), data.action, refKey);
+    const { awardXpFor, dayKey, validateClientXpAction } = await import("@/lib/xp.server");
+    await validateClientXpAction(context.userId, data.action, data.entityId);
+    const refKey = data.entityId
+      ? `${data.entityId}:${dayKey(new Date(), data.timeZone)}`
+      : `${context.userId}:${dayKey(new Date(), data.timeZone)}`;
+    return awardXpFor(context.userId, data.action, refKey, {}, data.timeZone);
   });
 
 export const unlockStatusAchievement = createServerFn({ method: "POST" })
@@ -48,7 +57,7 @@ export const unlockStatusAchievement = createServerFn({ method: "POST" })
   .validator((v: unknown) =>
     z
       .object({
-        code: z.enum(["kitchen_explorer", "recipe_collector"]),
+        code: z.enum(["kitchen_explorer", "recipe_collector", "grocery_5"]),
       })
       .parse(v),
   )
@@ -58,9 +67,38 @@ export const unlockStatusAchievement = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-function firebaseUserId(userId: string) {
-  return userId;
-}
+export const getRewardsHistory = createServerFn({ method: "GET" })
+  .middleware([requireFirebaseAuth])
+  .validator(
+    (v: unknown) =>
+      z
+        .object({
+          limit: z.number().int().min(1).max(100).optional(),
+          offset: z.number().int().min(0).optional(),
+        })
+        .optional()
+        .parse(v) ?? {},
+  )
+  .handler(async ({ data, context }) => {
+    const { fetchRewardsHistory } = await import("@/lib/xp.server");
+    return fetchRewardsHistory(context.userId, data);
+  });
+
+export const recordAchievementShare = createServerFn({ method: "POST" })
+  .middleware([requireFirebaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({
+        code: z.string().min(1).max(80),
+        channel: z.string().min(1).max(40),
+        size: z.string().min(1).max(40),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const { recordAchievementShare: record } = await import("@/lib/xp.server");
+    return record(context.userId, data);
+  });
 
 export const claimElite = createServerFn({ method: "POST" })
   .middleware([requireFirebaseAuth])

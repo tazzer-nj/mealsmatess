@@ -34,6 +34,7 @@ import { LocaleProvider } from "@/components/locale-provider";
 import { UpgradeModalProvider } from "@/components/upgrade-modal";
 import { ConsumerAccessGate } from "@/components/consumer-access-gate";
 import { GlobalLoadingCompanion } from "@/components/global-loading-companion";
+import { AchievementCelebrationHost } from "@/components/achievement-celebration-host";
 import { WebMcpProvider } from "@/components/web-mcp-provider";
 import { useShellMetrics } from "@/hooks/use-shell-metrics";
 import { useExternalLinkInterceptor } from "@/hooks/use-external-link-interceptor";
@@ -422,6 +423,7 @@ function RootComponent() {
                           </div>
                           {hideConsumerChrome ? null : <BottomNav />}
                           <GlobalLoadingCompanion />
+                          <AchievementCelebrationHost />
                         </div>
                       </MiaProvider>
                     </ConsumerAccessGate>

@@ -57,7 +57,8 @@ const CookingMode = lazy(() =>
 );
 import { RecipeImage } from "@/components/recipe-image";
 import { ChangeImageButton, ImageCredit } from "@/components/recipe-image-tools";
-import { awardXp, unlockStatusAchievement } from "@/lib/xp.functions";
+import { unlockStatusAchievement } from "@/lib/xp.functions";
+import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -485,6 +486,7 @@ function RecipePage() {
           entityId: r.id,
         });
         void unlockStatusAchievement({ data: { code: "recipe_collector" } }).catch(() => {});
+        void awardXp({ data: { action: "recipe_saved", entityId: r.id } }).catch(() => {});
       }
     } catch {
       queryClient.setQueryData(["favorites"], previous);
@@ -612,6 +614,12 @@ function RecipePage() {
         custom_name: r.name,
       });
       if (error) throw error;
+      void awardXp({
+        data: {
+          action: "meal_planned",
+          entityId: `${planDate}:${planMealType}:${r.id}`,
+        },
+      }).catch(() => undefined);
       void queryClient.invalidateQueries({ queryKey: ["planner"] }).catch(() => undefined);
       setPlannerOpen(false);
       toast.success(`Scheduled ${r.name} for ${planMealType}`, {

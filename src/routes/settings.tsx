@@ -37,6 +37,7 @@ import { usePremium } from "@/hooks/use-premium";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useTheme } from "@/components/theme-provider";
 import { ThemeGallery } from "@/components/theme-gallery";
+import { RewardsSummaryCard } from "@/components/rewards-summary-card";
 import { APP_FONTS, type AppFontId } from "@/lib/app-fonts";
 import { createPurchaseSession, verifyMyPremium } from "@/lib/billing.functions";
 import { withTimeout } from "@/lib/async-timeout";
@@ -1451,6 +1452,22 @@ function SettingsPage() {
               )}
             </div>
           </div>
+        </section>
+
+        {/* 3. REWARDS */}
+        <section aria-labelledby="section-rewards">
+          <div className="mb-3 flex items-center justify-between">
+            <h2
+              id="section-rewards"
+              className="text-xs font-medium uppercase tracking-widest text-muted-foreground"
+            >
+              Rewards &amp; Achievements
+            </h2>
+            <Link to="/rewards" className="text-xs font-semibold text-primary">
+              Open centre
+            </Link>
+          </div>
+          <RewardsSummaryCard />
         </section>
 
         {/* 3. PREFERENCES */}
