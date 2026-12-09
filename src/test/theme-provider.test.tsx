@@ -328,12 +328,11 @@ describe("Theme registry & global ThemeProvider", () => {
     expect(document.documentElement.dataset["appTheme"]).toBe("matcha");
   });
 
-  it("boots onboarding in the default theme even when another theme is saved", () => {
+  it("boots onboarding with the saved theme so preferences apply everywhere", () => {
     localStorage.setItem(THEME_V2_STORAGE_KEY, "ocean");
     window.history.pushState({}, "", "/onboarding");
     window.eval(THEME_BOOT_SCRIPT);
-    expect(document.documentElement.dataset["appTheme"]).toBe("classic-light");
-    expect(document.documentElement.style.getPropertyValue("--background")).toBe("#fbf7ef");
+    expect(document.documentElement.dataset["appTheme"]).toBe("ocean");
     window.history.pushState({}, "", "/");
   });
 
