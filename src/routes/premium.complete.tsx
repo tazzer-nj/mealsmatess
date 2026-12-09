@@ -6,7 +6,6 @@ import { useSession } from "@/hooks/use-session";
 import { authRedirectSearch } from "@/lib/auth-redirect";
 import { verifyWhopCheckoutCompletion } from "@/lib/whop-client";
 import { withTimeout } from "@/lib/async-timeout";
-import { getIntroCompletion } from "@/lib/billing.functions";
 import { MealMateLogo } from "@/components/mealmate-logo";
 
 export const Route = createFileRoute("/premium/complete")({
@@ -95,12 +94,7 @@ function PremiumCompletePage() {
   }, [statusParam, paymentId, sessionLoading, user?.id]);
 
   async function continueToApp() {
-    const introDone = await withTimeout(
-      getIntroCompletion(),
-      5_000,
-      "Tour status check timed out.",
-    ).catch(() => false);
-    await navigate({ to: introDone ? "/" : "/welcome", replace: true });
+    await navigate({ to: "/", replace: true });
   }
 
   return (

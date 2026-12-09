@@ -28,12 +28,7 @@ import {
 import { useSession } from "@/hooks/use-session";
 import { usePremium } from "@/hooks/use-premium";
 import { usePreferences } from "@/hooks/use-preferences";
-import {
-  createPurchaseSession,
-  getIntroCompletion,
-  verifyCheckout,
-  verifyMyPremium,
-} from "@/lib/billing.functions";
+import { createPurchaseSession, verifyCheckout, verifyMyPremium } from "@/lib/billing.functions";
 import {
   calculateAnnualSavingsPercent,
   formatZeroToday,
@@ -341,7 +336,9 @@ export function PremiumPaywall() {
   const [attempt, setAttempt] = useState(0);
   const [showSuccess, setShowSuccess] = useState(false);
   const [allPlansOpen, setAllPlansOpen] = useState(false);
-  const [stage, setStage] = useState<"primary" | "exit">("primary");
+  const [stage, setStage] = useState<"primary" | "exit">(() =>
+    searchParams.get("stage") === "exit" ? "exit" : "primary",
+  );
   const [closeVisible, setCloseVisible] = useState(false);
   const [exitingFree, setExitingFree] = useState(false);
   const [whopCheckout, setWhopCheckout] = useState<WhopCheckoutSessionResponse | null>(null);
@@ -363,6 +360,26 @@ export function PremiumPaywall() {
   const [reminderBusy, setReminderBusy] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
   const [reminderWarning, setReminderWarning] = useState<string | null>(null);
+
+  const urlStage = searchParams.get("stage") === "exit" ? "exit" : "primary";
+  useEffect(() => {
+    setStage(urlStage);
+  }, [urlStage]);
+
+  const showStage = useCallback(
+    (next: "primary" | "exit") => {
+      setStage(next);
+      void navigate({
+        to: "/premium",
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          ...(next === "exit" ? { stage: "exit" as const } : { stage: undefined }),
+        }),
+        replace: true,
+      });
+    },
+    [navigate],
+  );
 
   const lock = useRef(false);
   const currencyRef = useRef(currency);
@@ -500,12 +517,7 @@ export function PremiumPaywall() {
       await navigate({ to: "/auth", replace: true });
       return;
     }
-    const introDone = await getIntroCompletion().catch(() => false);
-    if (!introDone) {
-      await navigate({ to: "/welcome", replace: true });
-    } else {
-      await navigate({ to: "/", replace: true });
-    }
+    await navigate({ to: "/", replace: true });
   }, [navigate, userId]);
 
   useEffect(() => {
@@ -1678,7 +1690,7 @@ export function PremiumPaywall() {
                 <div className="mt-4 flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() => setStage("primary")}
+                    onClick={() => showStage("primary")}
                     className="paywall-secondary-cta"
                   >
                     Review standard plans
@@ -1795,8 +1807,8 @@ export function PremiumPaywall() {
           <button
             type="button"
             aria-label="Close"
-            disabled={exitingFree || busy}
-            onClick={() => void dismissToFreeMode()}
+            disabled={busy}
+            onClick={() => showStage("exit")}
             className="paywall-close paywall-close-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -1951,7 +1963,7 @@ export function PremiumPaywall() {
             {exitOfferAvailable && exitCheckoutPlan && (
               <button
                 type="button"
-                onClick={() => setStage("exit")}
+                onClick={() => showStage("exit")}
                 className="paywall-intro-offer"
               >
                 <span>First-year offer · {exitSavingsPct}% off</span>
@@ -2116,7 +2128,7 @@ export function PremiumPaywall() {
               {exitOfferAvailable && (
                 <button
                   type="button"
-                  onClick={() => setStage("exit")}
+                  onClick={() => showStage("exit")}
                   className="paywall-more-link"
                 >
                   View limited 20% offer

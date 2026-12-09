@@ -44,7 +44,7 @@ import { withTimeout } from "@/lib/async-timeout";
 import { redeemPromoCode } from "@/lib/premium.functions";
 import { loadBillingStore } from "@/lib/billing-client";
 import { useCurrency } from "@/lib/currency";
-import { deleteUser } from "firebase/auth";
+import { deleteUser, sendEmailVerification } from "firebase/auth";
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { auth, db, sendPasswordReset as sendFirebasePasswordReset } from "@/lib/firebase";
 import { firebaseData } from "@/lib/firebase-data";
@@ -216,6 +216,7 @@ function SettingsPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
+  const [sendingVerification, setSendingVerification] = useState(false);
 
   // Billing & promo state
   const [restoring, setRestoring] = useState(false);
@@ -710,6 +711,19 @@ function SettingsPage() {
         : [...prev.disliked_foods, clean],
     }));
     setDislikedDraft("");
+  }
+
+  async function handleResendVerification() {
+    if (!auth.currentUser || sendingVerification) return;
+    setSendingVerification(true);
+    try {
+      await sendEmailVerification(auth.currentUser);
+      toast.success("Verification email sent. Check your inbox.");
+    } catch {
+      toast.error("Could not send the verification email right now. Please try again.");
+    } finally {
+      setSendingVerification(false);
+    }
   }
 
   async function handlePasswordReset() {
@@ -1326,13 +1340,29 @@ function SettingsPage() {
                 <User size={15} />
                 <span>Email status</span>
               </div>
-              <span
-                className={`font-medium ${
-                  user?.emailVerified ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"
-                }`}
-              >
-                {user?.emailVerified ? "Verified" : "Unverified"}
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`font-medium ${
+                    user?.emailVerified
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-foreground"
+                  }`}
+                >
+                  {user?.emailVerified ? "Verified" : "Unverified"}
+                </span>
+                {!user?.emailVerified && user?.email && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={sendingVerification}
+                    onClick={() => void handleResendVerification()}
+                    className="h-7 rounded-lg border-border bg-secondary px-2 text-[11px] text-foreground hover:bg-muted"
+                  >
+                    {sendingVerification ? "Sending…" : "Resend"}
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </section>

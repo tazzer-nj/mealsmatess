@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { withTimeout } from "@/lib/async-timeout";
 import { updateProfile } from "firebase/auth";
 import { OnboardingLayout } from "@/components/onboarding-layout";
 import {
@@ -202,22 +203,30 @@ export function OnboardingWizard({
     const country = detectClientCountry();
 
     try {
-      await saveMyPreferences({
-        data: {
-          ...payload,
-          onboarding_completed: false,
-          platform,
-          country,
-        },
-      });
+      await withTimeout(
+        saveMyPreferences({
+          data: {
+            ...payload,
+            onboarding_completed: false,
+            platform,
+            country,
+          },
+        }),
+        12_000,
+        "Saving is taking too long.",
+      );
     } catch {
-      const savedDirect = await writeClientProfilePreferences(
-        userId,
-        {
-          ...payload,
-          onboarding_completed: false,
-        },
-        { platform, country },
+      const savedDirect = await withTimeout(
+        writeClientProfilePreferences(
+          userId,
+          {
+            ...payload,
+            onboarding_completed: false,
+          },
+          { platform, country },
+        ).catch(() => false),
+        8_000,
+        "Fallback save timed out.",
       ).catch(() => false);
       if (!savedDirect) {
         dirtyRef.current = true;
@@ -234,16 +243,15 @@ export function OnboardingWizard({
     }, AUTO_SAVE_DEBOUNCE_MS);
   }, [clearAutoSaveTimer, flushPartialToFirestore]);
 
-  const resolvePostOnboardingDestination = useCallback(async (): Promise<
-    "/welcome" | "/premium" | "/"
-  > => {
+  const resolvePostOnboardingDestination = useCallback(async (): Promise<"/premium" | "/"> => {
     try {
-      const { verifyMyPremium, getIntroCompletion } = await import("@/lib/billing.functions");
-      const access = await verifyMyPremium().catch(() => null);
-      if (access?.isPremium) {
-        const introDone = await getIntroCompletion().catch(() => hasSeenTour(userId));
-        return introDone ? "/" : "/welcome";
-      }
+      const { verifyMyPremium } = await import("@/lib/billing.functions");
+      const access = await withTimeout(
+        verifyMyPremium().catch(() => null),
+        10_000,
+        "Access check timed out.",
+      ).catch(() => null);
+      if (access?.isPremium) return "/";
     } catch {
       // Fall back to the saved local state below.
     }
@@ -274,10 +282,18 @@ export function OnboardingWizard({
         let remote: (FoodPreferences & { free_mode_entered?: boolean }) | null = null;
         let fetchError: unknown = null;
         try {
-          remote = await getMyPreferences();
+          remote = await withTimeout(
+            getMyPreferences(),
+            12_000,
+            "Loading your saved setup took too long.",
+          );
           if (!remote && auth.currentUser?.uid === userId) {
             try {
-              remote = await readClientProfilePreferences(userId);
+              remote = await withTimeout(
+                readClientProfilePreferences(userId),
+                8_000,
+                "Loading your local setup took too long.",
+              );
             } catch (clientErr) {
               fetchError = clientErr;
             }
@@ -285,7 +301,11 @@ export function OnboardingWizard({
         } catch (serverErr) {
           if (auth.currentUser?.uid === userId) {
             try {
-              remote = await readClientProfilePreferences(userId);
+              remote = await withTimeout(
+                readClientProfilePreferences(userId),
+                8_000,
+                "Loading your local setup took too long.",
+              );
             } catch (clientErr) {
               fetchError = clientErr ?? serverErr;
             }
@@ -568,18 +588,26 @@ export function OnboardingWizard({
         onboarding_completed: completed,
       };
       try {
-        await saveMyPreferences({
-          data: {
-            ...dataPayload,
+        await withTimeout(
+          saveMyPreferences({
+            data: {
+              ...dataPayload,
+              platform,
+              country,
+            },
+          }),
+          12_000,
+          "Saving is taking too long.",
+        );
+      } catch (serverErr) {
+        const savedDirect = await withTimeout(
+          writeClientProfilePreferences(userId, dataPayload, {
             platform,
             country,
-          },
-        });
-      } catch (serverErr) {
-        const savedDirect = await writeClientProfilePreferences(userId, dataPayload, {
-          platform,
-          country,
-        }).catch(() => false);
+          }).catch(() => false),
+          8_000,
+          "Fallback save timed out.",
+        ).catch(() => false);
         if (!savedDirect) throw serverErr;
       }
 
@@ -651,12 +679,8 @@ export function OnboardingWizard({
 
       return persistedPrefs;
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : completed
-            ? t("onboarding.finishError")
-            : t("onboarding.saveError");
+      console.error("[Onboarding] Failed to save progress:", error);
+      const message = completed ? t("onboarding.finishError") : t("onboarding.saveError");
       setStepError(message);
       toast.error(message);
       return null;

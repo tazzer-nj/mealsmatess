@@ -125,22 +125,9 @@ describe("Admin direct login access", () => {
     );
   });
 
-  it("requires email verification for admin and regular accounts at AuthGate", () => {
+  it("does not block email/password users on the verification screen during entry", () => {
     mocks.session = {
       user: { id: "uid-admin", email: "tatendamkhwanazi6@gmail.com", emailVerified: false },
-      loading: false,
-    };
-    const adminView = mount(
-      <AuthGate>
-        <div>Home Feed</div>
-      </AuthGate>,
-    );
-    expect(screen.getByText("Verify your email")).toBeInTheDocument();
-    expect(screen.queryByText("Home Feed")).not.toBeInTheDocument();
-    adminView.unmount();
-
-    mocks.session = {
-      user: { id: "uid-admin", email: "tatendamkhwanazi6@gmail.com", emailVerified: true },
       loading: false,
     };
     mount(
