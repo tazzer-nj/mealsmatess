@@ -12,6 +12,8 @@ import {
   Lock,
   LogOut,
   Mail,
+  Maximize2,
+  Minimize2,
   Share2,
   Shield,
   Star,
@@ -43,6 +45,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { GamificationCard } from "@/components/gamification-card";
 import { ThemePicker } from "@/components/theme-picker";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 import { ProfileAvatarUploader } from "@/components/profile-avatar-uploader";
 import { UserAvatar } from "@/components/resilient-image";
 import {
@@ -112,6 +115,7 @@ function SettingsPage() {
   const { user } = useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const fullscreen = useFullscreen();
   const [editProfileOpen, setEditProfileOpen] = useState(false);
 
   const notificationPreferences = useQuery({
@@ -421,6 +425,35 @@ function SettingsPage() {
       </div>
 
       <ThemePicker />
+      <Section
+        title="Display"
+        items={[
+          {
+            label: "Full screen",
+            description: fullscreen.supported
+              ? "Hide browser controls for a focused cooking view"
+              : "Install MealMate to open it full screen on this device",
+            icon: Maximize2,
+            trailing: (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!fullscreen.supported}
+                onClick={() => void fullscreen.toggle()}
+                className="rounded-xl border-border bg-secondary text-xs font-medium text-foreground hover:bg-muted"
+              >
+                {fullscreen.active ? (
+                  <Minimize2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {fullscreen.active ? "Exit" : "Enter"}
+              </Button>
+            ),
+          },
+        ]}
+      />
       <Section title="Profile & Controls" items={profileItems} />
       <Section title="Account" items={accountItems} />
 

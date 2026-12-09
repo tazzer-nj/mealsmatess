@@ -37,6 +37,7 @@ import { GlobalLoadingCompanion } from "@/components/global-loading-companion";
 import { AchievementCelebrationHost } from "@/components/achievement-celebration-host";
 import { WebMcpProvider } from "@/components/web-mcp-provider";
 import { useShellMetrics } from "@/hooks/use-shell-metrics";
+import { useFullscreenEntry } from "@/hooks/use-fullscreen-entry";
 import { useSession } from "@/hooks/use-session";
 import {
   myFavoritesQuery,
@@ -139,6 +140,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#fbf7ef" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-touch-fullscreen", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "MealMate" },
       { name: "application-name", content: "MealMate" },
@@ -279,6 +281,7 @@ function RootComponent() {
   const hideConsumerChrome = isFlow || isDevQa || (!user && isStandalonePublic);
   const showAppHeader = !isHub && pathname !== "/" && !isMarketplace && !hideConsumerChrome;
   useShellMetrics(showAppHeader ? "with-header" : "no-header");
+  useFullscreenEntry();
 
   useEffect(() => {
     // Route content is replaced in place; keep each screen at its own top.

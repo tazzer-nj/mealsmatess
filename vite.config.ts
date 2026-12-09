@@ -168,7 +168,8 @@ export default defineConfig(({ command }) => ({
           "Your personal food companion for recipes, meal planning, pantry management, and AI cooking.",
         theme_color: "#faf6ee",
         background_color: "#faf6ee",
-        display: "standalone",
+        display: "fullscreen",
+        display_override: ["fullscreen", "standalone", "minimal-ui"],
         start_url: "/",
         scope: "/",
         icons: [
