@@ -1612,7 +1612,7 @@ export function PremiumPaywall({
   const ctaLabel = pendingVerification
     ? "Check subscription access"
     : hasTrial
-      ? "Start your free trial"
+      ? "Start 7-day free trial"
       : "Subscribe";
 
   if (stage === "exit") {
@@ -2116,13 +2116,13 @@ export function PremiumPaywall({
         <div className="paywall-scroll paywall-scroll-primary">
           <section className="paywall-hero paywall-hero-primary">
             <h1 className="paywall-headline paywall-headline-primary">
-              Eat better.
+              Simple plans.
               <br />
-              Plan smarter.
-              <br />
-              Waste less.
+              Serious cooking.
             </h1>
-            <p className="paywall-subtitle">Your personal food companion, powered by Mia.</p>
+            <p className="paywall-subtitle">
+              Pick the plan that fits your kitchen. 7-day free trial. Cancel anytime.
+            </p>
           </section>
 
           <section className="paywall-benefits-primary" aria-label="Premium benefits">

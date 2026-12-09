@@ -196,7 +196,7 @@ describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mount(<PremiumPaywall />);
 
-    expect(await screen.findByText(/Eat better\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Simple plans\./i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("View limited 20% offer"));
@@ -243,7 +243,7 @@ describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
     mount(<PremiumPaywall />);
 
     expect(await screen.findByText(/Wait! Make every meal count/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Eat better\./i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Simple plans\./i)).not.toBeInTheDocument();
   });
 
   it("allows Free Mode users into Home & Dining while keeping non-dismissed users on /premium", async () => {
@@ -372,7 +372,7 @@ describe("Paywall promo code entry & Whop discount handoff", () => {
     });
 
     mount(<PremiumPaywall />);
-    expect(await screen.findByText(/Eat better\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Simple plans\./i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Have a promo code\?/i }));
     const input = screen.getByLabelText("Promo code");
@@ -385,7 +385,7 @@ describe("Paywall promo code entry & Whop discount handoff", () => {
     expect(await screen.findByText(/SAVE25 · 25% off applied/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\$59\.99/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: /Start your free trial/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Start 7-day free trial/i }));
     await waitFor(() => expect(mocks.createWhopCheckout).toHaveBeenCalledWith("yearly", "SAVE25"));
   });
 });
