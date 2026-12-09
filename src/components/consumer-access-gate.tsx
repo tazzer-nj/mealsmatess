@@ -66,18 +66,13 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
       if (pathname !== "/premium" && pathname !== "/premium/complete" && !isPublic) {
         void navigate({ to: "/premium", replace: true });
       }
-    } else if (state === "app_tour_required") {
-      if (holdingResults) return;
-      if (pathname !== "/welcome" && !isPublic) {
-        void navigate({ to: "/welcome", replace: true });
-      }
     } else if (state === "application_ready") {
       if (holdingResults) return;
       // Let the auth screen finish a saved post-login redirect instead of racing it home.
       if (pathname === "/auth" && new URLSearchParams(window.location.search).get("redirect")) {
         return;
       }
-      if (pathname === "/auth" || pathname === "/onboarding" || pathname === "/welcome") {
+      if (pathname === "/auth" || pathname === "/onboarding") {
         void navigate({ to: "/", replace: true });
       }
     }
@@ -132,10 +127,6 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
   ) {
     return <>{children}</>;
   }
-  if (state === "app_tour_required" && pathname === "/welcome") {
-    return <>{children}</>;
-  }
-
   // While loading, render children immediately instead of a blocking status screen.
   if (state === "loading") {
     return <>{children}</>;

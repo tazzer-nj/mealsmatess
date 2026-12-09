@@ -188,6 +188,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   cleanup();
+  window.history.replaceState({}, "", "/");
 });
 
 describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
@@ -219,14 +220,30 @@ describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
   });
 
-  it("closes the primary paywall straight into Free Mode", async () => {
+  it("sends the primary paywall X to Paywall 2 before Free Mode", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     mount(<PremiumPaywall />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
+    expect(mocks.enterFreeMode).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(2050);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue with limited free mode" }));
 
     await waitFor(() => expect(mocks.enterFreeMode).toHaveBeenCalledOnce());
     expect(readLocalFreeMode("free-user")).toBe(true);
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
+  });
+
+  it("restores Paywall 2 after a refresh when stage=exit is in the URL", async () => {
+    window.history.replaceState({}, "", "/premium?stage=exit");
+    mount(<PremiumPaywall />);
+
+    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Eat better\./i)).not.toBeInTheDocument();
   });
 
   it("allows Free Mode users into Home & Dining while keeping non-dismissed users on /premium", async () => {

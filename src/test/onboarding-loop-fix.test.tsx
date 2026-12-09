@@ -194,7 +194,7 @@ describe("Onboarding non-repeating lifecycle (All 9 critical scenarios + state i
     expect(mocks.navigate).not.toHaveBeenCalledWith({ to: "/onboarding", replace: true });
   });
 
-  it("Scenario 4 & 5: Existing premium user bypasses paywall to /welcome (if tour unseen) or / (if tour done)", async () => {
+  it("Scenario 4 & 5: Existing premium user bypasses the paywall and is not forced through the tour", async () => {
     mocks.path = "/premium";
     mocks.access = { isPremium: true, loading: false, error: null, retry: vi.fn() };
     mocks.getPrefs.mockResolvedValue({
@@ -210,9 +210,8 @@ describe("Onboarding non-repeating lifecycle (All 9 critical scenarios + state i
       </ConsumerAccessGate>,
     );
 
-    await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/welcome", replace: true }),
-    );
+    expect(await screen.findByText("Paywall")).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalledWith({ to: "/welcome", replace: true });
   });
 
   it("Scenario 6: Non-premium completed user is routed to /premium paywall (never back to onboarding)", async () => {

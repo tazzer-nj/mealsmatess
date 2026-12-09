@@ -1,11 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Loader2, MailWarning } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useSession, signOutUnified } from "@/hooks/use-session";
-import { auth } from "@/lib/firebase";
-import { getAuthErrorMessage } from "@/lib/auth-errors";
-import { reload, sendEmailVerification } from "firebase/auth";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 import { currentPathWithSearch, sanitizeAuthRedirect } from "@/lib/auth-redirect";
@@ -84,12 +80,8 @@ export function AuthGate({
     return <RedirectToAuth />;
   }
 
-  // Email verification enforcement applies to everyone, including admin addresses.
-  const confirmed = Boolean(user.emailVerified);
-  if (user.email && !confirmed) {
-    return <VerifyEmailPrompt email={user.email} />;
-  }
-
+  // Email verification is encouraged in Settings but must not block the
+  // authentication -> onboarding -> paywall -> free-tier entry flow.
   return <>{children}</>;
 }
 
@@ -106,102 +98,6 @@ function RedirectToAuth() {
   return (
     <main className="flex flex-1 items-center justify-center py-24">
       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-    </main>
-  );
-}
-
-function VerifyEmailPrompt({ email }: { email: string }) {
-  const [busyAction, setBusyAction] = useState<"check" | "resend" | null>(null);
-
-  async function confirmVerification() {
-    const currentUser = auth.currentUser;
-    if (!currentUser || busyAction) return;
-    setBusyAction("check");
-    try {
-      await reload(currentUser);
-      if (currentUser.emailVerified) {
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("mealmate:session-refreshed"));
-        }
-        toast.success("Email verified! Welcome to MealMate.");
-      } else {
-        toast.info("Your email is not verified yet. Check the link in your inbox.");
-      }
-    } catch {
-      toast.error("Could not refresh your verification status. Please try again.");
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function resend() {
-    const currentUser = auth.currentUser;
-    if (!currentUser || currentUser.email !== email) {
-      toast.error("Sign in again before requesting a verification email.");
-      return;
-    }
-    if (busyAction) return;
-    setBusyAction("resend");
-    try {
-      await sendEmailVerification(currentUser);
-      toast.success("Verification email sent. Check your inbox.");
-    } catch (error) {
-      toast.error(getAuthErrorMessage(error, "signin"));
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function signOut() {
-    await signOutUnified();
-  }
-
-  return (
-    <main className="flex flex-1 items-center justify-center bg-background px-4 py-16 text-foreground">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-[var(--periwinkle-soft)] text-[var(--periwinkle)]">
-          <MailWarning className="h-5 w-5" />
-        </div>
-        <h1 className="text-2xl font-medium tracking-tight text-foreground">Verify your email</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          We sent a verification link to{" "}
-          <span className="font-medium text-foreground">{email}</span>. Open it in your inbox, then
-          come back here.
-        </p>
-        <div className="mt-6 flex flex-col gap-2.5">
-          <Button
-            className="h-11 w-full rounded-xl bg-foreground text-background hover:opacity-90"
-            disabled={busyAction !== null}
-            onClick={() => void confirmVerification()}
-          >
-            {busyAction === "check" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              "I verified my email"
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            className="h-11 w-full rounded-xl border-border bg-secondary text-foreground hover:bg-muted"
-            disabled={busyAction !== null}
-            onClick={() => void resend()}
-          >
-            {busyAction === "resend" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              "Resend verification email"
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-11 w-full rounded-xl text-muted-foreground hover:text-foreground"
-            disabled={busyAction !== null}
-            onClick={() => void signOut()}
-          >
-            Use a different account
-          </Button>
-        </div>
-      </div>
     </main>
   );
 }

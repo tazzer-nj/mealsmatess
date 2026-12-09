@@ -218,9 +218,7 @@ describe("onboarding and mandatory paywall", () => {
     const restore = (await screen.findAllByRole("button", { name: "Restore Purchases" }))[0]!;
     await waitFor(() => expect(restore).not.toBeDisabled());
     fireEvent.click(restore);
-    await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/welcome", replace: true }),
-    );
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
     expect(mocks.restore).toHaveBeenCalledOnce();
     expect(mocks.purchase).not.toHaveBeenCalled();
   });
@@ -383,7 +381,7 @@ describe("Consumer route enforcement", () => {
     expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
   });
 
-  it("redirects verified premium subscriber without tour to /welcome", async () => {
+  it("admits a verified premium subscriber directly to Home without forcing the tour", async () => {
     mocks.session.user = { id: "paid-notour" };
     mocks.prefs.mockResolvedValue({ onboarding_completed: true });
     mocks.access.isPremium = true;
@@ -393,10 +391,8 @@ describe("Consumer route enforcement", () => {
         <div>Protected app</div>
       </ConsumerAccessGate>,
     );
-    await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/welcome", replace: true }),
-    );
-    expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+    expect(await screen.findByText("Protected app")).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalledWith({ to: "/welcome", replace: true });
   });
 
   it("admits users immediately while pending or refreshing subscription status", async () => {

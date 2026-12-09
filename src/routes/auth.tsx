@@ -8,12 +8,9 @@ import { syncSessionSnapshot, useSession } from "@/hooks/use-session";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMiaStage } from "@/components/auth-mia-stage";
-import {
-  consumeAuthRedirect,
-  rememberAuthRedirect,
-  sanitizeAuthRedirect,
-} from "@/lib/auth-redirect";
+import { rememberAuthRedirect, sanitizeAuthRedirect } from "@/lib/auth-redirect";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
+import { resolvePostAuthDestination } from "@/lib/auth-destination";
 import {
   getRedirectResult,
   auth,
@@ -30,10 +27,7 @@ import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { adminIsAdmin } from "@/lib/premium.functions";
 import { getMyPreferences } from "@/lib/preferences.functions";
 import { readClientProfilePreferences } from "@/lib/client-profile-prefs";
-import { getIntroCompletion, verifyMyPremium } from "@/lib/billing.functions";
-import { hasSeenTour } from "@/lib/preferences";
 import { readLocalFreeMode } from "@/lib/freemium";
-import { readFlowProgressCache } from "@/lib/flow-controller";
 import {
   captureInitialAttribution,
   detectClientCountry,
@@ -41,7 +35,7 @@ import {
   dispatchAnalyticsEvent,
 } from "@/lib/analytics-events";
 
-type PostAuthRoute = "/" | "/onboarding" | "/premium" | "/welcome";
+type AuthView = "entry" | "signin" | "signup";
 
 const POST_AUTH_TIMEOUT_MS = 8000;
 
@@ -53,82 +47,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
     }),
   ]);
 }
-
-function resolveDestination(userId?: string, email?: string | null): Promise<PostAuthRoute> {
-  return withTimeout(resolvePostAuthRoute(userId, email), POST_AUTH_TIMEOUT_MS, "/");
-}
-
-async function resolvePostAuthRoute(
-  userId?: string,
-  email?: string | null,
-): Promise<PostAuthRoute> {
-  if (auth.currentUser?.emailVerified === true && isHardcodedAdminEmail(email)) return "/";
-  try {
-    const res = await adminIsAdmin();
-    if (res?.isAdmin) return "/";
-  } catch {
-    // Non-admins proceed to persistent onboarding & access check.
-  }
-
-  let onboardingCompleted: boolean | null = null;
-  let freeModeEntered = readLocalFreeMode(userId);
-
-  try {
-    const prefs = await getMyPreferences();
-    if (prefs) {
-      onboardingCompleted = Boolean(prefs.onboarding_completed);
-      if (prefs.free_mode_entered) freeModeEntered = true;
-    } else if (userId && auth.currentUser?.uid === userId) {
-      const clientPrefs = await readClientProfilePreferences(userId);
-      onboardingCompleted = clientPrefs ? Boolean(clientPrefs.onboarding_completed) : false;
-    } else {
-      onboardingCompleted = false;
-    }
-  } catch {
-    if (userId && auth.currentUser?.uid === userId) {
-      try {
-        const clientPrefs = await readClientProfilePreferences(userId);
-        onboardingCompleted = clientPrefs ? Boolean(clientPrefs.onboarding_completed) : false;
-      } catch {
-        onboardingCompleted = null;
-      }
-    }
-  }
-
-  if (onboardingCompleted === null) {
-    const cached = readFlowProgressCache(userId, { ignoreTtl: true });
-    if (cached?.onboardingCompleted) {
-      onboardingCompleted = true;
-      if (cached.freeModeEntered) freeModeEntered = true;
-    } else {
-      // Let ConsumerAccessGate handle slow/errored DB verification safely without forcing /onboarding.
-      return "/";
-    }
-  }
-
-  if (!onboardingCompleted) {
-    return "/onboarding";
-  }
-
-  try {
-    const [access, introDone] = await Promise.all([
-      verifyMyPremium().catch(() => null),
-      getIntroCompletion().catch(() => hasSeenTour(userId)),
-    ]);
-    if (access?.isPremium) {
-      return introDone ? "/" : "/welcome";
-    }
-  } catch {
-    // Fall back to Free Mode / paywall check
-  }
-
-  if (freeModeEntered) {
-    return "/";
-  }
-  return "/premium";
-}
-
-type AuthView = "entry" | "signin" | "signup";
 
 async function ensureUserProfile(user: {
   uid: string;
@@ -346,8 +264,7 @@ function AuthPage() {
             .catch(() => undefined);
           await withTimeout(profilePromise, POST_AUTH_TIMEOUT_MS, { isNewUser: false });
           toast.success("Welcome to MealMate!");
-          const dest =
-            consumeAuthRedirect() ?? (await resolveDestination(result.user.uid, result.user.email));
+          const dest = await resolvePostAuthDestination(result.user.uid, result.user.email);
           if (active) navigate({ href: dest, replace: true });
         } catch (error) {
           console.error("[Auth] Google redirect completion failed:", error);
@@ -384,7 +301,7 @@ function AuthPage() {
     if (postAuthNavigated.current) return;
     postAuthNavigated.current = true;
     void (async () => {
-      const dest = consumeAuthRedirect() ?? (await resolveDestination(user.id, user.email));
+      const dest = await resolvePostAuthDestination(user.id, user.email);
       // Profile refreshes can re-run this effect; never let cleanup cancel the
       // one navigation that moves the user off the auth screen.
       if (window.location.pathname === "/auth" || window.location.pathname === "/auth/") {
@@ -439,8 +356,7 @@ function AuthPage() {
         syncSessionSnapshot();
         if (postAuthNavigated.current) return;
         postAuthNavigated.current = true;
-        const dest =
-          consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
+        const dest = await resolvePostAuthDestination(cred.user.uid, cred.user.email);
         navigate({ href: dest, replace: true });
         return;
       }
@@ -543,8 +459,7 @@ function AuthPage() {
             syncSessionSnapshot();
             if (postAuthNavigated.current) return;
             postAuthNavigated.current = true;
-            const dest =
-              consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
+            const dest = await resolvePostAuthDestination(cred.user.uid, cred.user.email);
             navigate({ href: dest, replace: true });
             return;
           }
@@ -571,8 +486,7 @@ function AuthPage() {
             syncSessionSnapshot();
             if (postAuthNavigated.current) return;
             postAuthNavigated.current = true;
-            const dest =
-              consumeAuthRedirect() ?? (await resolveDestination(cred.user.uid, cred.user.email));
+            const dest = await resolvePostAuthDestination(cred.user.uid, cred.user.email);
             navigate({ href: dest, replace: true });
             return;
           }

@@ -3,7 +3,6 @@ import { usePremium } from "@/hooks/use-premium";
 import { useQuery } from "@tanstack/react-query";
 import { auth } from "@/lib/firebase";
 import { getMyPreferences } from "@/lib/preferences.functions";
-import { getIntroCompletion } from "@/lib/billing.functions";
 import { adminIsAdmin } from "@/lib/premium.functions";
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { readClientProfilePreferences } from "@/lib/client-profile-prefs";
@@ -15,6 +14,7 @@ import {
   type OnboardingStatus,
 } from "@/lib/preferences";
 import { readLocalFreeMode, writeLocalFreeMode } from "@/lib/freemium";
+import { withTimeout } from "@/lib/async-timeout";
 
 export type FlowState =
   | "loading"
@@ -184,10 +184,18 @@ export function useFlowController() {
       let prefsFetchFailed = false;
 
       try {
-        remotePrefs = await getMyPreferences();
+        remotePrefs = await withTimeout(
+          getMyPreferences(),
+          12_000,
+          "Loading your account setup took too long.",
+        );
         if (!remotePrefs && auth.currentUser?.uid === userId) {
           try {
-            remotePrefs = await readClientProfilePreferences(userId);
+            remotePrefs = await withTimeout(
+              readClientProfilePreferences(userId),
+              8_000,
+              "Loading your local setup took too long.",
+            );
           } catch (clientErr) {
             prefsFetchFailed = true;
             console.warn("[flow-controller] client fallback read failed:", clientErr);
@@ -196,7 +204,11 @@ export function useFlowController() {
       } catch (serverErr) {
         if (auth.currentUser?.uid === userId) {
           try {
-            remotePrefs = await readClientProfilePreferences(userId);
+            remotePrefs = await withTimeout(
+              readClientProfilePreferences(userId),
+              8_000,
+              "Loading your local setup took too long.",
+            );
           } catch (clientErr) {
             prefsFetchFailed = true;
             console.warn(
@@ -228,8 +240,7 @@ export function useFlowController() {
         );
       }
 
-      const tourCompletedRemote = await getIntroCompletion().catch(() => hasSeenTour(userId));
-      const tourCompleted = Boolean(tourCompletedRemote || hasSeenTour(userId));
+      const tourCompleted = hasSeenTour(userId);
 
       const onboardingCompleted = Boolean(
         remotePrefs?.onboarding_completed ||
@@ -349,9 +360,8 @@ export function useFlowController() {
     state = "onboarding_required";
   } else if (!isPremium && !freeModeEntered) {
     state = "paywall_required";
-  } else if (isPremium && !tourCompleted) {
-    state = "app_tour_required";
   } else {
+    // The optional app tour must never block returning users from Home.
     state = "application_ready";
   }
 
