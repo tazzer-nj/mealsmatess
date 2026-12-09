@@ -306,7 +306,7 @@ function planMatchesTier(planKind: PlanKind, tier: string | null | undefined): b
   return false;
 }
 
-export function PremiumPaywall() {
+export function PremiumPaywall({ variant = "default" }: { variant?: "default" | "onboarding" }) {
   const { user, loading: sessionLoading } = useSession();
   const { isPremium, tier, trialActive, entitlement, retry: retryEntitlement } = usePremium();
   const { currency } = useCurrency();
@@ -557,9 +557,21 @@ export function PremiumPaywall() {
           void queryClient.invalidateQueries({ queryKey: ["user-flow-progress", userId] });
         }
         const targetCurrency = currencyRef.current;
-        const nextStore = await loadBillingStore(identity, targetCurrency);
+        const preferRevenueCat = variant === "onboarding" && Boolean(identity.webApiKey);
+        const storeIdentity = preferRevenueCat
+          ? { ...identity, provider: "revenuecat" as const }
+          : identity;
+        let nextStore: BillingStore;
+        try {
+          nextStore = await loadBillingStore(storeIdentity, targetCurrency);
+        } catch (error) {
+          if (!preferRevenueCat) throw error;
+          // Keep the existing Whop path available if RevenueCat web billing is
+          // temporarily unavailable, instead of leaving the paywall blank.
+          nextStore = await loadBillingStore(identity, targetCurrency);
+        }
         if (!active) return null;
-        identityRef.current = identity;
+        identityRef.current = storeIdentity;
         loadedCurrencyRef.current = targetCurrency;
         return nextStore;
       }),
@@ -589,7 +601,7 @@ export function PremiumPaywall() {
       active = false;
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [userId, sessionLoading, attempt, queryClient, routeNext]);
+  }, [userId, sessionLoading, attempt, queryClient, routeNext, variant]);
 
   useEffect(() => {
     const identity = identityRef.current;
@@ -1779,6 +1791,245 @@ export function PremiumPaywall() {
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (variant === "onboarding") {
+    const onboardingProFeatures = [
+      "Unlimited Mia AI recipe creation",
+      "Weekly smart meal planner",
+      "Kitchen photo & pantry scanning",
+      "Smart shopping lists",
+      "Unlimited recipe saves & collections",
+      "Premium themes and ad-free cooking",
+    ];
+    const onboardingFreeFeatures = [
+      "Browse selected recipes",
+      "2 AI recipe generations a day",
+      "3 Mia messages a day",
+    ];
+
+    return (
+      <main className="onboarding-pro-paywall">
+        {showSuccess && <SuccessAnimation onComplete={() => void routeNext()} />}
+        {whopCheckout && (
+          <WhopCheckoutSheet
+            checkoutConfigId={whopCheckout.checkoutConfigId}
+            returnUrl={whopCheckout.returnUrl}
+            planTitle={whopCheckout.plan.title}
+            priceLabel={`${whopCheckout.plan.price} / ${whopCheckout.plan.period}`}
+            trialDays={whopCheckout.plan.trialDays}
+            buyerEmail={user?.email}
+            appliedPromo={whopCheckout.appliedPromo}
+            onClose={() => setWhopCheckout(null)}
+            onComplete={handleWhopCheckoutComplete}
+          />
+        )}
+
+        <div className="opp-screen">
+          <header className="opp-header">
+            <MealMateLogo
+              imageClassName="size-8 rounded-xl border border-white/15 bg-white/10"
+              showName
+              className="text-white"
+            />
+            <button
+              type="button"
+              aria-label="Continue with MealMate Free"
+              disabled={exitingFree || busy}
+              onClick={() => void dismissToFreeMode()}
+              className="opp-close"
+            >
+              {exitingFree ? <Loader2 size={18} className="animate-spin" /> : <X size={19} />}
+            </button>
+          </header>
+
+          <div className="opp-scroll">
+            <p className="opp-step">Step 4 of 4 · Last step</p>
+            <span className="opp-badge">
+              <Sparkles size={13} /> MealMate Pro
+            </span>
+            <h1>Make every meal count.</h1>
+            <p className="opp-lead">
+              Get more out of your kitchen with MealMate Pro. Keep Mia by your side, plan the week
+              in minutes and waste less food.
+            </p>
+
+            <div className="opp-compare">
+              <section className="opp-plan-card opp-plan-pro">
+                <div className="opp-plan-heading">
+                  <h2>Pro</h2>
+                  <span>Everything you need</span>
+                </div>
+                <ul>
+                  {onboardingProFeatures.map((feature) => (
+                    <li key={feature}>
+                      <Check size={14} strokeWidth={3} /> {feature}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className="opp-plan-card opp-plan-free">
+                <div className="opp-plan-heading">
+                  <h2>Free</h2>
+                  <span>Keep exploring</span>
+                </div>
+                <ul>
+                  {onboardingFreeFeatures.map((feature) => (
+                    <li key={feature}>
+                      <Check size={14} strokeWidth={3} /> {feature}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+
+            <section className="opp-plans" aria-labelledby="opp-plans-heading">
+              <div className="opp-plans-heading">
+                <h2 id="opp-plans-heading">Choose your plan</h2>
+                {annualSavingsPct !== null && annualSavingsPct > 0 ? (
+                  <span>Save {annualSavingsPct}% yearly</span>
+                ) : null}
+              </div>
+
+              {!online ? (
+                <div role="alert" className="opp-alert">
+                  You&apos;re offline. Connect to load live pricing and start a subscription.
+                </div>
+              ) : null}
+
+              {loading ? (
+                <div
+                  className="opp-plan-skeletons"
+                  aria-busy="true"
+                  aria-label="Loading subscription plans"
+                >
+                  <span />
+                  <span />
+                </div>
+              ) : loadError || !store || primaryPlans.length === 0 ? (
+                <div role="alert" className="opp-alert opp-alert-error">
+                  <Crown size={20} />
+                  <div>
+                    <strong>Plans are temporarily unavailable</strong>
+                    <p>{loadError ?? "Please try again in a moment."}</p>
+                    <button
+                      type="button"
+                      disabled={!online}
+                      onClick={() => setAttempt((n) => n + 1)}
+                    >
+                      <RefreshCw size={14} /> Retry
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <fieldset className="opp-plan-list" disabled={busy}>
+                  <legend className="sr-only">Choose a MealMate Pro plan</legend>
+                  {primaryPlans.map((option) => {
+                    const isSelected = plan?.kind === option.kind;
+                    const monthlyEq = getMonthlyEquivalent(option);
+                    return (
+                      <label
+                        key={option.id}
+                        className={`opp-plan-option ${isSelected ? "is-selected" : ""}`}
+                        onClick={() => setSelected(option.kind)}
+                      >
+                        <input
+                          type="radio"
+                          name="onboarding-subscription"
+                          value={option.kind}
+                          checked={isSelected}
+                          onChange={() => setSelected(option.kind)}
+                        />
+                        <span className={`opp-radio ${isSelected ? "is-selected" : ""}`}>
+                          {isSelected ? <Check size={12} strokeWidth={3} /> : null}
+                        </span>
+                        <span className="opp-plan-copy">
+                          <strong>
+                            {primaryPlanName(option.kind)}
+                            {option.kind === "yearly" && annualSavingsPct ? (
+                              <em>Save {annualSavingsPct}%</em>
+                            ) : null}
+                          </strong>
+                          <small>
+                            {option.kind === "yearly" && monthlyEq
+                              ? `${monthlyEq} · billed yearly`
+                              : `Billed every ${option.period}`}
+                          </small>
+                          {option.trialDays > 0 ? (
+                            <small className="opp-trial">{option.trialDays}-day free trial</small>
+                          ) : null}
+                        </span>
+                        <span className="opp-plan-price">
+                          {option.price}
+                          <small>/{option.period}</small>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              )}
+            </section>
+
+            {plan ? (
+              <div className="opp-summary">
+                <div>
+                  <span>{plan.title ?? planDisplayName(plan.kind)}</span>
+                  <strong>
+                    {plan.trialDays > 0
+                      ? `${plan.trialDays}-day free trial, then ${plan.price}/${plan.period}`
+                      : `${plan.price} / ${plan.period}`}
+                  </strong>
+                  {plan.billingNote ? <small>{plan.billingNote}</small> : null}
+                </div>
+                <ShieldCheck size={19} aria-hidden="true" />
+              </div>
+            ) : null}
+
+            {message ? (
+              <p className="opp-message" role="alert">
+                {message}
+              </p>
+            ) : null}
+
+            <button
+              type="button"
+              className="opp-cta"
+              disabled={!online || busy || !plan}
+              onClick={() => void perform(pendingVerification ? "verify" : "purchase")}
+            >
+              {busy ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                <>
+                  <span>
+                    {pendingVerification
+                      ? "Check subscription access"
+                      : plan?.trialDays
+                        ? `Start your ${plan.trialDays}-day free trial`
+                        : "Continue with MealMate Pro"}
+                  </span>
+                  <ArrowRight size={17} />
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="opp-restore"
+              disabled={!online || busy || !store}
+              onClick={() => void perform("restore")}
+            >
+              Restore purchases
+            </button>
+
+            <p className="opp-legal">
+              Cancel anytime. By continuing you agree to our <Link to="/legal/terms">Terms</Link>{" "}
+              and <Link to="/legal/privacy">Privacy Policy</Link>.
+            </p>
           </div>
         </div>
       </main>

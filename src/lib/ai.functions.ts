@@ -418,6 +418,74 @@ export const scanKitchen = createServerFn({ method: "POST" })
     }
   });
 
+// Onboarding kitchen scan — available before the paywall so a new account can
+// experience Mia's ingredient recognition without a Premium entitlement.
+export const scanOnboardingIngredients = createServerFn({ method: "POST" })
+  .middleware([requireFirebaseAuth])
+  .validator((v: unknown) =>
+    z.object({ imageDataUrl: z.string().startsWith("data:image/").max(11_200_000) }).parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAiCredit(context.userId, {
+      allowFreeTier: true,
+      feature: "mia",
+      email: typeof context.claims?.email === "string" ? context.claims.email : null,
+    });
+    await enforceRateLimit("ai_vision", context.userId, 10);
+    const t0 = Date.now();
+    try {
+      const { bytes, mediaType } = imageInputFromDataUrl(data.imageDataUrl);
+      const result = await generateAiObject({
+        feature: "scan.kitchen",
+        instructions:
+          "Identify only visible food ingredients. Use lowercase ingredient names and never infer items that are not visible.",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Identify every distinct food ingredient visible. Return items with name, quantity, and category. Use lowercase names.",
+              },
+              { type: "image", image: bytes, mediaType },
+            ],
+          },
+        ],
+        schema: z.object({
+          items: z
+            .array(
+              z.object({
+                name: z.string().trim().min(1).max(80),
+                quantity: z.string().max(80).optional(),
+                category: z.string().max(60).optional(),
+              }),
+            )
+            .max(40),
+        }),
+      });
+      const items = result.items;
+      void trackEvent({
+        user_id: context.userId,
+        kind: "scan",
+        name: "scan.onboarding_kitchen",
+        latency_ms: Date.now() - t0,
+        success: true,
+        metadata: { item_count: items.length },
+      });
+      return items;
+    } catch (e) {
+      void trackEvent({
+        user_id: context.userId,
+        kind: "scan",
+        name: "scan.onboarding_kitchen",
+        latency_ms: Date.now() - t0,
+        success: false,
+        error: e instanceof Error ? e.message.slice(0, 500) : String(e),
+      });
+      throw e;
+    }
+  });
+
 const DishSchema = z.object({
   is_food: z.boolean().default(true),
   name: z.string().min(1),

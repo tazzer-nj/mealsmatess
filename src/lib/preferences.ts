@@ -69,6 +69,9 @@ export type FoodPreferences = {
   discovery_source?: string | null;
   personalisation_profile?: PersonalisationProfile | null;
   onboarding_step?: number | null;
+  onboarding_problems?: string[];
+  onboarding_ingredients?: string[];
+  onboarding_recipe_slug?: string | null;
   identity_habit?: string | null;
   weekly_cooking_goal?: number | null;
   onboarding_completed: boolean;
@@ -110,6 +113,9 @@ export const EMPTY_PREFERENCES: FoodPreferences = {
   discovery_source: null,
   personalisation_profile: null,
   onboarding_step: null,
+  onboarding_problems: [],
+  onboarding_ingredients: [],
+  onboarding_recipe_slug: null,
   identity_habit: null,
   weekly_cooking_goal: 4,
   onboarding_completed: false,
@@ -284,6 +290,9 @@ export function normalizePreferences(raw: unknown): FoodPreferences {
     discovery_source: asString(o["discovery_source"]),
     personalisation_profile: asPersonalisationProfile(o["personalisation_profile"]),
     onboarding_step: asStepNumber(o["onboarding_step"]),
+    onboarding_problems: asStringArray(o["onboarding_problems"]),
+    onboarding_ingredients: asStringArray(o["onboarding_ingredients"]),
+    onboarding_recipe_slug: asString(o["onboarding_recipe_slug"]),
     identity_habit: asString(o["identity_habit"]),
     weekly_cooking_goal:
       typeof o["weekly_cooking_goal"] === "number" &&

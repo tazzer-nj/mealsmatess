@@ -39,7 +39,10 @@ vi.mock("@/lib/billing.functions", () => ({
   getIntroCompletion: mocks.intro,
   completeIntro: mocks.complete,
 }));
-vi.mock("@/lib/preferences.functions", () => ({ getMyPreferences: () => mocks.prefs() }));
+vi.mock("@/lib/preferences.functions", () => ({
+  getMyPreferences: () => mocks.prefs(),
+  enterFreeMode: vi.fn().mockResolvedValue({ ok: true }),
+}));
 vi.mock("@/lib/billing-client", async (original) => ({
   ...(await original<typeof import("@/lib/billing-client")>()),
   loadBillingStore: mocks.load,
@@ -518,5 +521,46 @@ describe("Consumer route enforcement", () => {
     expect(monthly?.billingNote).toMatch(/Charged at \$9\.99 USD at Whop checkout/i);
     expect(yearly?.currencyCode).toBe("ZAR");
     expect(yearly?.price).toContain("1,399");
+  });
+});
+
+describe("onboarding Pro paywall", () => {
+  it("shows the Pro versus Free comparison and lets the user continue free", async () => {
+    mocks.create.mockResolvedValue({ appUserId: "synthetic", webApiKey: "rc_web_key" });
+    mocks.load.mockResolvedValue({
+      plans: [
+        {
+          id: "monthly",
+          kind: "monthly",
+          price: "R189",
+          period: "month",
+          trialDays: 7,
+          purchase: mocks.purchase,
+        },
+        {
+          id: "yearly",
+          kind: "yearly",
+          price: "R1,399",
+          period: "year",
+          trialDays: 7,
+          purchase: mocks.purchase,
+        },
+      ],
+      restore: mocks.restore,
+    });
+    mount(<PremiumPaywall variant="onboarding" />);
+
+    expect(
+      await screen.findByRole("heading", { name: /Make every meal count/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pro" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Free" })).toBeInTheDocument();
+    expect(screen.getByText(/Unlimited Mia AI recipe creation/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 AI recipe generations a day/i)).toBeInTheDocument();
+    expect(await screen.findByText("R1,399")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start your 7-day free trial/i })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Continue with MealMate Free/i }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }));
   });
 });

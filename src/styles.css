@@ -1320,6 +1320,7 @@ html[data-mascot]:not([data-mascot="classic"]):not([data-mascot="classic-light"]
 }
 
 @import "./styles-onboarding-override.css";
+@import "./styles-onboarding-experience.css";
 @import "./styles-paywall-override.css";
 @import "./styles-paywall-mobile.css";
 @import "./styles-auth-override.css";
