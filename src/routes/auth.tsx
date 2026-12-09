@@ -230,6 +230,7 @@ function AuthPage() {
   const [formError, setFormError] = useState("");
   const [heroFailed, setHeroFailed] = useState(false);
   const postAuthNavigated = useRef(false);
+  const googlePopupRef = useRef<Window | null>(null);
 
   useEffect(() => {
     if (search.mode) {
@@ -297,6 +298,38 @@ function AuthPage() {
   }, [navigate]);
 
   useEffect(() => {
+    if (pendingAction !== "google") return;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const settleIfCancelled = () => {
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        if (auth.currentUser) return;
+        setBusy(false);
+        setPendingAction(null);
+        setFormError(
+          "Google sign-in was cancelled. Try again, or continue with email and password below.",
+        );
+      }, 1200);
+    };
+    window.addEventListener("focus", settleIfCancelled);
+    document.addEventListener("visibilitychange", settleIfCancelled);
+    const hardTimeout = setTimeout(() => {
+      if (auth.currentUser) return;
+      setBusy(false);
+      setPendingAction(null);
+      setFormError(
+        "Google sign-in is taking too long. Try again, or continue with email and password below.",
+      );
+    }, 90_000);
+    return () => {
+      if (settleTimer) clearTimeout(settleTimer);
+      clearTimeout(hardTimeout);
+      window.removeEventListener("focus", settleIfCancelled);
+      document.removeEventListener("visibilitychange", settleIfCancelled);
+    };
+  }, [pendingAction]);
+
+  useEffect(() => {
     if (loading || !user) return;
     if (postAuthNavigated.current) return;
     postAuthNavigated.current = true;
@@ -332,8 +365,25 @@ function AuthPage() {
     setPendingAction("google");
     clearErrors();
     rememberAuthRedirect(search.redirect);
+    googlePopupRef.current = null;
+    const originalOpen = window.open;
+    window.open = ((url?: string | URL, target?: string, features?: string) => {
+      const popup = originalOpen.call(window, url as string, target, features);
+      if (popup) googlePopupRef.current = popup;
+      return popup;
+    }) as typeof window.open;
+    const popupPoll = window.setInterval(() => {
+      const popup = googlePopupRef.current;
+      if (!popup?.closed || auth.currentUser) return;
+      window.clearInterval(popupPoll);
+      setBusy(false);
+      setPendingAction(null);
+      setFormError(
+        "Google sign-in was cancelled. Try again, or continue with email and password below.",
+      );
+    }, 400);
     try {
-      const cred = await signInWithFirebaseGoogle();
+      const cred = await withTimeout(signInWithFirebaseGoogle(), 90_000, null);
       if (cred?.user) {
         try {
           const profilePromise = ensureUserProfile(cred.user);
@@ -375,6 +425,9 @@ function AuthPage() {
         toast.error(errMsg);
       }
     } finally {
+      window.clearInterval(popupPoll);
+      window.open = originalOpen;
+      googlePopupRef.current = null;
       setBusy(false);
       setPendingAction(null);
     }
