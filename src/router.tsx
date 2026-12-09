@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { attachQueryCachePersistence, hydrateQueryCache } from "@/lib/query-persistence";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
@@ -15,6 +16,11 @@ export const getRouter = () => {
       },
     },
   });
+
+  if (typeof window !== "undefined") {
+    hydrateQueryCache(queryClient);
+    attachQueryCachePersistence(queryClient);
+  }
 
   const router = createRouter({
     routeTree,

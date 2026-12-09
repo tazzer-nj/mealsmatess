@@ -325,6 +325,10 @@ function Index() {
       showPremiumRequiredToast("Saving recipes", () => void navigate({ to: "/premium" }));
       return;
     }
+    if (!navigator.onLine) {
+      toast.error("You're offline. Reconnect to save recipes.");
+      return;
+    }
     const isFav = favoriteIds.has(recipeId);
     try {
       if (isFav) {

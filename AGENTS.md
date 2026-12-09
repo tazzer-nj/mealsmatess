@@ -26,3 +26,6 @@
 - The Rewards Centre is `/rewards` with `/rewards/history`; Settings and the profile gamification card link to it. The global celebration host is mounted in `src/routes/__root.tsx` so every genuine award can show Mia and the share card.
 - Action point values can be overridden in Firestore `app_settings/reward_points` (a map of action name to points); challenge rewards come from the `challenges.xp_reward` field. Keep server-side validation for recipe, meal-plan and collection entity IDs.
 - New rewards collections (`xp_events`, `user_achievements`, `user_stats`, `user_challenges`, `achievement_shares`) stay server-only through the default-deny Firestore rule; do not add client writes.
+
+- Offline support uses `src/sw.ts` (injectManifest) plus `src/lib/query-persistence.ts`; keep `/sw.js` registration in `src/client.tsx` and run `scripts/fix-nitro-sw-manifest.mjs` after builds because Nitro fingerprints public assets before VitePWA writes the final worker.
+- Offline writes are intentionally blocked with clear toasts; never claim a save succeeded without a server response. Cached reads exclude auth/entitlement data; account-owned queries are only restored for the matching signed-in user and are cleared on sign-out or account switch.

@@ -3,12 +3,15 @@ import { useSession } from "@/hooks/use-session";
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { getMyUsage } from "@/lib/premium.functions";
 import { verifyMyPremium } from "@/lib/billing.functions";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 
 type Entitlement = Awaited<ReturnType<typeof verifyMyPremium>>;
 
 const LEASE_WINDOW_MS = 5 * 60_000;
 const VERIFY_TIMEOUT_MS = 10_000;
 const LEASE_KEY_PREFIX = "mealmate.entitlement-lease.v1:";
+const LAST_KNOWN_KEY_PREFIX = "mealmate.entitlement-last-known.v1:";
+const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type CachedLease = {
   entitlement: Entitlement;
@@ -40,6 +43,20 @@ function readEntitlementLease(userId: string | undefined): CachedLease | undefin
   }
 }
 
+function readOfflineEntitlement(userId: string | undefined): CachedLease | undefined {
+  if (!userId || typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem(`${LAST_KNOWN_KEY_PREFIX}${userId}`);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as CachedLease;
+    if (!parsed?.entitlement?.isPremium) return undefined;
+    if (Date.now() - Number(parsed.cachedAt || 0) > OFFLINE_GRACE_MS) return undefined;
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
 function writeEntitlementLease(userId: string | undefined, entitlement: Entitlement) {
   if (!userId || typeof window === "undefined") return;
   try {
@@ -47,10 +64,10 @@ function writeEntitlementLease(userId: string | undefined, entitlement: Entitlem
       window.localStorage.removeItem(`${LEASE_KEY_PREFIX}${userId}`);
       return;
     }
-    window.localStorage.setItem(
-      `${LEASE_KEY_PREFIX}${userId}`,
-      JSON.stringify({ entitlement, cachedAt: Date.now() } satisfies CachedLease),
-    );
+    const cachedAt = Date.now();
+    const payload = { entitlement, cachedAt } satisfies CachedLease;
+    window.localStorage.setItem(`${LEASE_KEY_PREFIX}${userId}`, JSON.stringify(payload));
+    window.localStorage.setItem(`${LAST_KNOWN_KEY_PREFIX}${userId}`, JSON.stringify(payload));
   } catch {
     // Ignore storage errors
   }
@@ -72,8 +89,11 @@ async function verifyWithTimeout(userId: string | undefined) {
 
 export function usePremium() {
   const { user } = useSession();
+  const online = useOnlineStatus();
   const emailAdmin = user?.emailVerified === true && isHardcodedAdminEmail(user?.email);
-  const cachedLease = !emailAdmin ? readEntitlementLease(user?.id) : undefined;
+  const cachedLease = !emailAdmin
+    ? (readEntitlementLease(user?.id) ?? (online ? undefined : readOfflineEntitlement(user?.id)))
+    : undefined;
 
   const query = useQuery({
     queryKey: ["entitlement", user?.id ?? "anon"],
@@ -82,7 +102,7 @@ export function usePremium() {
     initialData: cachedLease?.entitlement,
     initialDataUpdatedAt: cachedLease?.cachedAt,
     staleTime: 60_000,
-    refetchInterval: 60_000,
+    refetchInterval: online ? 60_000 : false,
     refetchOnWindowFocus: false,
     retry: false,
   });
@@ -110,21 +130,22 @@ export function usePremium() {
     };
   }
 
+  const offlinePremium = !online && !!cachedLease?.entitlement.isPremium && !!query.data?.isPremium;
   const withinLease =
     !!query.data?.isPremium &&
     (query.dataUpdatedAt > 0
       ? Date.now() - query.dataUpdatedAt < LEASE_WINDOW_MS
       : query.data.verifiedUntil > Date.now());
-  const activePremium = !!user && withinLease;
+  const activePremium = !!user && (withinLease || offlinePremium);
 
   return {
     isPremium: activePremium,
     tier: query.data?.tier ?? "free",
     trialActive: query.data?.trialActive ?? false,
     entitlement: query.data,
-    loading: !!user && query.isPending,
-    // Preserve an active verified 5-minute lease across transient background poll hiccups.
-    error: activePremium ? null : query.error,
+    loading: !!user && online && query.isPending,
+    // Preserve an active verified lease (or offline grace) across transient poll hiccups.
+    error: activePremium || !online ? null : query.error,
     retry: query.refetch,
   };
 }

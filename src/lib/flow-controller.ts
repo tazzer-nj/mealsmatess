@@ -15,6 +15,7 @@ import {
 } from "@/lib/preferences";
 import { readLocalFreeMode, writeLocalFreeMode } from "@/lib/freemium";
 import { withTimeout } from "@/lib/async-timeout";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 
 export type FlowState =
   | "loading"
@@ -152,6 +153,7 @@ function writeAdminHint(userId: string | undefined, isAdmin: boolean) {
 
 export function useFlowController() {
   const { user, loading: sessionLoading } = useSession();
+  const online = useOnlineStatus();
   const userId = user?.id;
   const emailAdmin = user?.emailVerified === true && isHardcodedAdminEmail(user?.email);
   const access = usePremium();
@@ -320,6 +322,34 @@ export function useFlowController() {
         isPremium: true,
       },
       isAdmin: true,
+      retryProgress,
+    };
+  }
+
+  if (!online) {
+    const offlineProgress = readFlowProgressCache(userId, { ignoreTtl: true });
+    if (offlineProgress?.onboardingCompleted) {
+      return {
+        state: "application_ready" as FlowState,
+        user,
+        access: { ...access, loading: false },
+        progress: {
+          onboardingCompleted: true,
+          onboardingStatus: "completed" as OnboardingStatus,
+          tourCompleted: offlineProgress.tourCompleted,
+          freeModeEntered: Boolean(offlineProgress.freeModeEntered),
+          isPremium: Boolean(access.isPremium),
+        },
+        isAdmin: false,
+        retryProgress,
+      };
+    }
+    return {
+      state: "loading" as FlowState,
+      user,
+      access: { ...access, loading: false },
+      progress: null,
+      isAdmin: false,
       retryProgress,
     };
   }

@@ -159,6 +159,9 @@ export default defineConfig(({ command }) => ({
     }),
     VitePWA({
       registerType: "autoUpdate",
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
       includeAssets: ["favicon.png", "apple-touch-icon.png", "icons/icon-192.png"],
       manifest: {
         id: "/",
@@ -194,11 +197,10 @@ export default defineConfig(({ command }) => ({
         ],
       },
       outDir: process.env["NITRO_PRESET"] === "vercel" ? ".vercel/output/static" : ".output/public",
-      workbox: {
-        navigateFallback: null,
+      injectManifest: {
         globDirectory:
           process.env["NITRO_PRESET"] === "vercel" ? ".vercel/output/static" : ".output/public",
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}", "mascots/*.{webp,jpg,jpeg}"],
         globIgnores: [
           "**/node_modules/**/*",
           "sw.js",
@@ -208,40 +210,6 @@ export default defineConfig(({ command }) => ({
           "assets/vosk-*.js",
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-cache",
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "gstatic-fonts-cache",
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-          {
-            urlPattern: /\/(api|_serverFn|__\/auth)\/.*/i,
-            handler: "NetworkOnly",
-          },
-        ],
       },
       devOptions: {
         enabled: false,

@@ -267,6 +267,10 @@ function PlannerPage() {
 
   async function addMeal(day: string) {
     if (!user || !recipeId) return;
+    if (!navigator.onLine) {
+      toast.error("You're offline. Reconnect to update your meal plan.");
+      return;
+    }
     const fav = favorites?.find((f) => f.recipe_id === recipeId);
     setSaving(true);
     try {

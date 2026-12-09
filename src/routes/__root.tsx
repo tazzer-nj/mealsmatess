@@ -34,10 +34,16 @@ import { LocaleProvider } from "@/components/locale-provider";
 import { UpgradeModalProvider } from "@/components/upgrade-modal";
 import { ConsumerAccessGate } from "@/components/consumer-access-gate";
 import { GlobalLoadingCompanion } from "@/components/global-loading-companion";
+import { OfflineBanner } from "@/components/offline-banner";
 import { AchievementCelebrationHost } from "@/components/achievement-celebration-host";
 import { WebMcpProvider } from "@/components/web-mcp-provider";
 import { useShellMetrics } from "@/hooks/use-shell-metrics";
 import { useFullscreenEntry } from "@/hooks/use-fullscreen-entry";
+import {
+  clearPersistedQueryCache,
+  hydrateQueryCache,
+  setQueryCacheOwner,
+} from "@/lib/query-persistence";
 import { useSession } from "@/hooks/use-session";
 import {
   myFavoritesQuery,
@@ -352,14 +358,13 @@ function RootComponent() {
       prevUid = nextUid;
       if (switchedAccount) {
         router.invalidate();
-      }
-      if (firebaseUser) {
-        if (switchedAccount) {
-          void queryClient.invalidateQueries();
-        }
-        warmRoutesAndData(firebaseUser);
-      } else if (switchedAccount) {
         queryClient.clear();
+        clearPersistedQueryCache();
+      }
+      setQueryCacheOwner(nextUid);
+      if (firebaseUser) {
+        if (!switchedAccount) hydrateQueryCache(queryClient, nextUid);
+        warmRoutesAndData(firebaseUser);
       }
     });
   }, [router, queryClient]);
@@ -441,6 +446,7 @@ function RootComponent() {
                 )}
               </HubContext.Provider>
               <WebMcpProvider />
+              <OfflineBanner />
               <Toaster position="top-center" />
               {!isHub && <SplashScreen />}
             </UpgradeModalProvider>

@@ -457,6 +457,10 @@ function RecipePage() {
       showPremiumRequiredToast("Saving recipes", () => void navigate({ to: "/premium" }));
       return;
     }
+    if (!navigator.onLine) {
+      toast.error("You're offline. Reconnect to save this recipe.");
+      return;
+    }
     const previous = queryClient.getQueryData<FavoriteRecord[]>(["favorites"]);
     const optimistic: FavoriteRecord = {
       id: `optimistic-${r.id}`,
@@ -507,6 +511,10 @@ function RecipePage() {
 
   async function handleToggleCollection(colId: string) {
     if (!user || !r) return;
+    if (!navigator.onLine) {
+      toast.error("You're offline. Reconnect to update collections.");
+      return;
+    }
     const target = collections.find((c) => c.id === colId);
     if (!target) return;
     setSavingCollection(true);
@@ -623,6 +631,10 @@ function RecipePage() {
     }
     if (!isPremium) {
       showPremiumRequiredToast("Meal planning", () => void navigate({ to: "/premium" }));
+      return;
+    }
+    if (!navigator.onLine) {
+      toast.error("You're offline. Reconnect to add this meal to your planner.");
       return;
     }
     setSavingPlanner(true);

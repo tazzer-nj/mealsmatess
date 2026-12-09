@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { auth, onAuthStateChanged, signOutUser, type User as FirebaseUser } from "@/lib/firebase";
 import { clearLocalPreferences } from "@/lib/preferences";
+import { clearPersistedQueryCache } from "@/lib/query-persistence";
 import {
   PROFILE_UPDATED_EVENT,
   fetchFirestoreProfileOverride,
@@ -228,6 +229,7 @@ export async function refreshSessionUser() {
 export async function signOutUnified() {
   if (typeof window !== "undefined") {
     clearLocalPreferences();
+    clearPersistedQueryCache();
     try {
       window.localStorage.removeItem("mealmate.tour-seen.v1");
     } catch {

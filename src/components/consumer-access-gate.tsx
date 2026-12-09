@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { isHoldingOnboardingResults, useFlowController } from "@/lib/flow-controller";
 import { currentPathWithSearch } from "@/lib/auth-redirect";
+import { readFlowProgressCache } from "@/lib/flow-controller";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 
 const ALLOWED_UNAUTH_PREFIXES = [
   "/auth",
@@ -22,19 +24,7 @@ function isPublicPath(pathname: string) {
 export function ConsumerAccessGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const [online, setOnline] = useState(true);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-
+  const online = useOnlineStatus();
   const { state, user, access, isAdmin, retryProgress } = useFlowController();
   const isPublic = isPublicPath(pathname);
   const holdingResults = Boolean(
@@ -87,12 +77,23 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
   if (isPublic) return <>{children}</>;
 
   if (!online) {
+    const cachedProgress = readFlowProgressCache(user?.id, { ignoreTtl: true });
+    if (user && cachedProgress?.onboardingCompleted) {
+      return <>{children}</>;
+    }
     return (
       <main className="premium-gate" role="status">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">You’re offline</h1>
-        <p className="text-sm text-muted-foreground">
-          Connect to verify your subscription and continue.
+        <p className="mt-2 max-w-sm text-center text-sm text-muted-foreground">
+          Your saved data is still on this device. Reconnect to finish loading your account.
         </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+        >
+          Try again
+        </button>
       </main>
     );
   }
