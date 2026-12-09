@@ -22,6 +22,10 @@ export type BillingPlan = {
   provider?: "whop" | "revenuecat";
   price: string;
   priceAmount?: number | null;
+  /** Amount charged after an introductory first-year discount ends. */
+  renewalPrice?: string;
+  renewalPriceAmount?: number | null;
+  introductory?: boolean;
   currencyCode?: string | null;
   billingNote?: string | null;
   period: string;
@@ -434,7 +438,21 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
     const exitOffering =
       offerings.all["exit_offer"] ?? offerings.all["annual_discount"] ?? offerings.all["discount"];
     const exitPlans = (exitOffering?.availablePackages ?? []).flatMap(mapNativePackage);
-    const exitOfferPlan = exitPlans.find((p) => p.kind === "yearly") ?? exitPlans[0] ?? null;
+    const candidateExitPlan = exitPlans.find((p) => p.kind === "yearly") ?? exitPlans[0] ?? null;
+    const standardYearly = plans.find((p) => p.kind === "yearly");
+    const exitOfferPlan =
+      candidateExitPlan &&
+      standardYearly &&
+      candidateExitPlan.priceAmount &&
+      standardYearly.priceAmount &&
+      candidateExitPlan.priceAmount < standardYearly.priceAmount
+        ? {
+            ...candidateExitPlan,
+            renewalPrice: standardYearly.price,
+            renewalPriceAmount: standardYearly.priceAmount ?? null,
+            introductory: true,
+          }
+        : candidateExitPlan;
 
     return {
       offeringId: selectedOffering?.identifier ?? identity.offering,
@@ -535,6 +553,9 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
       period: "year",
       periodUnit: "year",
       trialDays: 7,
+      renewalPrice: yPrice.price,
+      renewalPriceAmount: yPrice.priceAmount,
+      introductory: true,
       purchase: async () => ({ provider: "whop", planKind: "yearly_exit" }),
     };
 
@@ -648,7 +669,21 @@ async function configureStore(identity: Identity, currency?: CurrencyCode): Prom
   const exitOffering =
     offerings.all["exit_offer"] ?? offerings.all["annual_discount"] ?? offerings.all["discount"];
   const exitPlans = (exitOffering?.availablePackages ?? []).flatMap(mapWebPackage);
-  const exitOfferPlan = exitPlans.find((p) => p.kind === "yearly") ?? exitPlans[0] ?? null;
+  const candidateExitPlan = exitPlans.find((p) => p.kind === "yearly") ?? exitPlans[0] ?? null;
+  const standardYearly = plans.find((p) => p.kind === "yearly");
+  const exitOfferPlan =
+    candidateExitPlan &&
+    standardYearly &&
+    candidateExitPlan.priceAmount &&
+    standardYearly.priceAmount &&
+    candidateExitPlan.priceAmount < standardYearly.priceAmount
+      ? {
+          ...candidateExitPlan,
+          renewalPrice: standardYearly.price,
+          renewalPriceAmount: standardYearly.priceAmount ?? null,
+          introductory: true,
+        }
+      : candidateExitPlan;
 
   return {
     offeringId: selectedOffering?.identifier ?? identity.offering,

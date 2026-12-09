@@ -222,15 +222,6 @@ function getErrorCode(error: unknown): string {
     : "";
 }
 
-function inAppBrowserError(cause?: unknown) {
-  return Object.assign(
-    new Error(
-      "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
-    ),
-    { code: "auth/in-app-browser-blocked", cause },
-  );
-}
-
 let persistencePromise: Promise<void> | null = null;
 
 /**
@@ -266,10 +257,13 @@ export function ensureAuthPersistence(): Promise<void> {
 export async function signInWithGoogle() {
   await ensureAuthPersistence();
 
-  // Embedded browsers cannot share the OAuth state or keep a popup alive.
-  // Fail before opening a window so the page can offer a real-browser link.
+  // Google rejects OAuth inside embedded WebViews. Keep the app usable by
+  // sending people to the email/password form already on the same screen.
   if (isInAppBrowser()) {
-    throw inAppBrowserError();
+    throw Object.assign(
+      new Error("Google sign-in isn't available in this app. Continue with email and password."),
+      { code: "auth/provider-unavailable-in-app" },
+    );
   }
 
   try {

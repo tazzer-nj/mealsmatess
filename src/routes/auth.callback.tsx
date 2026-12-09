@@ -39,9 +39,7 @@ function AuthCallbackPage() {
         errorDescription ||
         (errorCode === "access_denied"
           ? "Sign-in was cancelled. You can try again whenever you're ready."
-          : errorCode === "redirect_uri_mismatch"
-            ? "Google sign-in is not configured for this address. Open MealMate in Chrome or Safari and try again."
-            : "Google sign-in could not be completed. Please try again.");
+          : "Google sign-in could not be completed. Please try again, or return to sign in with email and password.");
       setError(message);
       return;
     }

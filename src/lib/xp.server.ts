@@ -274,26 +274,37 @@ export async function touchStreak(userId: string, timeZone?: string | null) {
 
 let lastChallengeSync = 0;
 
+let challengeSyncPromise: Promise<void> | null = null;
+
 async function ensureChallenges() {
   if (Date.now() - lastChallengeSync < 5 * 60_000) return;
-  for (const challenge of REWARD_CHALLENGES) {
-    await firebaseAdmin.from("challenges").upsert(
-      {
-        code: challenge.code,
-        title: challenge.title,
-        description: challenge.description,
-        kind: challenge.kind,
-        action: challenge.action,
-        goal: challenge.goal,
-        xp_reward: challenge.points,
-        emoji: challenge.emoji,
-        is_active: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "code" },
+  if (challengeSyncPromise) return challengeSyncPromise;
+  challengeSyncPromise = (async () => {
+    const updatedAt = new Date().toISOString();
+    await Promise.all(
+      REWARD_CHALLENGES.map((challenge) =>
+        firebaseAdmin.from("challenges").upsert(
+          {
+            code: challenge.code,
+            title: challenge.title,
+            description: challenge.description,
+            kind: challenge.kind,
+            action: challenge.action,
+            goal: challenge.goal,
+            xp_reward: challenge.points,
+            emoji: challenge.emoji,
+            is_active: true,
+            updated_at: updatedAt,
+          },
+          { onConflict: "code" },
+        ),
+      ),
     );
-  }
-  lastChallengeSync = Date.now();
+    lastChallengeSync = Date.now();
+  })().finally(() => {
+    challengeSyncPromise = null;
+  });
+  return challengeSyncPromise;
 }
 
 function periodFor(kind: RewardChallengeKind, timeZone?: string | null) {
@@ -632,8 +643,9 @@ export async function fetchGamification(userId: string, timeZone?: string | null
     firebaseAdmin.from("challenges").select("*").eq("is_active", true),
   ]);
 
-  const totalXp = Math.max(totalXpFromEvents(events), Number(statsRes.data?.total_xp ?? 0));
-  await syncStatsTotal(userId, totalXp);
+  const storedTotal = Number(statsRes.data?.total_xp ?? 0);
+  const totalXp = Math.max(totalXpFromEvents(events), storedTotal);
+  if (!statsRes.data || storedTotal !== totalXp) await syncStatsTotal(userId, totalXp);
   const metrics = await loadMetrics(userId, events, totalXp, timeZone);
   const unlocked = new Map(
     ((achievementsRes.data ?? []) as { code: string; unlocked_at: string | null }[]).map((row) => [
@@ -646,7 +658,10 @@ export async function fetchGamification(userId: string, timeZone?: string | null
   const finalTotal = Math.max(totalXpFromEvents(finalEvents), totalXp);
   await recordLevelUpIfNeeded(userId, Number(statsRes.data?.total_xp ?? 0), finalTotal);
   const finalLevel = levelFor(finalTotal);
-  const finalUnlocked = await loadUnlockedCodes(userId);
+  for (const achievement of newlyUnlocked) {
+    unlocked.set(achievement.code, new Date().toISOString());
+  }
+  const finalUnlocked = new Map(unlocked.entries());
 
   const challenges = (challengeRes.data ?? []) as {
     id: string;

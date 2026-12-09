@@ -90,7 +90,13 @@ function startOfWeek(d: Date) {
 }
 
 function iso(d: Date) {
-  return d.toISOString().slice(0, 10);
+  const local = new Date(d);
+  local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
+  return local.toISOString().slice(0, 10);
+}
+
+function formatPlannerDate(d: Date, options: Intl.DateTimeFormatOptions) {
+  return d.toLocaleDateString("en-ZA", { ...options, timeZone: "Africa/Johannesburg" });
 }
 
 function PlannerPage() {
@@ -532,15 +538,17 @@ function PlannerPage() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-xl">
-                  {d.toLocaleDateString(undefined, { weekday: "long" })}
+                  <span suppressHydrationWarning>{formatPlannerDate(d, { weekday: "long" })}</span>
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                    <span suppressHydrationWarning>
+                      {formatPlannerDate(d, { month: "short", day: "numeric" })}
+                    </span>
                   </span>
                 </h2>
                 <Button
                   size="icon"
                   variant="ghost"
-                  aria-label={`Add meal for ${d.toLocaleDateString(undefined, { weekday: "long" })}`}
+                  aria-label={`Add meal for ${formatPlannerDate(d, { weekday: "long" })}`}
                   className="h-11 w-11 rounded-xl"
                   onClick={() => setAddingDay(addingDay === dayISO ? null : dayISO)}
                 >

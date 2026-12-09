@@ -18,6 +18,8 @@ import { ShareCardModal } from "@/components/share-card-modal";
 import { useSession } from "@/hooks/use-session";
 import { usePreferences } from "@/hooks/use-preferences";
 import { cn } from "@/lib/utils";
+import { withTimeout } from "@/lib/async-timeout";
+import { localDateKey } from "@/lib/rewards";
 
 /**
  * Full gamification panel for the profile screen: identity habit, endowed progress,
@@ -30,14 +32,16 @@ export function GamificationCard() {
   const [shareOpen, setShareOpen] = useState(false);
 
   const weekKey = getCurrentWeekKey();
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const weekAgoIso = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+  const todayIso = localDateKey();
+  const weekAgoIso = localDateKey(new Date(Date.now() - 6 * 86_400_000));
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["gamification"],
-    queryFn: () => getGamification(),
+    queryFn: () =>
+      withTimeout(getGamification(), 15_000, "Rewards took too long to load. Please try again."),
     enabled: !!user,
     staleTime: 60_000,
+    retry: false,
   });
   const { data: favoritesData } = useQuery({ ...myFavoritesQuery(), enabled: !!user });
   const { data: pantryData } = useQuery({ ...myPantryQuery(), enabled: !!user });

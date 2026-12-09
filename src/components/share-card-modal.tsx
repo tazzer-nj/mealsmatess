@@ -61,8 +61,8 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
 }
 
 function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayload) {
-  const width = 960;
-  const height = 600;
+  const width = 1080;
+  const height = 1350;
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
@@ -70,88 +70,99 @@ function drawShareCardCanvas(canvas: HTMLCanvasElement, payload: ShareCardPayloa
 
   const grad = ctx.createLinearGradient(0, 0, width, height);
   grad.addColorStop(0, "#20342a");
+  grad.addColorStop(0.62, "#2d513b");
   grad.addColorStop(1, "#3f6b4f");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = "rgba(247, 226, 209, 0.35)";
+  ctx.strokeStyle = "rgba(247, 226, 209, 0.42)";
   ctx.lineWidth = 3;
-  ctx.strokeRect(24, 24, width - 48, height - 48);
+  ctx.strokeRect(40, 40, width - 80, height - 80);
 
   ctx.fillStyle = "#f7e2d1";
-  ctx.font = "600 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("MEALMATE", 64, 82);
+  ctx.font = "700 26px system-ui, -apple-system, sans-serif";
+  ctx.fillText("MEALMATE", 84, 112);
 
   ctx.fillStyle = "#c9d3c8";
-  ctx.font = "500 18px system-ui, -apple-system, sans-serif";
+  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
   const kindLabel =
     payload.kind === "recipe"
       ? "Recipe Discovery"
       : payload.kind === "weekly_plan"
         ? `Weekly Plan · ${payload.weekLabel}`
         : `Cooking Progress · ${payload.levelName}`;
-  ctx.fillText(kindLabel, 64, 114);
+  ctx.fillText(kindLabel, 84, 152);
 
   ctx.fillStyle = "#fffdf8";
-  ctx.font = "700 44px system-ui, -apple-system, sans-serif";
-  const titleLines = wrapLines(ctx, payload.title, width - 128).slice(0, 2);
-  let y = 188;
+  ctx.font = "700 70px system-ui, -apple-system, sans-serif";
+  const titleLines = wrapLines(ctx, payload.title, width - 168).slice(0, 3);
+  let y = 310;
   for (const line of titleLines) {
-    ctx.fillText(line, 64, y);
-    y += 54;
+    ctx.fillText(line, 84, y);
+    y += 84;
   }
 
   ctx.fillStyle = "#d9e2d7";
-  ctx.font = "400 24px system-ui, -apple-system, sans-serif";
-  y += 18;
+  ctx.font = "400 34px system-ui, -apple-system, sans-serif";
+  y += 28;
 
   if (payload.kind === "recipe") {
     if (payload.subtitle) {
-      for (const line of wrapLines(ctx, payload.subtitle, width - 128).slice(0, 2)) {
-        ctx.fillText(line, 64, y);
-        y += 34;
+      for (const line of wrapLines(ctx, payload.subtitle, width - 168).slice(0, 3)) {
+        ctx.fillText(line, 84, y);
+        y += 48;
       }
-      y += 16;
+      y += 24;
     }
     ctx.fillStyle = "#e8efe6";
-    ctx.font = "600 22px system-ui, -apple-system, sans-serif";
-    ctx.fillText(payload.meta.filter(Boolean).join("  ·  "), 64, y + 16);
+    ctx.font = "600 31px system-ui, -apple-system, sans-serif";
+    ctx.fillText(payload.meta.filter(Boolean).join("  ·  "), 84, y + 18);
   } else if (payload.kind === "weekly_plan") {
     ctx.fillStyle = "#e8efe6";
-    ctx.font = "600 24px system-ui, -apple-system, sans-serif";
+    ctx.font = "600 34px system-ui, -apple-system, sans-serif";
     ctx.fillText(
       `${payload.completedCount} of ${payload.goalTarget} weekly meals cooked · ${payload.plannedCount} planned`,
-      64,
+      84,
       y,
     );
-    y += 46;
+    y += 68;
     ctx.fillStyle = "#d9e2d7";
-    ctx.font = "400 21px system-ui, -apple-system, sans-serif";
-    for (const meal of payload.meals.slice(0, 5)) {
-      ctx.fillText(`• ${meal}`, 64, y);
-      y += 32;
+    ctx.font = "400 30px system-ui, -apple-system, sans-serif";
+    for (const meal of payload.meals.slice(0, 6)) {
+      ctx.fillText(`• ${meal}`, 84, y);
+      y += 46;
     }
   } else {
     ctx.fillStyle = "#e8efe6";
-    ctx.font = "600 24px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`${payload.xp.toLocaleString()} XP  ·  ${payload.streak}-day rhythm`, 64, y);
-    y += 44;
+    ctx.font = "600 40px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`${payload.xp.toLocaleString()} XP  ·  ${payload.streak}-day rhythm`, 84, y);
+    y += 80;
     if (payload.identityHabit) {
       ctx.fillStyle = "#f2c9a8";
-      ctx.font = "500 22px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`“${payload.identityHabit}”`, 64, y);
-      y += 42;
+      ctx.font = "500 34px system-ui, -apple-system, sans-serif";
+      for (const line of wrapLines(ctx, `“${payload.identityHabit}”`, width - 168).slice(0, 2)) {
+        ctx.fillText(line, 84, y);
+        y += 48;
+      }
+      y += 16;
     }
     if (payload.unlockedBadges.length > 0) {
       ctx.fillStyle = "#d9e2d7";
-      ctx.font = "400 20px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`Milestones: ${payload.unlockedBadges.slice(0, 4).join(" · ")}`, 64, y);
+      ctx.font = "400 28px system-ui, -apple-system, sans-serif";
+      for (const line of wrapLines(
+        ctx,
+        `Milestones: ${payload.unlockedBadges.slice(0, 5).join(" · ")}`,
+        width - 168,
+      ).slice(0, 3)) {
+        ctx.fillText(line, 84, y);
+        y += 40;
+      }
     }
   }
 
   ctx.fillStyle = "#c9d3c8";
-  ctx.font = "500 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText("mealsmates.site · Cook calmer every week", 64, height - 56);
+  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("mealsmates.site · Cook calmer every week", 84, height - 80);
 }
 
 export function ShareCardModal({
@@ -190,11 +201,32 @@ export function ShareCardModal({
     });
   }
 
+  async function copyText(text: string) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+    } catch {
+      // Instagram/in-app browsers often block the async clipboard API.
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(area);
+    if (!copied) throw new Error("Clipboard unavailable");
+  }
+
   async function handleCopy() {
     const shareLink =
       payload?.shareUrl ?? (typeof window !== "undefined" ? window.location.origin : "");
     try {
-      await navigator.clipboard.writeText(`${summaryText}\n${shareLink}`.trim());
+      await copyText(`${summaryText}\n${shareLink}`.trim());
       emitShared("clipboard");
       toast.success("Share summary copied");
     } catch {
@@ -255,7 +287,7 @@ export function ShareCardModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg rounded-2xl border-border bg-card text-foreground">
+      <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto rounded-2xl border-border bg-card p-4 text-foreground sm:p-6">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">Share your MealMate card</DialogTitle>
           <DialogDescription>
@@ -263,38 +295,39 @@ export function ShareCardModal({
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-hidden rounded-xl border border-border bg-muted">
-          <canvas ref={canvasRef} className="block h-auto w-full" />
+          <canvas
+            ref={canvasRef}
+            className="mx-auto block h-auto max-h-[48dvh] w-full object-contain"
+          />
         </div>
-        <DialogFooter className="flex flex-wrap gap-2 sm:justify-between">
+        <DialogFooter className="!grid grid-cols-1 gap-2 sm:!grid-cols-3">
           <Button
             type="button"
             variant="outline"
             onClick={() => void handleCopy()}
-            className="min-h-11 rounded-xl"
+            className="min-h-11 w-full rounded-xl"
           >
             <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
             Copy text
           </Button>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void handleDownload()}
-              className="min-h-11 rounded-xl"
-            >
-              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-              Save image
-            </Button>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleNativeShare()}
-              className="min-h-11 rounded-xl"
-            >
-              <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
-              Share
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleDownload()}
+            className="min-h-11 w-full rounded-xl"
+          >
+            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+            Save image
+          </Button>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleNativeShare()}
+            className="min-h-11 w-full rounded-xl"
+          >
+            <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+            Share
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -32,6 +32,7 @@ import {
   type RewardAchievement,
 } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
+import { withTimeout } from "@/lib/async-timeout";
 
 export const Route = createFileRoute("/rewards")({
   head: () => ({
@@ -87,15 +88,27 @@ function RewardsPage() {
 
   const dashboard = useQuery({
     queryKey: ["gamification", "rewards"],
-    queryFn: () => getGamification({ data: { timeZone: getClientTimeZone() } }),
+    queryFn: () =>
+      withTimeout(
+        getGamification({ data: { timeZone: getClientTimeZone() } }),
+        15_000,
+        "Rewards took too long to load. Please try again.",
+      ),
     enabled: !!user,
     staleTime: 30_000,
+    retry: false,
   });
   const history = useQuery({
     queryKey: ["rewards-history", 8],
-    queryFn: () => getRewardsHistory({ data: { limit: 8 } }),
+    queryFn: () =>
+      withTimeout(
+        getRewardsHistory({ data: { limit: 8 } }),
+        15_000,
+        "Reward history took too long to load.",
+      ),
     enabled: !!user,
     staleTime: 30_000,
+    retry: false,
   });
 
   const data = dashboard.data;
@@ -134,8 +147,10 @@ function RewardsPage() {
   if (dashboard.isLoading) {
     return (
       <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
+        <p className="text-sm font-medium text-muted-foreground" role="status">
+          Loading your rewards…
+        </p>
         <Skeleton className="h-44 w-full rounded-3xl" />
-        <Skeleton className="h-64 w-full rounded-3xl" />
         <Skeleton className="h-64 w-full rounded-3xl" />
       </main>
     );

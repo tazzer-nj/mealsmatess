@@ -207,6 +207,15 @@ export function useSession() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+/**
+ * Publish the current Firebase user to session subscribers before routing.
+ * Firebase's onAuthStateChanged callback is async; without this a post-login
+ * navigate can race the access gate and bounce the user back to /auth.
+ */
+export function syncSessionSnapshot() {
+  updateSnapshot();
+}
+
 export async function refreshSessionUser() {
   const fbUser = auth.currentUser;
   if (!fbUser) return null;

@@ -84,7 +84,7 @@ function errorResponse(error: unknown) {
   if (/Firebase Admin is not configured/i.test(rawMessage)) {
     return Response.json(
       {
-        error: "MealMate account verification is not configured on this server runtime.",
+        error: "Mia is temporarily unavailable. Please try again in a moment.",
         code: "backend_unconfigured",
       },
       { status: 503 },

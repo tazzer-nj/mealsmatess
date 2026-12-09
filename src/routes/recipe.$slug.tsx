@@ -58,6 +58,7 @@ const CookingMode = lazy(() =>
 import { RecipeImage } from "@/components/recipe-image";
 import { ChangeImageButton, ImageCredit } from "@/components/recipe-image-tools";
 import { unlockStatusAchievement } from "@/lib/xp.functions";
+import { showPremiumRequiredToast } from "@/lib/premium-upsell";
 import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { Button } from "@/components/ui/button";
@@ -224,7 +225,11 @@ function RecipePage() {
   const [newCollectionName, setNewCollectionName] = useState("");
   const [savingCollection, setSavingCollection] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [planDate, setPlanDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [planDate, setPlanDate] = useState(() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 10);
+  });
   const [planMealType, setPlanMealType] = useState<(typeof PLAN_SLOTS)[number]>("Dinner");
   const [savingPlanner, setSavingPlanner] = useState(false);
   const [regen, setRegen] = useState(false);
@@ -448,6 +453,10 @@ function RecipePage() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!isPremium) {
+      showPremiumRequiredToast("Saving recipes", () => void navigate({ to: "/premium" }));
+      return;
+    }
     const previous = queryClient.getQueryData<FavoriteRecord[]>(["favorites"]);
     const optimistic: FavoriteRecord = {
       id: `optimistic-${r.id}`,
@@ -551,6 +560,10 @@ function RecipePage() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!isPremium) {
+      showPremiumRequiredToast("Grocery lists", () => void navigate({ to: "/premium" }));
+      return;
+    }
     if (ingredients.length === 0) return;
     setAddingList(true);
     try {
@@ -575,6 +588,10 @@ function RecipePage() {
   async function addToPantry() {
     if (!user || !r) {
       navigate({ to: "/auth" });
+      return;
+    }
+    if (!isPremium) {
+      showPremiumRequiredToast("Pantry tracking", () => void navigate({ to: "/premium" }));
       return;
     }
     if (scaledIngredients.length === 0) return;
@@ -602,6 +619,10 @@ function RecipePage() {
   async function addToPlanner() {
     if (!user || !r) {
       navigate({ to: "/auth" });
+      return;
+    }
+    if (!isPremium) {
+      showPremiumRequiredToast("Meal planning", () => void navigate({ to: "/premium" }));
       return;
     }
     setSavingPlanner(true);
@@ -963,13 +984,15 @@ function RecipePage() {
 
           <section className="rounded-2xl border border-border bg-card p-5">
             <h2 className="text-lg font-medium tracking-tight text-foreground">Method</h2>
-            <ol className="mt-4 space-y-4">
+            <ol className="mt-4 space-y-5">
               {steps.map((step, i) => (
-                <li key={i} className="flex gap-3.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-semibold tabular-nums text-primary-foreground">
+                <li key={i} className="flex items-start gap-3.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-semibold tabular-nums text-primary-foreground">
                     {i + 1}
                   </span>
-                  <p className="pt-0.5 text-sm leading-relaxed text-muted-foreground">{step}</p>
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap break-words pt-0.5 text-[15px] leading-relaxed text-foreground/90">
+                    {step}
+                  </p>
                 </li>
               ))}
             </ol>

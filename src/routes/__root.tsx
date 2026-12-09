@@ -37,7 +37,6 @@ import { GlobalLoadingCompanion } from "@/components/global-loading-companion";
 import { AchievementCelebrationHost } from "@/components/achievement-celebration-host";
 import { WebMcpProvider } from "@/components/web-mcp-provider";
 import { useShellMetrics } from "@/hooks/use-shell-metrics";
-import { useExternalLinkInterceptor } from "@/hooks/use-external-link-interceptor";
 import { useSession } from "@/hooks/use-session";
 import {
   myFavoritesQuery,
@@ -278,7 +277,13 @@ function RootComponent() {
   const hideConsumerChrome = isFlow || isDevQa || (!user && isStandalonePublic);
   const showAppHeader = !isHub && pathname !== "/" && !isMarketplace && !hideConsumerChrome;
   useShellMetrics(showAppHeader ? "with-header" : "no-header");
-  useExternalLinkInterceptor();
+
+  useEffect(() => {
+    // Route content is replaced in place; keep each screen at its own top.
+    const scroller = document.getElementById("app-scroll");
+    if (scroller) scroller.scrollTop = 0;
+    else window.scrollTo(0, 0);
+  }, [pathname]);
 
   useEffect(() => {
     if (import.meta.env.DEV && typeof navigator !== "undefined" && "serviceWorker" in navigator) {

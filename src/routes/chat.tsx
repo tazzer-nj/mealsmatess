@@ -19,6 +19,7 @@ import { MiaThoughtBubble } from "@/components/mia-thought-bubble";
 import { useMia } from "@/hooks/use-mia";
 import { usePremium } from "@/hooks/use-premium";
 import { FREE_MIA_SEARCH_LIMIT, MIA_FREE_LIMIT_ERROR_CODE } from "@/lib/freemium";
+import { toUserFacingError } from "@/lib/user-facing-errors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -122,7 +123,7 @@ function ChatPage() {
         setQuestion(draft);
       }
       toast.error("Couldn't answer that", {
-        description: errMsg || "Mia is unavailable. Please try again.",
+        description: toUserFacingError(error, "Mia is unavailable. Please try again."),
       });
     }
   }
@@ -136,7 +137,7 @@ function ChatPage() {
   const freeRemaining = quota?.freeRemaining ?? FREE_MIA_SEARCH_LIMIT;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-x-hidden px-5 py-6 text-foreground">
+    <main className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-x-hidden px-4 py-4 text-foreground sm:px-5 sm:py-6">
       {!isPremium && (
         <div
           role="status"
@@ -157,10 +158,10 @@ function ChatPage() {
       )}
 
       {turns.length === 0 ? (
-        <div className="flex flex-col items-center py-4 text-center">
-          <ChefMascot mood={mia.mood} interactive className="h-44 w-44" />
-          <h1 className="mt-5 font-display text-3xl">Your little kitchen companion.</h1>
-          <p className="mt-2 text-sm text-muted-foreground">What&apos;s cooking, Chef?</p>
+        <div className="flex flex-col items-center py-1 text-center">
+          <ChefMascot mood={mia.mood} interactive className="h-28 w-28 sm:h-36 sm:w-36" />
+          <h1 className="mt-3 font-display text-2xl sm:text-3xl">Your little kitchen companion.</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">What&apos;s cooking, Chef?</p>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
@@ -182,7 +183,7 @@ function ChatPage() {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <div className="mt-3 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
         <Button
           type="button"
           variant="outline"
@@ -190,46 +191,54 @@ function ChatPage() {
             setHistoryOpen(true);
             void refreshHistory();
           }}
-          className="h-10 rounded-full px-3 text-xs"
+          className="h-10 min-w-0 rounded-full px-2 text-xs"
         >
-          <History className="h-3.5 w-3.5 text-muted-foreground" />
-          History {conversations.length > 0 ? `(${conversations.length})` : ""}
+          <History className="mr-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="truncate">
+            History {conversations.length > 0 ? `(${conversations.length})` : ""}
+          </span>
         </Button>
 
         <Button
           type="button"
           variant="outline"
           onClick={() => setVoiceOpen(true)}
-          className="h-10 rounded-full px-3 text-xs"
+          className="h-10 min-w-0 rounded-full px-2 text-xs"
         >
-          <AudioWaveform className="h-3.5 w-3.5 text-primary" />
-          Voice
+          <AudioWaveform className="mr-1 h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="truncate">Voice</span>
         </Button>
 
         {isPremium ? (
           <Button
             type="button"
             variant={visualMode ? "default" : "outline"}
-            className="h-10 rounded-full px-3 text-xs"
+            className="h-10 min-w-0 rounded-full px-2 text-xs"
             aria-pressed={visualMode}
             onClick={() => setVisualMode((v) => !v)}
           >
-            <Wand2 className="h-3.5 w-3.5" /> Visual {visualMode ? "on" : "off"}
+            <Wand2 className="mr-1 h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Visual {visualMode ? "on" : "off"}</span>
           </Button>
         ) : (
           <Button
             asChild
             variant="ghost"
-            className="h-10 rounded-full px-3 text-xs text-muted-foreground"
+            className="h-10 min-w-0 rounded-full px-2 text-xs text-muted-foreground"
           >
-            <Link to="/premium">
-              <Crown className="h-3.5 w-3.5" /> Premium visual
+            <Link
+              to="/premium"
+              aria-label="Unlock premium visual answers"
+              className="inline-flex min-w-0 items-center"
+            >
+              <Crown className="mr-1 h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Visual</span>
             </Link>
           </Button>
         )}
       </div>
 
-      <div className="mt-6 flex-1 space-y-5">
+      <div className="mt-4 flex-1 space-y-4">
         {turns.length === 0 && (
           <div className="flex flex-wrap gap-1.5">
             {SUGGESTIONS.map((s) => (
@@ -313,7 +322,7 @@ function ChatPage() {
       </div>
 
       <div ref={endRef} />
-      <div className="chat-composer sticky bottom-3 mt-5">
+      <div className="chat-composer sticky bottom-[calc(var(--app-nav-h,0px)+0.5rem)] mt-4 lg:bottom-3">
         <CookingInput
           value={question}
           onChange={setQuestion}
