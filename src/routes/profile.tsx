@@ -375,8 +375,8 @@ function SettingsPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 overflow-x-hidden bg-background px-5 pb-28 pt-6 text-foreground sm:px-6 sm:pt-8">
       <div className="rounded-2xl border border-border bg-card p-4 transition-all duration-200 hover:border-primary/30 hover:shadow-sm sm:p-5">
-        <div className="flex items-center justify-between gap-3.5 sm:gap-4">
-          <div className="flex items-center gap-3.5 sm:gap-4">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
             {user?.photoURL ? (
               <UserAvatar
                 src={user.photoURL}
@@ -394,7 +394,7 @@ function SettingsPage() {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-medium tracking-tight text-foreground">
+              <h1 className="truncate text-2xl font-medium tracking-tight text-foreground">
                 {user?.displayName || "Profile"}
               </h1>
               <p className="truncate text-sm text-muted-foreground">
@@ -406,7 +406,7 @@ function SettingsPage() {
             variant="outline"
             size="sm"
             onClick={() => setEditProfileOpen(true)}
-            className="tap-spring rounded-xl border-border bg-secondary text-xs font-medium text-foreground hover:bg-muted"
+            className="tap-spring w-full shrink-0 rounded-xl border-border bg-secondary text-xs font-medium text-foreground hover:bg-muted sm:w-auto"
           >
             Edit Profile
           </Button>

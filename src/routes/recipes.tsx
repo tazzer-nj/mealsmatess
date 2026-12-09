@@ -22,6 +22,7 @@ import { useOptionalMia } from "@/hooks/use-mia";
 import { firebaseData } from "@/lib/firebase-data";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
 import { toastRecipeGenerationError } from "@/lib/recipe-search";
+import { showPremiumRequiredToast } from "@/lib/premium-upsell";
 import { withTimeout } from "@/lib/async-timeout";
 import { myFavoritesQuery, myPantryQuery, recipesByCategoryQuery } from "@/lib/queries";
 import { generateRecipe, surpriseMe } from "@/lib/ai.functions";
@@ -416,6 +417,10 @@ function RecipesPage() {
 
   async function handleToggleFavorite(recipeId: string, recipeName?: string) {
     if (!user) return;
+    if (!isPremium) {
+      showPremiumRequiredToast("Saving recipes", () => void navigate({ to: "/premium" }));
+      return;
+    }
     const exists = favoriteIds.has(recipeId);
     try {
       if (exists) {
@@ -528,7 +533,7 @@ function RecipesPage() {
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search recipes"
             maxLength={200}
-            placeholder="Search recipes, ingredients, cuisines…"
+            placeholder="Search recipes"
             className="h-12 rounded-xl border-border bg-card pl-10 text-foreground placeholder:text-muted-foreground"
           />
         </div>

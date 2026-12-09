@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { MealMateLogo } from "@/components/mealmate-logo";
 import { toast } from "sonner";
-import { useSession } from "@/hooks/use-session";
+import { syncSessionSnapshot, useSession } from "@/hooks/use-session";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMiaStage } from "@/components/auth-mia-stage";
@@ -439,14 +439,14 @@ function AuthPage() {
     if (loading || !user) return;
     if (postAuthNavigated.current) return;
     postAuthNavigated.current = true;
-    let active = true;
     void (async () => {
       const dest = consumeAuthRedirect() ?? (await resolveDestination(user.id, user.email));
-      if (active) navigate({ href: dest, replace: true });
+      // Profile refreshes can re-run this effect; never let cleanup cancel the
+      // one navigation that moves the user off the auth screen.
+      if (window.location.pathname === "/auth" || window.location.pathname === "/auth/") {
+        void navigate({ href: dest, replace: true });
+      }
     })();
-    return () => {
-      active = false;
-    };
   }, [user, loading, navigate]);
 
   function clearErrors() {
@@ -493,6 +493,7 @@ function AuthPage() {
           console.warn("[Auth] Could not create Firestore profile:", dbErr);
         }
         toast.success("Welcome to MealMate!");
+        syncSessionSnapshot();
         if (postAuthNavigated.current) return;
         postAuthNavigated.current = true;
         const dest =
@@ -605,6 +606,7 @@ function AuthPage() {
             } catch {
               toast.success("Welcome to MealMate!");
             }
+            syncSessionSnapshot();
             if (postAuthNavigated.current) return;
             postAuthNavigated.current = true;
             const dest =
@@ -632,6 +634,7 @@ function AuthPage() {
           const cred = await signInWithFirebaseEmail(normalizedEmail, password);
           if (cred?.user) {
             toast.success("Welcome back!");
+            syncSessionSnapshot();
             if (postAuthNavigated.current) return;
             postAuthNavigated.current = true;
             const dest =

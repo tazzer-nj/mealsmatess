@@ -38,6 +38,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/hooks/use-session", () => ({
   useSession: () => mocks.session,
   signOutUnified: vi.fn(),
+  syncSessionSnapshot: vi.fn(),
 }));
 vi.mock("@/hooks/use-premium", () => ({ usePremium: () => mocks.premium }));
 vi.mock("@/lib/preferences.functions", () => ({ getMyPreferences: mocks.getPrefs }));

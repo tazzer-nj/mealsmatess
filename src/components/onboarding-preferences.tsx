@@ -284,7 +284,7 @@ export function OnboardingStepContent({
             fitness focus
           </Label>
           <p className="mb-3 text-xs text-muted-foreground">Choose one or more priorities.</p>
-          <div className="onboarding-chips">
+          <div className="onboarding-chips onboarding-chips-grid">
             {PAGE_3_HEALTH_GOALS.map((goal) => (
               <button
                 type="button"
@@ -306,7 +306,7 @@ export function OnboardingStepContent({
           <p className="mb-3 text-xs text-muted-foreground">
             Optional — helps MealMate keep nutrition guidance age-appropriate.
           </p>
-          <div className="onboarding-chips">
+          <div className="onboarding-chips onboarding-chips-grid">
             {AGE_BRACKETS.map((bracket) => (
               <button
                 type="button"

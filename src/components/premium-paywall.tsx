@@ -1103,11 +1103,15 @@ export function PremiumPaywall() {
       exitCheckoutPlan.currencyCode ?? yearlyPlan.currencyCode,
     );
   }, [exitOfferAvailable, exitCheckoutPlan, yearlyPlan]);
+  const promoPricingSupported = (plan?.provider ?? store?.provider) === "whop";
   const effectivePlanPrice = useMemo(() => {
     if (!plan) return "";
-    if (!appliedPromo) return plan.price;
+    if (!appliedPromo || !promoPricingSupported) return plan.price;
     return formatDiscountedPriceDisplay(plan, appliedPromo.percentOff);
-  }, [appliedPromo, plan]);
+  }, [appliedPromo, plan, promoPricingSupported]);
+  const exitRenewalPrice = exitCheckoutPlan?.renewalPrice ?? exitCheckoutPlan?.price ?? "";
+  const storeCancelLabel =
+    (plan?.provider ?? store?.provider) === "whop" ? "Whop" : "your store account";
 
   if (showManageView) {
     const activeTier = entitlement?.tier ?? tier ?? "active";
@@ -1645,14 +1649,22 @@ export function PremiumPaywall() {
                     <>
                       Pay <strong>{exitZeroToday}</strong> today. Your {exitCheckoutPlan.trialDays}
                       -day trial ends{" "}
-                      <strong>{formatTrialEndDate(exitCheckoutPlan.trialDays)}</strong>, then renews
-                      at <strong>{exitCheckoutPlan.price}</strong> per {exitCheckoutPlan.period}
+                      <strong>{formatTrialEndDate(exitCheckoutPlan.trialDays)}</strong>, then{" "}
+                      <strong>{exitCheckoutPlan.price}</strong> for your first{" "}
+                      {exitCheckoutPlan.period}
+                      {exitCheckoutPlan.introductory && exitRenewalPrice !== exitCheckoutPlan.price
+                        ? `, renewing at ${exitRenewalPrice} per ${exitCheckoutPlan.period}`
+                        : ""}{" "}
                       unless cancelled.
                     </>
                   ) : (
                     <>
-                      Billed <strong>{exitCheckoutPlan.price}</strong> per {exitCheckoutPlan.period}
-                      . Renews automatically unless cancelled.
+                      Billed <strong>{exitCheckoutPlan.price}</strong> for your first{" "}
+                      {exitCheckoutPlan.period}
+                      {exitCheckoutPlan.introductory && exitRenewalPrice !== exitCheckoutPlan.price
+                        ? `, then renews at ${exitRenewalPrice} per ${exitCheckoutPlan.period}`
+                        : ", renewing automatically"}{" "}
+                      unless cancelled.
                     </>
                   )}
                 </p>
@@ -1705,9 +1717,9 @@ export function PremiumPaywall() {
             )}
 
             <p className="paywall-fine-print">
-              One genuine 20% discount on the yearly plan. Subscription renews automatically at the
-              displayed rate unless cancelled at least 24 hours before renewal. Manage or cancel
-              anytime in your store account.
+              One genuine 20% discount on your first year. Subscription renews at{" "}
+              {exitRenewalPrice || "the standard yearly rate"} unless cancelled at least 24 hours
+              before renewal. Manage or cancel anytime in your store account.
             </p>
           </div>
 
@@ -1869,6 +1881,14 @@ export function PremiumPaywall() {
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry loading plans
                 </button>
+                <button
+                  type="button"
+                  disabled={exitingFree}
+                  onClick={() => void dismissToFreeMode()}
+                  className="paywall-text-cta mt-3 inline-flex min-h-11 items-center justify-center"
+                >
+                  Continue with MealMate Free
+                </button>
               </div>
             ) : (
               <fieldset className="paywall-plan-list" disabled={busy}>
@@ -1911,7 +1931,7 @@ export function PremiumPaywall() {
                       </div>
                       <div className="paywall-plan-price">
                         <div>
-                          {appliedPromo ? (
+                          {appliedPromo && (option.provider ?? store?.provider) === "whop" ? (
                             <>
                               {formatDiscountedPriceDisplay(option, appliedPromo.percentOff)}
                               <span className="paywall-plan-original">{option.price}</span>
@@ -1926,6 +1946,17 @@ export function PremiumPaywall() {
                   );
                 })}
               </fieldset>
+            )}
+
+            {exitOfferAvailable && exitCheckoutPlan && (
+              <button
+                type="button"
+                onClick={() => setStage("exit")}
+                className="paywall-intro-offer"
+              >
+                <span>First-year offer · {exitSavingsPct}% off</span>
+                <span>{exitCheckoutPlan.price} · View offer →</span>
+              </button>
             )}
 
             {plan && (
@@ -1947,12 +1978,15 @@ export function PremiumPaywall() {
                         </span>
                         <p>
                           Billing starts at <strong>{effectivePlanPrice}</strong> per {plan.period}{" "}
+                          {plan.introductory && plan.renewalPrice
+                            ? `, then renews at ${plan.renewalPrice} per ${plan.period} `
+                            : ""}
                           unless you cancel before.
                         </p>
                       </div>
                     </div>
                     <p className="paywall-renewal">
-                      Subscription renews automatically. Cancel anytime in Google Play.
+                      Subscription renews automatically. Cancel anytime in {storeCancelLabel}.
                     </p>
                   </>
                 ) : (

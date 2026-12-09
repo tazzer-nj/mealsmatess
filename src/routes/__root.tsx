@@ -281,6 +281,13 @@ function RootComponent() {
   useExternalLinkInterceptor();
 
   useEffect(() => {
+    // Route content is replaced in place; keep each screen at its own top.
+    const scroller = document.getElementById("app-scroll");
+    if (scroller) scroller.scrollTop = 0;
+    else window.scrollTo(0, 0);
+  }, [pathname]);
+
+  useEffect(() => {
     if (import.meta.env.DEV && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
       void navigator.serviceWorker
         .getRegistrations()

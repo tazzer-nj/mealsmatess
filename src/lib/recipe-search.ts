@@ -6,6 +6,7 @@ import { assertServerObject } from "@/lib/server-result";
 import { RECIPE_FREE_LIMIT_MESSAGE } from "@/lib/freemium";
 import { recipesByCategoryQuery, type RecipeRecord } from "@/lib/queries";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
+import { isInternalConfigError, toUserFacingError } from "@/lib/user-facing-errors";
 
 export type SearchOrGenerateResult =
   { kind: "matches"; matches: RecipeRecord[] } | { kind: "generated"; slug: string };
@@ -97,7 +98,7 @@ export function toastRecipeGenerationError(err: unknown) {
   }
   if (/allergy/i.test(message)) {
     toast.error("Allergy safety check triggered", {
-      description: message,
+      description: toUserFacingError(err, "Mia could not verify that recipe safely."),
     });
     return;
   }
@@ -107,9 +108,9 @@ export function toastRecipeGenerationError(err: unknown) {
     });
     return;
   }
-  if (/MealMate AI |not configured/i.test(message)) {
+  if (isInternalConfigError(err) || /MealMate AI /i.test(message)) {
     toast.error("AI recipe service unavailable", {
-      description: message,
+      description: "Mia is temporarily unavailable. Please try again in a moment.",
     });
     return;
   }

@@ -2,6 +2,7 @@ import { HubHome } from "@/components/hub/hub-home";
 import { RecipeImage } from "@/components/recipe-image";
 import { UserAvatar } from "@/components/resilient-image";
 import { searchOrGenerateRecipe, toastRecipeGenerationError } from "@/lib/recipe-search";
+import { showPremiumRequiredToast } from "@/lib/premium-upsell";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,6 +69,7 @@ import {
 import { getSeasonalCollectionsForDate } from "@/lib/seasonal-collections";
 import { computeEndowedProgress, getCurrentWeekKey } from "@/lib/psychology";
 import { myWeeklyGoalQuery, togglePlannedMealCompleted } from "@/lib/psychology-storage";
+import { localDateKey } from "@/lib/rewards";
 import { dispatchAnalyticsEvent } from "@/lib/analytics-events";
 import { unlockStatusAchievement } from "@/lib/xp.functions";
 import { awardXpWithCelebration as awardXp } from "@/lib/rewards-client";
@@ -87,7 +89,7 @@ export const Route = createFileRoute("/")({
     if (typeof window === "undefined") return;
     const user = await waitForFirebaseAuth();
     if (!user) return;
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = localDateKey();
     await Promise.all([
       context.queryClient.ensureQueryData(trendingRecipesQuery()),
       context.queryClient.ensureQueryData(southAfricanFavoritesQuery()),
@@ -137,7 +139,7 @@ function Index() {
   const { preferences, hasPreferences } = usePreferences();
   const { isPremium } = usePremium();
   const mia = useOptionalMia();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localDateKey();
   const weekKey = getCurrentWeekKey();
   const { data: recipeQuota } = useQuery({
     queryKey: ["free-quota", "recipe", user?.id, todayIso],
@@ -311,6 +313,10 @@ function Index() {
       await navigate({ to: "/auth" });
       return;
     }
+    if (!isPremium) {
+      showPremiumRequiredToast("Saving recipes", () => void navigate({ to: "/premium" }));
+      return;
+    }
     const isFav = favoriteIds.has(recipeId);
     try {
       if (isFav) {
@@ -374,10 +380,7 @@ function Index() {
   }
 
   const firstName =
-    preferences?.preferred_name?.trim() ||
-    user?.displayName?.split(" ")[0] ||
-    user?.email?.split("@")[0] ||
-    "Chef";
+    preferences?.preferred_name?.trim() || user?.displayName?.split(" ")[0] || "Chef";
 
   const miaHomeMessage =
     expiringCount > 0
@@ -394,7 +397,9 @@ function Index() {
           <p className="text-xs font-medium text-muted-foreground" suppressHydrationWarning>
             {greeting()}
           </p>
-          <h1 className="font-display text-3xl leading-tight sm:text-4xl">Hi {firstName}</h1>
+          <h1 className="line-clamp-2 break-words font-display text-3xl leading-tight sm:text-4xl">
+            Hi {firstName}
+          </h1>
           {preferences?.identity_habit && (
             <p className="mt-1 line-clamp-1 text-xs font-medium text-primary">
               {preferences.identity_habit}
@@ -429,7 +434,7 @@ function Index() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search recipes, ingredients, cuisines…"
+            placeholder="Search recipes"
             maxLength={200}
             className="h-14 rounded-full border border-border/70 bg-card pl-11 pr-14 text-base shadow-sm transition-all duration-200 focus:shadow-md"
           />

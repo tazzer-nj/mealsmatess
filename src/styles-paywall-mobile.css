@@ -115,6 +115,7 @@
 .paywall-headline {
   margin: 0 auto;
   max-width: 18ch;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: clamp(2rem, 9vw, 2.75rem);
   line-height: 1.04;
@@ -1090,6 +1091,7 @@
 .paywall-primary .paywall-headline {
   margin: 0;
   max-width: none;
+  overflow-wrap: anywhere;
   color: #ffffff;
   font-size: clamp(1.875rem, 7.7vw, 2.25rem);
   line-height: 1.2;
@@ -1414,4 +1416,36 @@
   .paywall-primary .paywall-benefits-primary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* First-year offer callout on the primary plan screen. */
+.paywall-primary .paywall-intro-offer {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 180, 143, 0.42);
+  background: rgba(240, 180, 143, 0.12);
+  color: #f7e2d1;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.paywall-primary .paywall-intro-offer span:last-child {
+  color: #f0b48f;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.paywall-primary .paywall-plan-renewal {
+  margin: 2px 0 0;
+  color: #cbbfae;
+  font-size: 11px;
+  line-height: 1.4;
 }

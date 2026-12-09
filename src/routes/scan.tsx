@@ -41,6 +41,7 @@ import { pantryRecipeQuery } from "@/lib/pantry-recipe";
 import { withTimeout } from "@/lib/async-timeout";
 import { toastRecipeGenerationError } from "@/lib/recipe-search";
 import { PremiumFeatureLock } from "@/components/premium-feature-lock";
+import { toUserFacingError } from "@/lib/user-facing-errors";
 
 export const Route = createFileRoute("/scan")({
   validateSearch: (search: Record<string, unknown>): { mode?: "ingredients" | "dish" } =>
@@ -224,10 +225,7 @@ function ScanPage() {
         }
       }
     } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : "Scan failed. Check your connection and try again.";
+      const msg = toUserFacingError(err, "Scan failed. Check your connection and try again.");
       setScanError(msg);
       toast.error("Couldn't scan that photo", {
         description: msg,
