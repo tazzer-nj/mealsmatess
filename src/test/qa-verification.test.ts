@@ -11,12 +11,12 @@ import { EMPTY_PREFERENCES, evaluateRecipeAllergens, isAvoided } from "@/lib/pre
 
 describe("Final QA Verification", () => {
   it("exposes exactly 6 exclusive premium themes including Lavender Dream alongside 2 free themes", () => {
-    expect(FREE_THEMES.map((t) => t.name)).toEqual(["Classic", "Midnight Kitchen"]);
+    expect(FREE_THEMES.map((t) => t.name)).toEqual(["Beige", "White", "Dark"]);
     expect(PREMIUM_THEMES).toHaveLength(6);
     expect(new Set(PREMIUM_THEMES.map((t) => t.name))).toEqual(
       new Set(["Cherry", "Midnight", "Lavender Dream", "Ocean", "Matcha", "Sunset"]),
     );
-    expect(MEALMATE_THEMES).toHaveLength(8);
+    expect(MEALMATE_THEMES).toHaveLength(9);
     expect(MASCOT_THEMES).toHaveLength(6);
 
     const mascotUrls = new Set(PREMIUM_THEMES.map((t) => t.mascotImage));

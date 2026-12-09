@@ -5,7 +5,12 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "mealsmates-khaki.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "mealsmates-khaki.vercel.app"
+        }
+      ],
       "destination": "https://mealsmates.site/:path*",
       "permanent": true
     }
@@ -14,6 +19,10 @@
     {
       "path": "/api/public/announcements-cron",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/public/recipes-cron",
+      "schedule": "0 4 * * *"
     }
   ]
 }

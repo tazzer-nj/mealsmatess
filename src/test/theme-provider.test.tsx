@@ -123,7 +123,11 @@ afterEach(cleanup);
 
 describe("Theme registry & global ThemeProvider", () => {
   it("defines default black and white themes plus 6 exclusive Premium themes with complete tokens", () => {
-    expect(FREE_THEMES.map((t) => t.id)).toEqual(["classic-light", "midnight-black"]);
+    expect(FREE_THEMES.map((t) => t.id)).toEqual([
+      "classic-light",
+      "minimal-white",
+      "midnight-black",
+    ]);
     expect(PREMIUM_THEMES.map((t) => t.id)).toEqual([
       "cherry",
       "midnight",
@@ -132,7 +136,7 @@ describe("Theme registry & global ThemeProvider", () => {
       "matcha",
       "sunset",
     ]);
-    expect(MEALMATE_THEMES).toHaveLength(8);
+    expect(MEALMATE_THEMES).toHaveLength(9);
 
     for (const theme of MEALMATE_THEMES) {
       expect(theme.tokens.background).toBeTruthy();

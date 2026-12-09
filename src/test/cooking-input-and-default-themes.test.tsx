@@ -104,12 +104,12 @@ describe("CookingInput surface & redesigned Default Kitchen Themes", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it("applies Classic (light) and Midnight Kitchen (dark) tokens and status bar metadata", () => {
+  it("applies Beige (light) and Dark tokens and status bar metadata", () => {
     const fresh = getMealMateTheme("classic-light");
     const midnight = getMealMateTheme("midnight-black");
 
-    expect(fresh.name).toBe("Classic");
-    expect(midnight.name).toBe("Midnight Kitchen");
+    expect(fresh.name).toBe("Beige");
+    expect(midnight.name).toBe("Dark");
 
     applyMealMateThemeToDom("classic-light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
@@ -139,20 +139,24 @@ describe("CookingInput surface & redesigned Default Kitchen Themes", () => {
     ).toBe("black-translucent");
   });
 
-  it("switches quickly between Classic and Midnight Kitchen themes in ThemePicker", () => {
+  it("switches quickly between Beige and Dark themes in ThemePicker", () => {
     render(
       <ThemeProvider>
         <ThemePicker />
       </ThemeProvider>,
     );
 
-    const midnightBtn = screen.getByRole("button", { name: "Midnight" });
-    const freshBtn = screen.getByRole("button", { name: "Fresh" });
+    const darkBtn = screen.getByRole("button", { name: "Dark" });
+    const beigeBtn = screen.getByRole("button", { name: "Beige" });
+    const whiteBtn = screen.getByRole("button", { name: "White" });
 
-    fireEvent.click(midnightBtn);
+    fireEvent.click(darkBtn);
     expect(document.documentElement.dataset["appTheme"]).toBe("midnight-black");
 
-    fireEvent.click(freshBtn);
+    fireEvent.click(whiteBtn);
+    expect(document.documentElement.dataset["appTheme"]).toBe("minimal-white");
+
+    fireEvent.click(beigeBtn);
     expect(document.documentElement.dataset["appTheme"]).toBe("classic-light");
   });
 });

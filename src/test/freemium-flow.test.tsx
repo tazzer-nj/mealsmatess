@@ -202,7 +202,7 @@ describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
     fireEvent.click(screen.getByText("View limited 20% offer"));
 
     // Paywall 2 (Exit Offer) slides up with X hidden for 2s
-    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Wait! Make every meal count/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\$63\.99/).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("button", { name: "Continue with limited free mode" }),
@@ -225,7 +225,7 @@ describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
     mount(<PremiumPaywall />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Close" }));
-    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Wait! Make every meal count/i)).toBeInTheDocument();
     expect(mocks.enterFreeMode).not.toHaveBeenCalled();
 
     act(() => {
@@ -242,7 +242,7 @@ describe("Simple paywall, optional exit offer, and Free Mode entry", () => {
     window.history.replaceState({}, "", "/premium?stage=exit");
     mount(<PremiumPaywall />);
 
-    expect(await screen.findByText(/Wait! Here.s 20% OFF just for you/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Wait! Make every meal count/i)).toBeInTheDocument();
     expect(screen.queryByText(/Eat better\./i)).not.toBeInTheDocument();
   });
 

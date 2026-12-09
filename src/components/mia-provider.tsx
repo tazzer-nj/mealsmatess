@@ -57,7 +57,10 @@ export function MiaProvider({ children }: { children: ReactNode }) {
   const upgradeModal = useOptionalUpgradeModal();
   const path = useRouterState({ select: (state) => state.location.pathname });
   const allowed =
-    !!user && !/^\/(auth|welcome|premium|onboarding|admin|legal|reset-password)(\/|$)/.test(path);
+    !!user &&
+    !/^\/(auth|welcome|premium|premium-offer|phone|onboarding|admin|legal|reset-password)(\/|$)/.test(
+      path,
+    );
 
   const [turns, setTurns] = useState<MiaTurn[]>([]);
   const turnsRef = useRef<MiaTurn[]>([]);

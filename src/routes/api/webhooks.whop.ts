@@ -86,18 +86,27 @@ export const Route = createFileRoute("/api/webhooks/whop")({
             .select("id,processed")
             .eq("rc_event_id", safeEventId)
             .maybeSingle();
-          if (existingEvent && existingEvent.processed !== false) {
-            return Response.json({ received: true, duplicate: true }, { status: 200 });
+          if (existingEvent) {
+            if (existingEvent.processed !== false) {
+              return Response.json({ received: true, duplicate: true }, { status: 200 });
+            }
+            // A previous attempt claimed the event but did not finish. Reuse the
+            // row instead of inserting a duplicate, so retries stay idempotent.
+            await firebaseAdmin
+              .from("subscription_events")
+              .update({ claimed_at: new Date().toISOString() })
+              .eq("rc_event_id", safeEventId);
+          } else {
+            await firebaseAdmin.from("subscription_events").insert({
+              user_id: userId,
+              event_type: eventType,
+              source: "whop",
+              rc_event_id: safeEventId,
+              payload: JSON.parse(JSON.stringify(event)),
+              processed: false,
+              claimed_at: new Date().toISOString(),
+            });
           }
-          await firebaseAdmin.from("subscription_events").insert({
-            user_id: userId,
-            event_type: eventType,
-            source: "whop",
-            rc_event_id: safeEventId,
-            payload: JSON.parse(JSON.stringify(event)),
-            processed: false,
-            claimed_at: new Date().toISOString(),
-          });
         }
 
         const userObj =

@@ -306,7 +306,13 @@ function planMatchesTier(planKind: PlanKind, tier: string | null | undefined): b
   return false;
 }
 
-export function PremiumPaywall({ variant = "default" }: { variant?: "default" | "onboarding" }) {
+export function PremiumPaywall({
+  variant = "default",
+  initialStage,
+}: {
+  variant?: "default" | "onboarding";
+  initialStage?: "primary" | "exit";
+}) {
   const { user, loading: sessionLoading } = useSession();
   const { isPremium, tier, trialActive, entitlement, retry: retryEntitlement } = usePremium();
   const { currency } = useCurrency();
@@ -336,12 +342,13 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
   const [attempt, setAttempt] = useState(0);
   const [showSuccess, setShowSuccess] = useState(false);
   const [allPlansOpen, setAllPlansOpen] = useState(false);
-  const [stage, setStage] = useState<"primary" | "exit">(() =>
-    searchParams.get("stage") === "exit" ? "exit" : "primary",
+  const [stage, setStage] = useState<"primary" | "exit">(
+    initialStage ?? (searchParams.get("stage") === "exit" ? "exit" : "primary"),
   );
   const [closeVisible, setCloseVisible] = useState(false);
   const [exitingFree, setExitingFree] = useState(false);
   const [whopCheckout, setWhopCheckout] = useState<WhopCheckoutSessionResponse | null>(null);
+  const resumeTrialRef = useRef(false);
   const [identityActive, setIdentityActive] = useState(false);
 
   const [promoOpen, setPromoOpen] = useState(Boolean(initialPromoParam));
@@ -361,7 +368,7 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
   const [reminderWarning, setReminderWarning] = useState<string | null>(null);
 
-  const urlStage = searchParams.get("stage") === "exit" ? "exit" : "primary";
+  const urlStage = initialStage ?? (searchParams.get("stage") === "exit" ? "exit" : "primary");
   useEffect(() => {
     setStage(urlStage);
   }, [urlStage]);
@@ -370,10 +377,10 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
     (next: "primary" | "exit") => {
       setStage(next);
       void navigate({
-        to: "/premium",
+        to: (next === "exit" ? "/premium-offer" : "/premium") as "/premium",
         search: (prev: Record<string, unknown>) => ({
           ...prev,
-          ...(next === "exit" ? { stage: "exit" as const } : { stage: undefined }),
+          ...(next === "primary" ? { stage: undefined } : {}),
         }),
         replace: true,
       });
@@ -777,6 +784,24 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
           overridePlan ?? store?.plans.find((p) => p.kind === selected) ?? store?.plans[0];
         if (!targetPlan) throw new Error("Selected subscription plan is unavailable.");
 
+        if (targetPlan.trialDays > 0 && userId) {
+          const phoneModule = await import("@/lib/contact-phone.functions").catch(() => null);
+          const getPhone = phoneModule?.getMyPhoneNumber;
+          if (typeof getPhone === "function") {
+            const contact = await getPhone().catch(() => null);
+            // If the lookup itself fails, don't block a paying customer. Only
+            // redirect when the server positively confirms no phone is stored.
+            if (contact && !contact.phoneNumber) {
+              const returnTo =
+                typeof window !== "undefined"
+                  ? `${window.location.pathname}${window.location.search}`
+                  : "/premium";
+              await navigate({ to: "/phone", search: { returnTo, trial: "1" } });
+              return;
+            }
+          }
+        }
+
         if (userId) {
           void dispatchAnalyticsEvent({
             userId,
@@ -850,6 +875,17 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
       setBusy(false);
     }
   }
+
+  const resumeTrialRequested = searchParams.get("trial") === "1";
+  useEffect(() => {
+    if (!resumeTrialRequested || resumeTrialRef.current || !store || busy || sessionLoading) return;
+    const trialPlan = store.plans.find((p) => p.trialDays > 0);
+    if (!trialPlan) return;
+    resumeTrialRef.current = true;
+    void perform("purchase", trialPlan);
+    // perform is intentionally read once when the store is ready.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeTrialRequested, store, busy, sessionLoading]);
 
   async function handleWhopCheckoutComplete(paymentId: string, receiptStatus?: string) {
     if (receiptStatus === "canceled") {
@@ -1630,11 +1666,11 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
                 20% OFF
               </span>
               <h1 id="exit-offer-heading" className="paywall-exit-headline">
-                Wait! Here&apos;s 20% OFF just for you.
+                Wait! Make every meal count.
               </h1>
               <p className="paywall-exit-copy">
-                Hi {firstName}, because you&apos;ve come this far, here&apos;s a genuine 20% saving
-                on your first year of MealMate Premium.
+                Hi {firstName}, get more from your kitchen with the complete MealMate experience.
+                Here&apos;s 20% OFF just for you on your first year of MealMate Premium.
               </p>
             </section>
 
@@ -1750,29 +1786,39 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
           <div className="paywall-sticky-dock">
             <div className="paywall-dock-inner">
               {exitOfferAvailable && exitCheckoutPlan ? (
-                <button
-                  type="button"
-                  className="paywall-cta"
-                  disabled={!online || busy}
-                  onClick={() =>
-                    void perform(pendingVerification ? "verify" : "purchase", exitCheckoutPlan)
-                  }
-                >
-                  {busy ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      <span>
-                        {pendingVerification
-                          ? "Check subscription access"
-                          : exitHasTrial
-                            ? "Claim 20% off Year 1 + Free Trial"
-                            : "Claim 20% off Year 1"}
-                      </span>
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </>
-                  )}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="paywall-cta"
+                    disabled={!online || busy}
+                    onClick={() =>
+                      void perform(pendingVerification ? "verify" : "purchase", exitCheckoutPlan)
+                    }
+                  >
+                    {busy ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        <span>
+                          {pendingVerification
+                            ? "Check subscription access"
+                            : exitHasTrial
+                              ? "Claim 20% off Year 1 + Free Trial"
+                              : "Claim 20% off Year 1"}
+                        </span>
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="paywall-text-cta mt-2 w-full"
+                    disabled={exitingFree || busy}
+                    onClick={() => void dismissToFreeMode()}
+                  >
+                    {exitingFree ? "Opening Free MealMate…" : "Continue with Free MealMate"}
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
@@ -1784,7 +1830,7 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
                     <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <>
-                      <span>Continue with MealMate Free</span>
+                      <span>Continue with Free MealMate</span>
                       <ArrowRight size={16} aria-hidden="true" />
                     </>
                   )}
@@ -2064,7 +2110,6 @@ export function PremiumPaywall({ variant = "default" }: { variant?: "default" | 
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="paywall-brand">MealMate Premium</span>
           <span className="paywall-topbar-spacer" aria-hidden="true" />
         </header>
 

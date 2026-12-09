@@ -49,6 +49,8 @@ export function recipeCatalogRecord(row: Record<string, unknown>) {
       ? row["diet_tags"].filter((tag): tag is string => typeof tag === "string")
       : [],
     meal_type: text(row["meal_type"]),
+    prep_time_minutes: number(row["prep_time_minutes"]),
+    cook_time_minutes: number(row["cook_time_minutes"]),
     cooking_time_minutes: number(row["cooking_time_minutes"]),
     difficulty: text(row["difficulty"]),
     servings: number(row["servings"]),
@@ -67,6 +69,9 @@ export function recipeCatalogRecord(row: Record<string, unknown>) {
         })
       : [],
     fun_fact: text(row["fun_fact"]),
+    tips: Array.isArray(row["tips"])
+      ? row["tips"].filter((tip): tip is string => typeof tip === "string").slice(0, 6)
+      : [],
     created_by: text(row["created_by"]),
     rating: (() => {
       const val = number(row["rating"]) ?? number(row["avg_rating"]);

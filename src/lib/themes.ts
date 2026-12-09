@@ -2,6 +2,7 @@ export type ThemeColorScheme = "light" | "dark";
 
 export type MealMateThemeId =
   | "classic-light"
+  | "minimal-white"
   | "midnight-black"
   | "cherry"
   | "midnight"
@@ -63,7 +64,7 @@ export const MEALMATE_THEMES: MealMateTheme[] = [
   // ---- DEFAULT KITCHEN THEMES (2) ----
   {
     id: "classic-light",
-    name: "Classic",
+    name: "Beige",
     subtitle: "Warm ivory, soft sage & ripe peach",
     colorScheme: "light",
     premium: false,
@@ -102,8 +103,47 @@ export const MEALMATE_THEMES: MealMateTheme[] = [
     },
   },
   {
+    id: "minimal-white",
+    name: "White",
+    subtitle: "Crisp white, soft sage & warm peach",
+    colorScheme: "light",
+    premium: false,
+    mascotImage: "/mascots/mascot-classic.png",
+    tokens: {
+      background: "#ffffff",
+      foreground: "#1f3a2a",
+      card: "#ffffff",
+      cardForeground: "#1f3a2a",
+      popover: "#ffffff",
+      popoverForeground: "#1f3a2a",
+      primary: "#4f7355",
+      primaryForeground: "#ffffff",
+      secondary: "#f5f6f2",
+      secondaryForeground: "#24402e",
+      muted: "#f1f3ef",
+      mutedForeground: "#667565",
+      accent: "#fbe9da",
+      accentForeground: "#2b3a2c",
+      periwinkle: "#7e9b7a",
+      periwinkleSoft: "rgba(126, 155, 122, 0.14)",
+      border: "#e4e8e1",
+      input: "#d7ddd3",
+      ring: "#6f8d6c",
+      positive: "#2f7d44",
+      negative: "#c05a4a",
+      destructive: "#b95545",
+      destructiveForeground: "#ffffff",
+      navBackground: "rgba(255, 255, 255, 0.94)",
+      headerBackground: "rgba(255, 255, 255, 0.92)",
+      themeColor: "#ffffff",
+      ink: "#1f3a2a",
+      ember: "#d98e63",
+      leaf: "#4f7355",
+    },
+  },
+  {
     id: "midnight-black",
-    name: "Midnight Kitchen",
+    name: "Dark",
     subtitle: "Midnight black, forest green & refined emerald",
     colorScheme: "dark",
     premium: false,
@@ -569,8 +609,10 @@ export const PREMIUM_THEMES = MEALMATE_THEMES.filter((t) => t.premium);
 
 const LEGACY_THEME_MAP: Record<string, MealMateThemeId> = {
   classic: "classic-light",
+  beige: "classic-light",
   light: "classic-light",
-  "minimal-white": "classic-light",
+  white: "minimal-white",
+  "minimal-white": "minimal-white",
   "soft-lavender": "lavender-dream",
   dark: "midnight-black",
   midnight: "midnight",
@@ -592,6 +634,7 @@ const LEGACY_THEME_MAP: Record<string, MealMateThemeId> = {
 
 const MASCOT_ALIAS_MAP: Record<MealMateThemeId, string> = {
   "classic-light": "classic",
+  "minimal-white": "classic",
   "midnight-black": "classic",
   cherry: "cherry",
   midnight: "midnight",

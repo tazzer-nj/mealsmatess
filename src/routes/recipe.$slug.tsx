@@ -999,6 +999,26 @@ function RecipePage() {
           </section>
         </div>
 
+        {Array.isArray(r.tips) && r.tips.length > 0 && (
+          <section className="mt-8 rounded-2xl border border-border bg-card p-5">
+            <h2 className="text-lg font-medium tracking-tight text-foreground">Cooking tips</h2>
+            <ul className="mt-3 space-y-2.5">
+              {r.tips.map((tip) => (
+                <li
+                  key={tip}
+                  className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
+                >
+                  <span
+                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                    aria-hidden="true"
+                  />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {r.fun_fact && (
           <div className="mt-8 flex gap-3 rounded-2xl border border-border bg-card p-5">
             <Lightbulb className="h-5 w-5 shrink-0 text-[var(--periwinkle)]" />

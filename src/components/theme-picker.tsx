@@ -78,32 +78,32 @@ export function ThemePicker() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void applyTheme("classic-light")}
-              aria-pressed={activeThemeId === "classic-light"}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                activeThemeId === "classic-light"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted",
-              )}
-            >
-              <Sun className="h-3 w-3" /> Fresh
-            </button>
-            <button
-              type="button"
-              onClick={() => void applyTheme("midnight-black")}
-              aria-pressed={activeThemeId === "midnight-black"}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                activeThemeId === "midnight-black"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted",
-              )}
-            >
-              <Moon className="h-3 w-3" /> Midnight
-            </button>
+            {(
+              [
+                { id: "classic-light", label: "Beige", icon: Sun },
+                { id: "minimal-white", label: "White", icon: Sun },
+                { id: "midnight-black", label: "Dark", icon: Moon },
+              ] as const
+            ).map((option) => {
+              const Icon = option.icon;
+              const active = activeThemeId === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => void applyTheme(option.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Icon className="h-3 w-3" /> {option.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

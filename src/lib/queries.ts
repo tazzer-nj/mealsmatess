@@ -26,6 +26,9 @@ export type FirestoreRecord = Record<string, any> & {
   ingredients?: unknown;
   steps?: unknown;
   fun_fact?: string | null;
+  tips?: string[] | null;
+  prep_time_minutes?: number | null;
+  cook_time_minutes?: number | null;
   protein_g?: number | null;
   carbs_g?: number | null;
   fat_g?: number | null;

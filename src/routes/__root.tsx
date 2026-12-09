@@ -264,6 +264,8 @@ function RootComponent() {
   const isFlow =
     pathname === "/welcome" ||
     pathname === "/premium" ||
+    pathname === "/premium-offer" ||
+    pathname === "/phone" ||
     pathname === "/onboarding" ||
     pathname === "/ai-founder" ||
     pathname.startsWith("/auth");

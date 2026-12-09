@@ -63,7 +63,13 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
     } else if (state === "paywall_required") {
       void import("@/lib/billing-client").then((m) => m.preloadBillingSdk()).catch(() => undefined);
       if (holdingResults) return;
-      if (pathname !== "/premium" && pathname !== "/premium/complete" && !isPublic) {
+      if (
+        pathname !== "/premium" &&
+        pathname !== "/premium-offer" &&
+        pathname !== "/premium/complete" &&
+        pathname !== "/phone" &&
+        !isPublic
+      ) {
         void navigate({ to: "/premium", replace: true });
       }
     } else if (state === "application_ready") {
@@ -114,7 +120,10 @@ export function ConsumerAccessGate({ children }: { children: ReactNode }) {
   if (
     user &&
     !isAdmin &&
-    (pathname === "/premium" || pathname === "/premium/complete") &&
+    (pathname === "/premium" ||
+      pathname === "/premium-offer" ||
+      pathname === "/premium/complete" ||
+      pathname === "/phone") &&
     (state === "paywall_required" || state === "loading" || Boolean(access.error))
   ) {
     return <>{children}</>;

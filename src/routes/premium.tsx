@@ -8,13 +8,14 @@ function PremiumPaywallPage() {
 export const Route = createFileRoute("/premium")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { manage?: "1"; promo?: string; stage?: "exit"; onboarding?: "1" } => ({
+  ): { manage?: "1"; promo?: string; stage?: "exit"; onboarding?: "1"; trial?: "1" } => ({
     ...(search["manage"] === "1" || search["manage"] === true ? { manage: "1" } : {}),
     ...(search["onboarding"] === "1" || search["onboarding"] === true ? { onboarding: "1" } : {}),
     ...(typeof search["promo"] === "string" && search["promo"].trim()
       ? { promo: search["promo"].trim().toUpperCase() }
       : {}),
     ...(search["stage"] === "exit" ? { stage: "exit" as const } : {}),
+    ...(search["trial"] === "1" || search["trial"] === true ? { trial: "1" as const } : {}),
   }),
   head: () => ({ meta: [{ title: "MealMate Premium" }] }),
   component: PremiumPaywallPage,

@@ -478,11 +478,24 @@ export const getMyTheme = createServerFn({ method: "GET" })
     const [rawId, rawScheme] = raw.trim().toLowerCase().split(":");
     const normalized = isMealMateThemeId(rawId) ? rawId : normalizeThemeId(rawId);
     const scheme = rawScheme === "light" || rawScheme === "dark" ? rawScheme : null;
-    return {
-      themeId: normalized,
-      scheme,
-      updatedAt: (data as { theme_updated_at?: string | null } | null)?.theme_updated_at ?? null,
-    };
+    const updatedAt =
+      (data as { theme_updated_at?: string | null } | null)?.theme_updated_at ?? null;
+    const selected = getMealMateTheme(normalized);
+    if (selected.premium) {
+      const access = await loadPremiumService()
+        .then((service) => service.verifyAccountAccess(context.userId, undefined, context.claims))
+        .catch(() => null);
+      if (!access?.isPremium) {
+        // Keep the premium preference on the account, but never paint a locked theme.
+        return {
+          themeId: "classic-light" as const,
+          scheme: null,
+          updatedAt,
+          fallbackFrom: normalized,
+        };
+      }
+    }
+    return { themeId: normalized, scheme, updatedAt };
   });
 
 export const saveMyTheme = createServerFn({ method: "POST" })

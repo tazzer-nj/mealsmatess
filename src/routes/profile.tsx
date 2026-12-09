@@ -38,6 +38,7 @@ import {
 } from "@/lib/notifications.functions";
 import { requestBrowserPushToken, revokeBrowserPushToken } from "@/lib/push-client";
 import { useSession, signOutUnified } from "@/hooks/use-session";
+import { openExternalUrl } from "@/lib/open-external";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { GamificationCard } from "@/components/gamification-card";
@@ -613,6 +614,11 @@ function Row({ item }: { item: Item }) {
         href={item.href}
         target={item.href.startsWith("http") ? "_blank" : undefined}
         rel="noopener noreferrer"
+        onClick={(event) => {
+          if (!item.href?.startsWith("http")) return;
+          event.preventDefault();
+          openExternalUrl(item.href);
+        }}
         className="block"
       >
         {body}

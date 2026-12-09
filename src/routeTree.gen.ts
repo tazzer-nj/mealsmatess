@@ -26,8 +26,10 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PantryRouteImport } from './routes/pantry'
 import { Route as PartnerRouteImport } from './routes/partner'
+import { Route as PhoneRouteImport } from './routes/phone'
 import { Route as PlannerRouteImport } from './routes/planner'
 import { Route as PremiumRouteImport } from './routes/premium'
+import { Route as PremiumOfferRouteImport } from './routes/premium-offer'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -59,6 +61,7 @@ import { Route as ApiDevQaReportRouteImport } from './routes/api/dev/qa-report'
 import { Route as ApiPublicAnnouncementsCronRouteImport } from './routes/api/public/announcements-cron'
 import { Route as ApiPublicFirebaseMessagingConfigRouteImport } from './routes/api/public/firebase-messaging-config'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as ApiPublicRecipesCronRouteImport } from './routes/api/public/recipes-cron'
 import { Route as ApiWebhooksContactRouteImport } from './routes/api/webhooks.contact'
 import { Route as ApiWebhooksWhopRouteImport } from './routes/api/webhooks.whop'
 import { Route as ApiWhopCancelRouteImport } from './routes/api/whop.cancel'
@@ -152,6 +155,11 @@ const PartnerRoute = PartnerRouteImport.update({
   path: '/partner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PhoneRoute = PhoneRouteImport.update({
+  id: '/phone',
+  path: '/phone',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlannerRoute = PlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
@@ -160,6 +168,11 @@ const PlannerRoute = PlannerRouteImport.update({
 const PremiumRoute = PremiumRouteImport.update({
   id: '/premium',
   path: '/premium',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PremiumOfferRoute = PremiumOfferRouteImport.update({
+  id: '/premium-offer',
+  path: '/premium-offer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -319,6 +332,11 @@ const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRecipesCronRoute = ApiPublicRecipesCronRouteImport.update({
+  id: '/api/public/recipes-cron',
+  path: '/api/public/recipes-cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksContactRoute = ApiWebhooksContactRouteImport.update({
   id: '/api/webhooks/contact',
   path: '/api/webhooks/contact',
@@ -375,8 +393,10 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRoute
   '/pantry': typeof PantryRoute
   '/partner': typeof PartnerRouteWithChildren
+  '/phone': typeof PhoneRoute
   '/planner': typeof PlannerRoute
   '/premium': typeof PremiumRouteWithChildren
+  '/premium-offer': typeof PremiumOfferRoute
   '/profile': typeof ProfileRoute
   '/recipes': typeof RecipesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -408,6 +428,7 @@ export interface FileRoutesByFullPath {
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/recipes-cron': typeof ApiPublicRecipesCronRoute
   '/api/webhooks/contact': typeof ApiWebhooksContactRoute
   '/api/webhooks/whop': typeof ApiWebhooksWhopRoute
   '/api/whop/cancel': typeof ApiWhopCancelRoute
@@ -434,8 +455,10 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/pantry': typeof PantryRoute
   '/partner': typeof PartnerRouteWithChildren
+  '/phone': typeof PhoneRoute
   '/planner': typeof PlannerRoute
   '/premium': typeof PremiumRouteWithChildren
+  '/premium-offer': typeof PremiumOfferRoute
   '/profile': typeof ProfileRoute
   '/recipes': typeof RecipesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -467,6 +490,7 @@ export interface FileRoutesByTo {
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/recipes-cron': typeof ApiPublicRecipesCronRoute
   '/api/webhooks/contact': typeof ApiWebhooksContactRoute
   '/api/webhooks/whop': typeof ApiWebhooksWhopRoute
   '/api/whop/cancel': typeof ApiWhopCancelRoute
@@ -494,8 +518,10 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRoute
   '/pantry': typeof PantryRoute
   '/partner': typeof PartnerRouteWithChildren
+  '/phone': typeof PhoneRoute
   '/planner': typeof PlannerRoute
   '/premium': typeof PremiumRouteWithChildren
+  '/premium-offer': typeof PremiumOfferRoute
   '/profile': typeof ProfileRoute
   '/recipes': typeof RecipesRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -527,6 +553,7 @@ export interface FileRoutesById {
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/recipes-cron': typeof ApiPublicRecipesCronRoute
   '/api/webhooks/contact': typeof ApiWebhooksContactRoute
   '/api/webhooks/whop': typeof ApiWebhooksWhopRoute
   '/api/whop/cancel': typeof ApiWhopCancelRoute
@@ -555,8 +582,10 @@ export interface FileRouteTypes {
     | '/orders'
     | '/pantry'
     | '/partner'
+    | '/phone'
     | '/planner'
     | '/premium'
+    | '/premium-offer'
     | '/profile'
     | '/recipes'
     | '/reset-password'
@@ -588,6 +617,7 @@ export interface FileRouteTypes {
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
     | '/api/public/health'
+    | '/api/public/recipes-cron'
     | '/api/webhooks/contact'
     | '/api/webhooks/whop'
     | '/api/whop/cancel'
@@ -614,8 +644,10 @@ export interface FileRouteTypes {
     | '/orders'
     | '/pantry'
     | '/partner'
+    | '/phone'
     | '/planner'
     | '/premium'
+    | '/premium-offer'
     | '/profile'
     | '/recipes'
     | '/reset-password'
@@ -647,6 +679,7 @@ export interface FileRouteTypes {
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
     | '/api/public/health'
+    | '/api/public/recipes-cron'
     | '/api/webhooks/contact'
     | '/api/webhooks/whop'
     | '/api/whop/cancel'
@@ -673,8 +706,10 @@ export interface FileRouteTypes {
     | '/orders'
     | '/pantry'
     | '/partner'
+    | '/phone'
     | '/planner'
     | '/premium'
+    | '/premium-offer'
     | '/profile'
     | '/recipes'
     | '/reset-password'
@@ -706,6 +741,7 @@ export interface FileRouteTypes {
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
     | '/api/public/health'
+    | '/api/public/recipes-cron'
     | '/api/webhooks/contact'
     | '/api/webhooks/whop'
     | '/api/whop/cancel'
@@ -733,8 +769,10 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   PantryRoute: typeof PantryRoute
   PartnerRoute: typeof PartnerRouteWithChildren
+  PhoneRoute: typeof PhoneRoute
   PlannerRoute: typeof PlannerRoute
   PremiumRoute: typeof PremiumRouteWithChildren
+  PremiumOfferRoute: typeof PremiumOfferRoute
   ProfileRoute: typeof ProfileRoute
   RecipesRoute: typeof RecipesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -762,6 +800,7 @@ export interface RootRouteChildren {
   ApiPublicAnnouncementsCronRoute: typeof ApiPublicAnnouncementsCronRoute
   ApiPublicFirebaseMessagingConfigRoute: typeof ApiPublicFirebaseMessagingConfigRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  ApiPublicRecipesCronRoute: typeof ApiPublicRecipesCronRoute
   ApiWebhooksContactRoute: typeof ApiWebhooksContactRoute
   ApiWebhooksWhopRoute: typeof ApiWebhooksWhopRoute
   ApiWhopCancelRoute: typeof ApiWhopCancelRoute
@@ -892,6 +931,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartnerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/phone': {
+      id: '/phone'
+      path: '/phone'
+      fullPath: '/phone'
+      preLoaderRoute: typeof PhoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/planner': {
       id: '/planner'
       path: '/planner'
@@ -904,6 +950,13 @@ declare module '@tanstack/react-router' {
       path: '/premium'
       fullPath: '/premium'
       preLoaderRoute: typeof PremiumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/premium-offer': {
+      id: '/premium-offer'
+      path: '/premium-offer'
+      fullPath: '/premium-offer'
+      preLoaderRoute: typeof PremiumOfferRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -1123,6 +1176,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/recipes-cron': {
+      id: '/api/public/recipes-cron'
+      path: '/api/public/recipes-cron'
+      fullPath: '/api/public/recipes-cron'
+      preLoaderRoute: typeof ApiPublicRecipesCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/contact': {
       id: '/api/webhooks/contact'
       path: '/api/webhooks/contact'
@@ -1227,8 +1287,10 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   PantryRoute: PantryRoute,
   PartnerRoute: PartnerRouteWithChildren,
+  PhoneRoute: PhoneRoute,
   PlannerRoute: PlannerRoute,
   PremiumRoute: PremiumRouteWithChildren,
+  PremiumOfferRoute: PremiumOfferRoute,
   ProfileRoute: ProfileRoute,
   RecipesRoute: RecipesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -1256,6 +1318,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAnnouncementsCronRoute: ApiPublicAnnouncementsCronRoute,
   ApiPublicFirebaseMessagingConfigRoute: ApiPublicFirebaseMessagingConfigRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
+  ApiPublicRecipesCronRoute: ApiPublicRecipesCronRoute,
   ApiWebhooksContactRoute: ApiWebhooksContactRoute,
   ApiWebhooksWhopRoute: ApiWebhooksWhopRoute,
   ApiWhopCancelRoute: ApiWhopCancelRoute,

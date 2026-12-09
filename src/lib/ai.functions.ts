@@ -17,7 +17,7 @@ import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";
 import { enforceRateLimit, auditLog, trackEvent } from "@/lib/security.server";
 
-const RecipeSchema = z.object({
+export const RecipeSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().min(1).max(600),
   cuisine: z.string().nullable().optional(),
@@ -28,6 +28,8 @@ const RecipeSchema = z.object({
   country: z.string().nullable().optional(),
   diet_tags: z.array(z.string()).default([]),
   meal_type: z.string().nullable().optional(),
+  prep_time_minutes: z.number().int().min(0).max(720).nullable().optional(),
+  cook_time_minutes: z.number().int().min(0).max(720).nullable().optional(),
   cooking_time_minutes: z.number().int().min(1).max(720).nullable().optional(),
   difficulty: z.enum(["Easy", "Medium", "Hard"]).nullable().optional(),
   servings: z.number().int().min(1).max(24).nullable().optional(),
@@ -46,6 +48,7 @@ const RecipeSchema = z.object({
     .max(40),
   steps: z.array(z.string().trim().min(1).max(700)).min(4).max(12),
   fun_fact: z.string().nullable().optional(),
+  tips: z.array(z.string().trim().min(1).max(240)).max(6).optional().default([]),
   image_prompt: z.string().nullable().optional(),
 });
 
@@ -62,6 +65,8 @@ Return ONLY valid JSON matching this shape (no code fences, no commentary). Avoi
   "country": string,
   "diet_tags": string[] (subset of ["Vegan","Vegetarian","High Protein","Low Carb","Gluten Free","Healthy","Quick"]),
   "meal_type": string,
+  "prep_time_minutes": number,
+  "cook_time_minutes": number,
   "cooking_time_minutes": number,
   "difficulty": "Easy" | "Medium" | "Hard",
   "servings": number,
@@ -70,10 +75,11 @@ Return ONLY valid JSON matching this shape (no code fences, no commentary). Avoi
   "ingredients": [{ "name": string, "quantity": string }],
   "steps": string[] (5-10 clear steps),
   "fun_fact": string,
+  "tips": string[] (2-4 practical tips or substitutions),
   "image_prompt": string (concise, food-photography style)
 }`;
 
-async function callModel(prompt: string): Promise<GeneratedRecipe> {
+export async function generateRecipeObject(prompt: string): Promise<GeneratedRecipe> {
   return generateAiObject({
     feature: "recipe.generate",
     instructions: SYSTEM,
@@ -87,7 +93,7 @@ function imageUrlFor(r: GeneratedRecipe): string | null {
   return curatedRecipeImageUrl({ slug: slugify(r.name), name: r.name }, "hero") ?? null;
 }
 
-function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
+export function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
   const slug = `${slugify(r.name)}-${Math.random().toString(36).slice(2, 7)}`;
   const curatedUrl = imageUrlFor(r);
   return {
@@ -101,6 +107,8 @@ function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
     country: r.country ?? null,
     diet_tags: r.diet_tags ?? [],
     meal_type: r.meal_type ?? null,
+    prep_time_minutes: r.prep_time_minutes ?? null,
+    cook_time_minutes: r.cook_time_minutes ?? null,
     cooking_time_minutes: r.cooking_time_minutes ?? null,
     difficulty: r.difficulty ?? null,
     servings: r.servings ?? 2,
@@ -111,6 +119,7 @@ function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
     ingredients: r.ingredients ?? [],
     steps: r.steps ?? [],
     fun_fact: r.fun_fact ?? null,
+    tips: r.tips ?? [],
     created_by: userId,
     created_at: new Date().toISOString(),
   };
@@ -143,7 +152,7 @@ export const surpriseMe = createServerFn({ method: "POST" })
         feature: "recipe",
         email: typeof context.claims?.email === "string" ? context.claims.email : null,
       });
-      const recipe = await callModel(
+      const recipe = await generateRecipeObject(
         `Surprise the user with ${theme}. Pick something delightful and specific, not generic. Include one fun fact. Saved preferences: ${profile ? preferenceSummary(profile.preferences) : "none specified"}. Dietary preferences: ${(profile?.dietary_preferences ?? []).join(", ") || "none specified"}. Allergies that must be excluded: ${(profile?.allergies ?? []).join(", ") || "none specified"}.`,
       );
       await requireAiCredit(context.userId, {
@@ -265,7 +274,7 @@ export const generateRecipe = createServerFn({ method: "POST" })
           feature: "recipe",
           email: typeof context.claims?.email === "string" ? context.claims.email : null,
         });
-        const recipe = await callModel(
+        const recipe = await generateRecipeObject(
           [
             `Create a real, authentic recipe for: "${data.query}". If the dish exists in any culture, use the traditional version. Be specific and accurate.`,
             `Saved preferences: ${profile ? preferenceSummary(profile.preferences) : "none specified"}.`,

@@ -91,7 +91,7 @@ describe("ThemeGallery UI & live preview", () => {
 
     await waitFor(() => expect(mockGetMyTheme).toHaveBeenCalled());
 
-    expect(FREE_THEMES).toHaveLength(2);
+    expect(FREE_THEMES).toHaveLength(3);
     expect(PREMIUM_THEMES).toHaveLength(6);
 
     for (const theme of [...FREE_THEMES, ...PREMIUM_THEMES]) {
@@ -112,10 +112,10 @@ describe("ThemeGallery UI & live preview", () => {
 
     await waitFor(() => expect(mockGetMyTheme).toHaveBeenCalled());
 
-    const midnightKitchenCard = screen.getByRole("radio", { name: /Midnight Kitchen theme/i });
+    const midnightKitchenCard = screen.getByRole("radio", { name: /Dark theme/i });
     fireEvent.click(midnightKitchenCard);
 
-    expect(screen.getByText("Previewing Midnight Kitchen")).toBeInTheDocument();
+    expect(screen.getByText("Previewing Dark")).toBeInTheDocument();
     expect(document.documentElement.dataset["appTheme"]).toBe("midnight-black");
     expect(mockSaveMyTheme).not.toHaveBeenCalled();
 
@@ -124,10 +124,8 @@ describe("ThemeGallery UI & live preview", () => {
     });
 
     expect(mockSaveMyTheme).toHaveBeenCalledWith({ data: { themeId: "midnight-black" } });
-    await waitFor(() =>
-      expect(screen.getByText("Active theme: Midnight Kitchen")).toBeInTheDocument(),
-    );
-    expect(screen.queryByText("Previewing Midnight Kitchen")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Active theme: Dark")).toBeInTheDocument());
+    expect(screen.queryByText("Previewing Dark")).not.toBeInTheDocument();
   });
 
   it("distinguishes locked logo themes and allows unlocking when unsubscribed", async () => {
@@ -198,7 +196,7 @@ describe("ThemeGallery UI & live preview", () => {
 
     await waitFor(() => expect(mockGetMyTheme).toHaveBeenCalled());
 
-    const midnightKitchenCard = screen.getByRole("radio", { name: /Midnight Kitchen theme/i });
+    const midnightKitchenCard = screen.getByRole("radio", { name: /Dark theme/i });
     fireEvent.click(midnightKitchenCard);
 
     await act(async () => {
