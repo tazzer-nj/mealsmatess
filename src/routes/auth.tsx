@@ -228,6 +228,9 @@ function getGoogleSignInErrorMessage(error: unknown): string {
       : "";
 
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
+  if (code === "auth/provider-unavailable-in-app") {
+    return "Google sign-in isn't available in this app. Please continue with email and password below.";
+  }
   if (code === "auth/unauthorized-domain" || code === "auth/operation-not-allowed") {
     return "Google sign-in isn't available right now. Please continue with email and password below.";
   }

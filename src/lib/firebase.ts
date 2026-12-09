@@ -257,11 +257,13 @@ export function ensureAuthPersistence(): Promise<void> {
 export async function signInWithGoogle() {
   await ensureAuthPersistence();
 
-  // Embedded WebViews often close popups immediately. A same-window redirect
-  // keeps the OAuth state intact and lets the provider return to /auth.
+  // Google rejects OAuth inside embedded WebViews. Keep the app usable by
+  // sending people to the email/password form already on the same screen.
   if (isInAppBrowser()) {
-    await signInWithRedirect(auth, googleProvider);
-    return null;
+    throw Object.assign(
+      new Error("Google sign-in isn't available in this app. Continue with email and password."),
+      { code: "auth/provider-unavailable-in-app" },
+    );
   }
 
   try {

@@ -150,10 +150,10 @@ describe("Firebase Auth error mapping", () => {
     vi.doUnmock("@/lib/in-app-browser");
   });
 
-  it("uses a same-window redirect instead of blocking an in-app browser", async () => {
+  it("keeps the app usable in an in-app browser with an email fallback", async () => {
     vi.resetModules();
     const signInWithPopupMock = vi.fn();
-    const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
+    const signInWithRedirectMock = vi.fn();
 
     vi.doMock("@/lib/in-app-browser", () => ({
       isInAppBrowser: () => true,
@@ -171,9 +171,11 @@ describe("Firebase Auth error mapping", () => {
     });
 
     const { signInWithGoogle } = await import("@/lib/firebase");
-    await expect(signInWithGoogle()).resolves.toBeNull();
-    expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
+    await expect(signInWithGoogle()).rejects.toMatchObject({
+      code: "auth/provider-unavailable-in-app",
+    });
     expect(signInWithPopupMock).not.toHaveBeenCalled();
+    expect(signInWithRedirectMock).not.toHaveBeenCalled();
 
     vi.doUnmock("firebase/auth");
     vi.doUnmock("@/lib/in-app-browser");

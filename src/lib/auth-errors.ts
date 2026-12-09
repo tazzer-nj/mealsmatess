@@ -35,6 +35,10 @@ export function getAuthErrorMessage(error: unknown, context: AuthErrorContext): 
     return "Google sign-in couldn't open. Please try again, or use email and password.";
   }
 
+  if (code === "auth/provider-unavailable-in-app") {
+    return "Google sign-in isn't available in this app. Please continue with email and password.";
+  }
+
   if (
     code === "auth/missing-initial-state" ||
     code === "auth/web-storage-unsupported" ||
