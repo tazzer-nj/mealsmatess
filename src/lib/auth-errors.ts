@@ -32,7 +32,7 @@ export function getAuthErrorMessage(error: unknown, context: AuthErrorContext): 
   }
 
   if (code === "auth/popup-blocked") {
-    return "Your browser blocked the Google sign-in pop-up. Allow pop-ups for this site and click Continue with Google again.";
+    return "Google sign-in couldn't open. Please try again, or use email and password.";
   }
 
   if (
@@ -40,7 +40,7 @@ export function getAuthErrorMessage(error: unknown, context: AuthErrorContext): 
     code === "auth/web-storage-unsupported" ||
     extractAuthErrorMessage(error, "").toLowerCase().includes("missing initial state")
   ) {
-    return "Google sign-in couldn't access browser session storage in this embedded or partitioned view. Enable pop-ups and site storage, or open the app in a separate tab and try again.";
+    return "Google sign-in couldn't finish securely. Please try again, or use email and password.";
   }
 
   if (code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") {
@@ -51,7 +51,7 @@ export function getAuthErrorMessage(error: unknown, context: AuthErrorContext): 
   }
 
   if (code === "auth/unauthorized-domain") {
-    return "This domain isn't authorized for Firebase Authentication yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.";
+    return "Google sign-in isn't available from this address right now. Continue with email and password.";
   }
 
   if (code === "auth/api-key-not-valid" || code === "auth/invalid-api-key") {
@@ -95,7 +95,7 @@ export function getAuthErrorMessage(error: unknown, context: AuthErrorContext): 
 
   if (code === "auth/internal-error") {
     return context === "google"
-      ? "Google sign-in is currently unavailable in this browser session. Please try again or continue with your email."
+      ? "Google sign-in is currently unavailable. Please try again or continue with your email."
       : "Authentication service error. Please try again.";
   }
 
@@ -120,7 +120,7 @@ export function getAuthErrorMessage(error: unknown, context: AuthErrorContext): 
   }
 
   if (context === "google") {
-    return "Google sign-in could not be completed right now. Please try again.";
+    return "Google sign-in could not be completed right now. Please try again, or use email and password.";
   }
   if (context === "reset") {
     return "Could not send the reset email. Please verify your email address and try again.";

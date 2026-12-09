@@ -1,29 +1,18 @@
 import { useHubSurface } from "@/components/hub/hub-context";
 import { createFileRoute, useNavigate, Outlet, useRouterState, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  ExternalLink,
-  Loader2,
-  Mail,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { MealMateLogo } from "@/components/mealmate-logo";
 import { toast } from "sonner";
 import { syncSessionSnapshot, useSession } from "@/hooks/use-session";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMiaStage } from "@/components/auth-mia-stage";
-import { InAppBrowserNotice } from "@/components/in-app-browser-notice";
 import {
   consumeAuthRedirect,
   rememberAuthRedirect,
   sanitizeAuthRedirect,
 } from "@/lib/auth-redirect";
-import { isInAppBrowser, openInExternalBrowser } from "@/lib/in-app-browser";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 import {
   getRedirectResult,
@@ -232,16 +221,6 @@ export const Route = createFileRoute("/auth")({
   component: AuthLayout,
 });
 
-function extractErrorMessage(err: unknown, fallback: string): string {
-  if (!err) return fallback;
-  if (typeof err === "string") return err;
-  if (err instanceof Error && err.message) return err.message;
-  if (typeof err === "object" && typeof (err as { message?: unknown }).message === "string") {
-    return (err as { message: string }).message;
-  }
-  return fallback;
-}
-
 function getGoogleSignInErrorMessage(error: unknown): string {
   const code =
     error && typeof error === "object" && "code" in error
@@ -249,32 +228,23 @@ function getGoogleSignInErrorMessage(error: unknown): string {
       : "";
 
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
-  if (code === "auth/in-app-browser-blocked") {
-    return "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.";
-  }
-  if (code === "auth/unauthorized-domain") {
-    return "Google sign-in isn't enabled for this address. Open https://mealsmates.site in Chrome or Safari, or continue with email and password.";
+  if (code === "auth/unauthorized-domain" || code === "auth/operation-not-allowed") {
+    return "Google sign-in isn't available right now. Please continue with email and password below.";
   }
   if (code === "auth/web-storage-unsupported" || code === "auth/missing-initial-state") {
-    return "Your browser is blocking the storage Google sign-in needs. Allow cookies and site data, then try again in Chrome or Safari.";
-  }
-  if (code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") {
-    return "Google sign-in isn't enabled for this project yet. Please continue with email and password.";
+    return "Google sign-in couldn't finish securely. Please try again, or continue with email and password below.";
   }
   if (code === "auth/popup-blocked") {
-    return "Your browser blocked the Google sign-in window. Allow pop-ups for this site, or continue with email and password.";
+    return "Google sign-in couldn't open. Please try again, or continue with email and password below.";
   }
   if (code === "auth/network-request-failed") {
-    return "We couldn't reach Google. Check your connection and try again.";
+    return "We couldn't reach Google. Check your connection and try again, or use email and password.";
   }
   if (code === "auth/internal-error") {
-    return "Google sign-in was interrupted by your browser. Try again, or continue with email and password.";
+    return "Google sign-in is unavailable right now. Please try again, or continue with email and password below.";
   }
 
-  return extractErrorMessage(
-    error,
-    "Google sign-in could not be completed right now. Please try again or continue with your email and password.",
-  );
+  return "Google sign-in could not be completed right now. Please try again, or continue with email and password below.";
 }
 
 export function AuthLayout() {
@@ -305,41 +275,14 @@ function GoogleMark() {
   );
 }
 
-function AuthErrorAlert({
-  message,
-  help,
-}: {
-  message: string;
-  help: "external" | "production" | null;
-}) {
+function AuthErrorAlert({ message }: { message: string }) {
   return (
     <div
       role="alert"
       className="mb-4 flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-3 text-left text-[13px] leading-snug text-destructive"
     >
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p>{message}</p>
-        {help === "external" && (
-          <button
-            type="button"
-            onClick={() => openInExternalBrowser()}
-            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            Open in Chrome/Safari
-          </button>
-        )}
-        {help === "production" && (
-          <a
-            href="https://mealsmates.site/auth"
-            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            Open mealsmates.site
-          </a>
-        )}
-      </div>
+      <p className="min-w-0 flex-1">{message}</p>
     </div>
   );
 }
@@ -364,7 +307,6 @@ function AuthPage() {
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [formError, setFormError] = useState("");
-  const [googleHelp, setGoogleHelp] = useState<"external" | "production" | null>(null);
   const [heroFailed, setHeroFailed] = useState(false);
   const postAuthNavigated = useRef(false);
 
@@ -426,7 +368,6 @@ function AuthPage() {
         const message = getGoogleSignInErrorMessage(error);
         if (message) {
           setFormError(message);
-          setGoogleHelp(code === "auth/unauthorized-domain" ? "production" : null);
           toast.error(message);
         }
       });
@@ -455,7 +396,6 @@ function AuthPage() {
     setPasswordError("");
     setConfirmPasswordError("");
     setFormError("");
-    setGoogleHelp(null);
     setResetSent(false);
   }
 
@@ -513,15 +453,6 @@ function AuthPage() {
       const errMsg = getGoogleSignInErrorMessage(error);
       if (errMsg) {
         setFormError(errMsg);
-        setGoogleHelp(
-          code === "auth/unauthorized-domain"
-            ? "production"
-            : code === "auth/in-app-browser-blocked" ||
-                code === "auth/web-storage-unsupported" ||
-                isInAppBrowser()
-              ? "external"
-              : null,
-        );
         toast.error(errMsg);
       }
     } finally {
@@ -679,7 +610,6 @@ function AuthPage() {
         {/* Authentication Workspace */}
         <section className="flex flex-col justify-center bg-card p-4 sm:p-8 lg:col-span-6 lg:p-10 overflow-y-auto">
           <div className="mx-auto w-full max-w-[380px]">
-            <InAppBrowserNotice />
             {view === "entry" && (
               <div key="entry" className="auth-view-enter">
                 <div className="mb-8">
@@ -695,7 +625,7 @@ function AuthPage() {
                   </p>
                 </div>
 
-                {formError && <AuthErrorAlert message={formError} help={googleHelp} />}
+                {formError && <AuthErrorAlert message={formError} />}
 
                 <div className="space-y-3">
                   <button
@@ -951,7 +881,7 @@ function AuthPage() {
                     </p>
                   )}
 
-                  {formError && <AuthErrorAlert message={formError} help={googleHelp} />}
+                  {formError && <AuthErrorAlert message={formError} />}
 
                   <button
                     type="submit"

@@ -222,15 +222,6 @@ function getErrorCode(error: unknown): string {
     : "";
 }
 
-function inAppBrowserError(cause?: unknown) {
-  return Object.assign(
-    new Error(
-      "Google sign-in is blocked inside this app's browser. Tap “Open in Chrome/Safari” above, or continue with email and password.",
-    ),
-    { code: "auth/in-app-browser-blocked", cause },
-  );
-}
-
 let persistencePromise: Promise<void> | null = null;
 
 /**
@@ -266,10 +257,11 @@ export function ensureAuthPersistence(): Promise<void> {
 export async function signInWithGoogle() {
   await ensureAuthPersistence();
 
-  // Embedded browsers cannot share the OAuth state or keep a popup alive.
-  // Fail before opening a window so the page can offer a real-browser link.
+  // Embedded WebViews often close popups immediately. A same-window redirect
+  // keeps the OAuth state intact and lets the provider return to /auth.
   if (isInAppBrowser()) {
-    throw inAppBrowserError();
+    await signInWithRedirect(auth, googleProvider);
+    return null;
   }
 
   try {

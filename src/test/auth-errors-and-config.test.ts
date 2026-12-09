@@ -16,13 +16,14 @@ describe("Firebase Auth error mapping", () => {
     expect(getAuthErrorMessage({ code: "auth/cancelled-popup-request" }, "google")).toBe("");
   });
 
-  it("returns actionable messages for popup block, unenabled providers, and invalid credentials", () => {
-    expect(getAuthErrorMessage({ code: "auth/popup-blocked" }, "google")).toMatch(/pop-up/i);
+  it("offers email alternatives without browser-specific instructions", () => {
+    expect(getAuthErrorMessage({ code: "auth/popup-blocked" }, "google")).toMatch(/email/i);
     expect(getAuthErrorMessage({ code: "auth/operation-not-allowed" }, "signin")).toMatch(
       /Continue with Google/i,
     );
-    expect(getAuthErrorMessage({ code: "auth/unauthorized-domain" }, "google")).toMatch(
-      /Authorized domains/i,
+    expect(getAuthErrorMessage({ code: "auth/unauthorized-domain" }, "google")).toMatch(/email/i);
+    expect(getAuthErrorMessage({ code: "auth/unauthorized-domain" }, "google")).not.toMatch(
+      /Chrome|Safari|Firebase Console/i,
     );
     expect(getAuthErrorMessage({ code: "auth/api-key-not-valid" }, "signin")).toMatch(/API key/i);
     expect(getAuthErrorMessage({ code: "auth/invalid-credential" }, "signin")).toBe(
@@ -31,15 +32,13 @@ describe("Firebase Auth error mapping", () => {
     expect(getAuthErrorMessage({ code: "auth/user-not-found" }, "reset")).toBe(
       "No account found with that email address.",
     );
-    expect(getAuthErrorMessage({ code: "auth/missing-initial-state" }, "google")).toMatch(
-      /session storage|pop-ups/i,
-    );
+    expect(getAuthErrorMessage({ code: "auth/missing-initial-state" }, "google")).toMatch(/email/i);
     expect(
       getAuthErrorMessage(
         new Error("Unable to process request due to missing initial state."),
         "google",
       ),
-    ).toMatch(/session storage|pop-ups/i);
+    ).toMatch(/email/i);
   });
 
   it("falls back to signInWithRedirect when the popup is blocked", async () => {
@@ -151,9 +150,10 @@ describe("Firebase Auth error mapping", () => {
     vi.doUnmock("@/lib/in-app-browser");
   });
 
-  it("does not attempt a popup inside an in-app browser", async () => {
+  it("uses a same-window redirect instead of blocking an in-app browser", async () => {
     vi.resetModules();
     const signInWithPopupMock = vi.fn();
+    const signInWithRedirectMock = vi.fn().mockResolvedValue(undefined);
 
     vi.doMock("@/lib/in-app-browser", () => ({
       isInAppBrowser: () => true,
@@ -163,13 +163,16 @@ describe("Firebase Auth error mapping", () => {
     }));
     vi.doMock("firebase/auth", async () => {
       const actual = await vi.importActual<typeof import("firebase/auth")>("firebase/auth");
-      return { ...actual, signInWithPopup: signInWithPopupMock };
+      return {
+        ...actual,
+        signInWithPopup: signInWithPopupMock,
+        signInWithRedirect: signInWithRedirectMock,
+      };
     });
 
     const { signInWithGoogle } = await import("@/lib/firebase");
-    await expect(signInWithGoogle()).rejects.toMatchObject({
-      code: "auth/in-app-browser-blocked",
-    });
+    await expect(signInWithGoogle()).resolves.toBeNull();
+    expect(signInWithRedirectMock).toHaveBeenCalledTimes(1);
     expect(signInWithPopupMock).not.toHaveBeenCalled();
 
     vi.doUnmock("firebase/auth");
