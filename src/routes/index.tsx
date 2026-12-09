@@ -1,7 +1,11 @@
 import { HubHome } from "@/components/hub/hub-home";
 import { RecipeImage } from "@/components/recipe-image";
 import { UserAvatar } from "@/components/resilient-image";
-import { searchOrGenerateRecipe, toastRecipeGenerationError } from "@/lib/recipe-search";
+import {
+  searchOrGenerateRecipe,
+  searchResultDestination,
+  toastRecipeGenerationError,
+} from "@/lib/recipe-search";
 import { showPremiumRequiredToast } from "@/lib/premium-upsell";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -252,16 +256,20 @@ function Index() {
       const result = await searchOrGenerateRecipe({
         query: q,
         queryClient,
+        loadImages: isPremium,
         onGenerating: (term) => {
           startedGeneration = true;
           setGeneratingQuery(term);
         },
       });
-      if (result.kind === "generated") {
-        void queryClient
-          .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
-          .catch(() => undefined);
-        await navigate({ to: "/recipe/$slug", params: { slug: result.slug } });
+      const destination = searchResultDestination(result, q);
+      if (destination.kind === "recipe") {
+        if (result.kind === "generated") {
+          void queryClient
+            .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
+            .catch(() => undefined);
+        }
+        await navigate({ to: "/recipe/$slug", params: { slug: destination.slug } });
       } else {
         await navigate({ to: "/recipes", search: { q } });
       }

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecipeRecord } from "@/lib/queries";
 import {
   buildRecipeGenerationPrompt,
+  pickDirectSearchMatch,
   searchOrGenerateRecipe,
+  searchResultDestination,
   toastRecipeGenerationError,
 } from "@/lib/recipe-search";
 
@@ -105,6 +107,48 @@ describe("searchOrGenerateRecipe", () => {
     });
 
     expect(generateFn).toHaveBeenCalledWith("Vegan lasagna");
+  });
+
+  it("opens an exact recipe match instead of the results list", () => {
+    const exact = makeRecipe({ name: "Cape Malay Bobotie", slug: "cape-malay-bobotie" });
+    const other = makeRecipe({ id: "r2", name: "Bobotie Pasta", slug: "bobotie-pasta" });
+
+    expect(pickDirectSearchMatch([other, exact], "Cape Malay Bobotie")).toBe(exact);
+    expect(pickDirectSearchMatch([other, exact], "cape-malay-bobotie")).toBe(exact);
+    expect(pickDirectSearchMatch([exact], "bobotie")).toBe(exact);
+    expect(pickDirectSearchMatch([other, exact], "bobotie")).toBeNull();
+  });
+
+  it("turns generated and exact-match searches into recipe destinations", () => {
+    const exact = makeRecipe({ name: "Cape Malay Bobotie", slug: "cape-malay-bobotie" });
+    expect(
+      searchResultDestination({ kind: "generated", slug: "garlic-butter-shrimp" }, "shrimp"),
+    ).toEqual({ kind: "recipe", slug: "garlic-butter-shrimp" });
+    expect(
+      searchResultDestination({ kind: "matches", matches: [exact] }, "Cape Malay Bobotie"),
+    ).toEqual({ kind: "recipe", slug: "cape-malay-bobotie" });
+    expect(
+      searchResultDestination(
+        { kind: "matches", matches: [exact, makeRecipe({ id: "r2", name: "Bobotie Pasta" })] },
+        "bobotie",
+      ),
+    ).toEqual({ kind: "list" });
+  });
+
+  it("skips premium image backfill when the caller opts out", async () => {
+    const queryClient = new QueryClient();
+    const match = makeRecipe();
+    const loadImagesFn = vi.fn();
+
+    await searchOrGenerateRecipe({
+      query: "bobotie",
+      queryClient,
+      fetchCatalog: vi.fn().mockResolvedValue([match]),
+      loadImagesFn,
+      loadImages: false,
+    });
+
+    expect(loadImagesFn).not.toHaveBeenCalled();
   });
 
   it("surfaces clear toast messages for auth, limit, premium, and generic errors", () => {

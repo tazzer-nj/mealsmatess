@@ -21,7 +21,11 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { useOptionalMia } from "@/hooks/use-mia";
 import { firebaseData } from "@/lib/firebase-data";
 import { loadRecipeSearchImages } from "@/lib/recipe-search-images";
-import { toastRecipeGenerationError } from "@/lib/recipe-search";
+import {
+  searchOrGenerateRecipe,
+  searchResultDestination,
+  toastRecipeGenerationError,
+} from "@/lib/recipe-search";
 import { showPremiumRequiredToast } from "@/lib/premium-upsell";
 import { withTimeout } from "@/lib/async-timeout";
 import { myFavoritesQuery, myPantryQuery, recipesByCategoryQuery } from "@/lib/queries";
@@ -240,6 +244,7 @@ function RecipesPage() {
   }, [storedFilters]);
 
   const [busy, setBusy] = useState(false);
+  const [generatingQuery, setGeneratingQuery] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const pantryNames = useMemo(() => pantryItems.map((i) => i.name), [pantryItems]);
@@ -343,7 +348,32 @@ function RecipesPage() {
     if (!query.trim() || busy) return;
     const term = query.trim();
     setBusy(true);
+    setGeneratingQuery(null);
+    let startedGeneration = false;
     try {
+      const result = await searchOrGenerateRecipe({
+        query: term,
+        category: active !== "All" ? active : undefined,
+        queryClient,
+        loadImagesFn: loadRecipeSearchImages,
+        loadImages: isPremium,
+        onGenerating: (generatingTerm) => {
+          startedGeneration = true;
+          setGeneratingQuery(generatingTerm);
+        },
+      });
+
+      const destination = searchResultDestination(result, term);
+      if (destination.kind === "recipe") {
+        if (result.kind === "generated") {
+          void queryClient
+            .invalidateQueries({ queryKey: ["free-quota", "recipe"] })
+            .catch(() => undefined);
+        }
+        await navigate({ to: "/recipe/$slug", params: { slug: destination.slug } });
+        return;
+      }
+
       await navigate({
         to: "/recipes",
         search: {
@@ -352,13 +382,19 @@ function RecipesPage() {
           ...(usePantry ? { pantry: "1" } : {}),
         },
       });
-      const matches = await queryClient.fetchQuery(
-        recipesByCategoryQuery(active !== "All" ? active : undefined, term),
-      );
-      if (isPremium) void loadRecipeSearchImages(matches, queryClient);
-    } catch {
-      toast.error("Couldn't complete the search. Please try again.");
+    } catch (err) {
+      if (startedGeneration) toastRecipeGenerationError(err);
+      else toast.error("Couldn't complete the search. Please try again.");
+      await navigate({
+        to: "/recipes",
+        search: {
+          ...(active !== "All" ? { c: active } : {}),
+          q: term,
+          ...(usePantry ? { pantry: "1" } : {}),
+        },
+      });
     } finally {
+      setGeneratingQuery(null);
       setBusy(false);
     }
   }
@@ -566,6 +602,15 @@ function RecipesPage() {
           Surprise
         </Button>
       </form>
+
+      {generatingQuery && (
+        <div className="mt-3">
+          <MiaLoadingCard
+            delayMs={0}
+            label={`Mia is creating a recipe for "${generatingQuery}"...`}
+          />
+        </div>
+      )}
 
       {!isPremium && recipeQuota && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-muted-foreground">

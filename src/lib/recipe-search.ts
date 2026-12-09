@@ -22,6 +22,37 @@ export function buildRecipeGenerationPrompt(query: string, category?: string): s
   return trimmed;
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Prefer the one recipe the user clearly asked for; keep broad searches as a list. */
+export function pickDirectSearchMatch(matches: RecipeRecord[], query: string): RecipeRecord | null {
+  const term = normalizeSearchText(query);
+  if (!term) return null;
+  const exact = matches.find(
+    (recipe) =>
+      normalizeSearchText(recipe.name) === term || normalizeSearchText(recipe.slug) === term,
+  );
+  if (exact) return exact;
+  if (matches.length === 1) return matches[0];
+  return null;
+}
+
+export type RecipeSearchDestination = { kind: "recipe"; slug: string } | { kind: "list" };
+
+export function searchResultDestination(
+  result: SearchOrGenerateResult,
+  query: string,
+): RecipeSearchDestination {
+  if (result.kind === "generated") return { kind: "recipe", slug: result.slug };
+  const direct = pickDirectSearchMatch(result.matches, query);
+  return direct ? { kind: "recipe", slug: direct.slug } : { kind: "list" };
+}
+
 export async function searchOrGenerateRecipe({
   query,
   category,
@@ -29,6 +60,7 @@ export async function searchOrGenerateRecipe({
   fetchCatalog,
   generateFn,
   loadImagesFn,
+  loadImages = true,
   onGenerating,
 }: {
   query: string;
@@ -37,6 +69,7 @@ export async function searchOrGenerateRecipe({
   fetchCatalog?: (category: string | undefined, search: string) => Promise<RecipeRecord[]>;
   generateFn?: (promptQuery: string) => Promise<{ slug: string }>;
   loadImagesFn?: (matches: RecipeRecord[], qc: QueryClient) => void | Promise<void>;
+  loadImages?: boolean;
   onGenerating?: (query: string) => void;
 }): Promise<SearchOrGenerateResult> {
   const term = query.trim();
@@ -47,8 +80,10 @@ export async function searchOrGenerateRecipe({
   const matches = await catalogFetcher(activeCategory, term);
 
   if (matches.length > 0) {
-    const imageLoader = loadImagesFn ?? loadRecipeSearchImages;
-    void imageLoader(matches, queryClient);
+    if (loadImages) {
+      const imageLoader = loadImagesFn ?? loadRecipeSearchImages;
+      void imageLoader(matches, queryClient);
+    }
     return { kind: "matches", matches };
   }
 
