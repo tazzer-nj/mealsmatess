@@ -397,7 +397,7 @@ def reviewer_provenance_usefulness(recipe: dict[str, Any]) -> dict[str, Any]:
     return _result(
         issues,
         quarantine=any(
-            issue["code"] in {"UNVERIFIED_LICENSE", "SUSPICIOUS_COPYRIGHT"} for issue in issues
+            issue["code"] in {"MISSING_LICENSE", "UNVERIFIED_LICENSE", "SUSPICIOUS_COPYRIGHT"} for issue in issues
         ),
     )
 

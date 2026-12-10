@@ -166,6 +166,13 @@ class ReviewerTests(unittest.TestCase):
         self.assertEqual(report["result"], "FAIL")
         self.assertTrue(report["quarantine"])
 
+    def test_provenance_quarantines_missing_licence(self):
+        recipe = base_recipe()
+        recipe["provenance"]["license"] = ""
+        report = reviewer_provenance_usefulness(recipe)
+        self.assertEqual(report["result"], "FAIL")
+        self.assertTrue(report["quarantine"])
+
     def test_coordinator_quarantines_safety_failure(self):
         recipe = base_recipe(instructions=["Cook the chicken at 60 °C for 20 minutes."])
         review = review_recipe(recipe)
