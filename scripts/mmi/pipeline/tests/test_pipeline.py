@@ -27,6 +27,10 @@ from reviewers import (
     reviewer_structure,
     safety_reference,
 )
+from dataset_io import export_dataset, import_dataset
+from human_review import record_decision
+from retrieval import RecipeRetrieval, build_index
+from router import MmiRouter
 from schema import (
     REQUIRED_FIELDS,
     content_checksum,
@@ -220,6 +224,156 @@ class DedupeAndLedgerTests(unittest.TestCase):
             self.assertEqual(len(rows), len(REVIEWER_IDS))
             self.assertIn(review_key(recipe, "structure"), loaded)
             self.assertTrue(all(review_key(recipe, reviewer) in loaded for reviewer in REVIEWER_IDS))
+
+
+class RetrievalTests(unittest.TestCase):
+    def setUp(self):
+        self.records = [
+            json.loads(line)
+            for line in (ROOT / "data/mmi/validated/pilot-100-accepted.jsonl").read_text().splitlines()
+            if line.strip()
+        ]
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "recipes.sqlite"
+        build_index(self.records, self.db)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_search_returns_structured_accepted_recipe(self):
+        result = RecipeRetrieval(self.db).search("bobotie", limit=2)
+        self.assertGreaterEqual(result["total"], 1)
+        recipe = result["results"][0]
+        for key in ("id", "name", "ingredients", "instructions", "cuisine", "dietary_tags", "review_status", "provenance", "license"):
+            self.assertIn(key, recipe)
+        self.assertEqual(recipe["review_status"], "ACCEPTED")
+
+    def test_quarantined_records_are_never_indexed(self):
+        quarantined = dict(self.records[0])
+        quarantined["id"] = "quarantined-test"
+        quarantined["name"] = "Quarantined Test Recipe"
+        quarantined["review_status"] = "QUARANTINED"
+        build_index(self.records + [quarantined], self.db)
+        retrieval = RecipeRetrieval(self.db)
+        self.assertIsNone(retrieval.get("quarantined-test"))
+        names = [item["name"] for item in retrieval.search("quarantined", limit=10)["results"]]
+        self.assertNotIn("Quarantined Test Recipe", names)
+
+    def test_filters_and_pagination(self):
+        retrieval = RecipeRetrieval(self.db)
+        south_african = retrieval.search(cuisine="South African", limit=5)
+        self.assertGreaterEqual(south_african["total"], 20)
+        self.assertTrue(all(item["cuisine"] == "South African" for item in south_african["results"]))
+        page_one = retrieval.search(limit=2, offset=0)
+        page_two = retrieval.search(limit=2, offset=2)
+        self.assertEqual(page_one["limit"], 2)
+        self.assertEqual(page_one["offset"], 0)
+        self.assertNotEqual([item["id"] for item in page_one["results"]], [item["id"] for item in page_two["results"]])
+        self.assertTrue(page_one["hasMore"])
+
+    def test_dietary_and_allergen_filters(self):
+        retrieval = RecipeRetrieval(self.db)
+        vegan = retrieval.search(dietary=["vegan"], limit=10)
+        self.assertTrue(all("vegan" in item["dietary_tags"] for item in vegan["results"]))
+        dairy_free = retrieval.search(exclude_allergens=["dairy"], limit=10)
+        self.assertTrue(all("dairy" not in item["allergens"] for item in dairy_free["results"]))
+
+    def test_pantry_filter_uses_ingredient_index(self):
+        result = RecipeRetrieval(self.db).search(pantry=["maize meal"], limit=10)
+        self.assertGreaterEqual(result["total"], 1)
+        for item in result["results"]:
+            self.assertTrue(any("maize meal" in str(ingredient.get("item", "")).lower() for ingredient in item["ingredients"]))
+
+
+class RouterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.db = Path(cls.temp.name) / "recipes.sqlite"
+        records = [
+            json.loads(line)
+            for line in (ROOT / "data/mmi/validated/pilot-100-accepted.jsonl").read_text().splitlines()
+            if line.strip()
+        ]
+        build_index(records, cls.db)
+        cls.router = MmiRouter(db_path=cls.db)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_classifier(self):
+        self.assertEqual(self.router.classify("2 + 2 * 3"), "arithmetic")
+        self.assertEqual(self.router.classify("substitute beef in bobotie"), "ingredient.substitute")
+        self.assertEqual(self.router.classify("what can I make with maize meal"), "pantry.cook")
+        self.assertEqual(self.router.classify("is chicken safe at 70C"), "food.safety")
+        self.assertEqual(self.router.classify("calories in bobotie"), "nutrition.estimate")
+        self.assertEqual(self.router.classify("create a recipe for bobotie"), "recipe.generate")
+
+    def test_arithmetic_is_deterministic(self):
+        result = self.router.route("arithmetic", {"text": "2 + 2 * 3"})
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["data"]["value"], 8.0)
+
+    def test_generation_does_not_invent_without_approved_model(self):
+        result = self.router.route("recipe.generate", {"text": "create a recipe for xylophone surprise"})
+        self.assertEqual(result["status"], "unavailable")
+        self.assertIn("no recipe was invented", " ".join(result["warnings"]).lower())
+
+    def test_nutrition_is_unavailable_without_calculated_data(self):
+        result = self.router.route("nutrition.estimate", {"text": "calories in bobotie"})
+        self.assertEqual(result["status"], "unavailable")
+        self.assertIn("not invented", " ".join(result["warnings"]).lower())
+
+    def test_safety_returns_cited_rule(self):
+        result = self.router.route("food.safety", {"text": "is chicken safe at 70C"})
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["data"]["rules"]["poultry"], 74)
+        self.assertTrue(result["citations"])
+
+    def test_search_and_allergen_handlers(self):
+        search = self.router.route("recipe.search", {"text": "bobotie"})
+        self.assertEqual(search["status"], "ok")
+        recipe_id = search["data"]["results"][0]["id"]
+        allergens = self.router.route("allergen.check", {"recipe_id": recipe_id})
+        self.assertEqual(allergens["status"], "ok")
+        self.assertIn("allergens", allergens["data"])
+
+
+class Phase3DatasetTests(unittest.TestCase):
+    def test_500_record_manifest_and_review_completion(self):
+        path = ROOT / "data/mmi/datasets/v2-500/manifests/phase3-v2-500.json"
+        if not path.exists():
+            self.skipTest("Phase 3 expansion has not been run")
+        manifest = json.loads(path.read_text())
+        self.assertEqual(manifest["totalRecords"], 500)
+        self.assertEqual(manifest["distinctRecords"], 500)
+        self.assertEqual(manifest["duplicateRecords"], 0)
+        self.assertEqual(manifest["humanVerifiedRecords"], 0)
+        self.assertTrue(all(count == 500 for count in manifest["reviewCompletion"].values()))
+        self.assertGreaterEqual(manifest["acceptedRecords"], 35)
+        self.assertGreaterEqual(manifest["quarantinedRecords"], 1)
+
+    def test_dataset_export_import_roundtrip(self):
+        base = ROOT / "data/mmi/datasets/v2-500"
+        records = base / "validated/phase3-v2-500-accepted.jsonl"
+        manifest = base / "manifests/phase3-v2-500.json"
+        if not records.exists():
+            self.skipTest("Phase 3 expansion has not been run")
+        with tempfile.TemporaryDirectory() as directory:
+            exported = export_dataset(records, manifest, Path(directory) / "export")
+            imported = import_dataset(Path(directory) / "export")
+            self.assertEqual(exported["records"], len(imported["records"]))
+            self.assertEqual(exported["checksums"]["dataset.jsonl"], imported["checksums"]["dataset.jsonl"])
+
+    def test_human_decision_requires_a_reviewer_and_is_appended(self):
+        with tempfile.TemporaryDirectory() as directory:
+            decisions = Path(directory) / "decisions.jsonl"
+            with self.assertRaises(ValueError):
+                record_decision(decisions, "recipe-1", "accept", "")
+            entry = record_decision(decisions, "recipe-1", "accept", "real-reviewer", "checked source")
+            self.assertTrue(entry["human_verified"])
+            self.assertEqual(len(decisions.read_text().splitlines()), 1)
 
 
 class TrainingArtifactTests(unittest.TestCase):

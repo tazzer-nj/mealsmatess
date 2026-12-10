@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-10T20:34:35.114049+00:00",
+  "datasetVersion": "phase3-v2-500",
+  "rawRecords": 900,
+  "importedRecords": 620,
+  "generatedRecords": 35,
+  "combinedRecords": 655,
+  "distinctCanonicalRecords": 655,
+  "duplicateRecords": 0,
+  "duplicateClusters": 0,
+  "rejectedRecords": 280,
+  "sourceDistribution": {
+    "Wikibooks Cookbook": 620,
+    "MealMate MMI deterministic template": 35
+  },
+  "cuisineDistribution": {
+    "International": 454,
+    "Mexican": 16,
+    "Italian": 32,
+    "South African": 25,
+    "Chinese": 18,
+    "American": 30,
+    "Nigerian": 6,
+    "Ethiopian": 3,
+    "Mediterranean": 3,
+    "Japanese": 9,
+    "Indian": 36,
+    "Middle Eastern": 6,
+    "Brazilian": 3,
+    "Korean": 2,
+    "French": 5,
+    "Caribbean": 2,
+    "British": 2,
+    "Ghanaian": 2,
+    "Kenyan": 1
+  },
+  "categoryDistribution": {
+    "dessert": 101,
+    "drink": 54,
+    "salad": 19,
+    "main": 264,
+    "side": 56,
+    "baking": 51,
+    "snack": 13,
+    "soup": 57,
+    "breakfast": 40
+  },
+  "originCounts": {
+    "generated": 35,
+    "adapted": 0,
+    "public-domain": 0,
+    "openly-licensed": 620
+  },
+  "outputs": {
+    "origins": "data/mmi/origins/",
+    "normalized": "data/mmi/normalized/recipes.jsonl",
+    "generated": "data/mmi/generated/recipes.jsonl",
+    "combined": "data/mmi/normalized/all-recipes.jsonl",
+    "deduped": "data/mmi/normalized/recipes-deduped.jsonl",
+    "clusters": "data/mmi/normalized/duplicate-clusters.json",
+    "rejected": "data/mmi/normalized/rejected.jsonl"
+  }
+}

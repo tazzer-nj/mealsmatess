@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-12-03",
+  "inputs": "data/mmi/eval-candidates.jsonl first 12 cases",
+  "judge": "deterministic-rules-only",
+  "humanVerifiedCases": 0,
+  "systems": {
+    "base-qwen2.5-0.5b": {
+      "kind": "generative-prose",
+      "cases": 12,
+      "passed": 9,
+      "failed": 3,
+      "passRate": 0.75,
+      "meanLatencyMs": 9721.5,
+      "p95LatencyMs": 10143,
+      "costUsd": 0,
+      "schemaValidity": null,
+      "ingredientConsistency": null,
+      "unsupportedClaims": null,
+      "foodSafetyFailures": null,
+      "allergenFailures": null,
+      "cuisineAccuracy": null,
+      "humanVerifiedCases": 0
+    },
+    "existing-food-lora": {
+      "kind": "generative-prose",
+      "cases": 12,
+      "passed": 6,
+      "failed": 6,
+      "passRate": 0.5,
+      "meanLatencyMs": 9137,
+      "p95LatencyMs": 10470,
+      "costUsd": 0,
+      "schemaValidity": null,
+      "ingredientConsistency": null,
+      "unsupportedClaims": null,
+      "foodSafetyFailures": null,
+      "allergenFailures": null,
+      "cuisineAccuracy": null,
+      "humanVerifiedCases": 0
+    },
+    "pilot-lora": {
+      "kind": "generative-prose",
+      "cases": 12,
+      "passed": 9,
+      "failed": 3,
+      "passRate": 0.75,
+      "meanLatencyMs": 7525.7,
+      "p95LatencyMs": 10210,
+      "costUsd": 0,
+      "schemaValidity": null,
+      "ingredientConsistency": null,
+      "unsupportedClaims": null,
+      "foodSafetyFailures": null,
+      "allergenFailures": null,
+      "cuisineAccuracy": null,
+      "humanVerifiedCases": 0
+    },
+    "retrieval-enhanced-mmi": {
+      "kind": "deterministic-retrieval",
+      "cases": 12,
+      "passed": 11,
+      "failed": 1,
+      "passRate": 0.9166666666666666,
+      "meanLatencyMs": 0.89,
+      "p95LatencyMs": 1.14,
+      "costUsd": 0,
+      "schemaValidity": 1.0,
+      "ingredientConsistency": 1.0,
+      "unsupportedClaims": null,
+      "foodSafetyFailures": 0,
+      "allergenFailures": 0,
+      "cuisineAccuracy": null,
+      "humanVerifiedCases": 0
+    }
+  },
+  "highestPassRate": "retrieval-enhanced-mmi",
+  "notes": [
+    "All systems saw the same 12 inputs and the same deterministic scorer.",
+    "The generative systems were not schema-validated because they return prose, not structured recipes.",
+    "The retrieval system returns structured recipe records and never invents a recipe without a source.",
+    "Benchmark candidates are machine-generated and not human-verified."
+  ]
+}

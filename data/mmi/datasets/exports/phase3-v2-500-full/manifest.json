@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-12-10T20:35:08.184938+00:00",
+  "datasetVersion": "phase3-v2-500",
+  "schemaVersion": "1.0",
+  "reviewVersion": "1.0",
+  "reviewEngine": "deterministic-rules",
+  "targetRecords": 30000,
+  "expansionStage": 500,
+  "totalRecords": 500,
+  "distinctRecords": 500,
+  "generatedRecords": 35,
+  "importedRecords": 465,
+  "duplicateRecords": 0,
+  "acceptedRecords": 35,
+  "humanReviewRecords": 461,
+  "needsCorrectionRecords": 0,
+  "quarantinedRecords": 4,
+  "humanVerifiedRecords": 0,
+  "reviewCompletion": {
+    "structure": 500,
+    "culinary": 500,
+    "food-safety": 500,
+    "nutrition-allergen": 500,
+    "provenance-usefulness": 500
+  },
+  "statuses": {
+    "ACCEPTED": 35,
+    "HUMAN_REVIEW_REQUIRED": 461,
+    "QUARANTINED": 4
+  },
+  "reviewerResults": {
+    "structure": {
+      "PASS": 35,
+      "UNCERTAIN": 465
+    },
+    "culinary": {
+      "PASS": 461,
+      "UNCERTAIN": 39
+    },
+    "food-safety": {
+      "PASS": 343,
+      "UNCERTAIN": 153,
+      "FAIL": 4
+    },
+    "nutrition-allergen": {
+      "PASS": 500
+    },
+    "provenance-usefulness": {
+      "PASS": 476,
+      "UNCERTAIN": 24
+    }
+  },
+  "issueCodeCounts": {
+    "GENERATED_CONTENT": 35,
+    "MISSING_SERVINGS": 459,
+    "MISSING_PREP_TIME": 461,
+    "INSTRUCTION_ORDER": 30,
+    "LICENSE_REVIEW_REQUIRED": 465,
+    "MISSING_COOK_TIME": 277,
+    "MISSING_UNIT": 731,
+    "MISSING_QUANTITY": 573,
+    "INGREDIENT_NOT_USED": 320,
+    "UNVERIFIED_EGG_DONENESS": 46,
+    "TITLE_INGREDIENT_MISMATCH": 119,
+    "UNVERIFIED_MEAT_DONENESS": 114,
+    "WEAK_DESCRIPTION": 24,
+    "UNVERIFIED_FISH_DONENESS": 18,
+    "MISSING_OVEN_TEMPERATURE": 32,
+    "STEP_REFERENCES_MISSING_INGREDIENT": 42,
+    "NO_COOKING_METHOD": 8,
+    "SHORT_INSTRUCTION": 4,
+    "UNSAFE_POULTRY_TEMPERATURE": 1,
+    "UNVERIFIED_PRESERVATION": 1,
+    "UNSAFE_RAW_ANIMAL_FOOD": 3,
+    "CONTRADICTORY_INSTRUCTION": 1
+  },
+  "sourceDistribution": {
+    "MealMate MMI deterministic template": 35,
+    "Wikibooks Cookbook": 465
+  },
+  "cuisineDistribution": {
+    "South African": 25,
+    "Brazilian": 3,
+    "Nigerian": 6,
+    "Ethiopian": 3,
+    "Middle Eastern": 6,
+    "Indian": 36,
+    "Mexican": 16,
+    "Caribbean": 2,
+    "Ghanaian": 2,
+    "Italian": 32,
+    "Mediterranean": 3,
+    "American": 30,
+    "Kenyan": 1,
+    "Chinese": 18,
+    "Japanese": 9,
+    "British": 2,
+    "French": 5,
+    "International": 299,
+    "Korean": 2
+  },
+  "categoryDistribution": {
+    "side": 56,
+    "main": 143,
+    "baking": 51,
+    "dessert": 67,
+    "soup": 57,
+    "salad": 19,
+    "breakfast": 40,
+    "drink": 54,
+    "snack": 13
+  },
+  "licenseCoverage": {
+    "original": 35,
+    "review-required": 465
+  },
+  "acceptedChecksum": "b61b2f6714c97d810de792deb6e729be5fad5be2896df0bf6f1e0a30e8953e94",
+  "reviewedChecksum": "aa6da835d31d737f7f4eea701865fd666528f40623c585618d7bf2b342dc5dec",
+  "ledgerRecordCount": 2500
+}

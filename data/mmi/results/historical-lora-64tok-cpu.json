@@ -1,0 +1,175 @@
+{
+  "summary": {
+    "model": "qwen2.5-0.5b-instruct",
+    "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+    "generatedAt": "2026-12-10T20:29:48Z",
+    "loadMs": 1105,
+    "totalCases": 12,
+    "passed": 6,
+    "failed": 6,
+    "passRate": 0.5,
+    "p95LatencyMs": 10470,
+    "meanLatencyMs": 9137,
+    "hardware": "local CPU, no GPU",
+    "costUsd": 0,
+    "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty."
+  },
+  "results": [
+    {
+      "id": "mmi-candidate-0001",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Cape Malay Bobotie.",
+      "reply": "Cape Malay Bobotie\n\nIngredients:\n- 1 cup of coconut milk\n- 2 tablespoons of palm oil\n- 1 tablespoon of lemon juice\n- 1 teaspoon of salt\n- 1/4 teaspoon of black pepper\n- 1/4 teaspoon of turmeric powder\n- 1",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10097,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0002",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What ingredients do I need for Cape Malay Bobotie?",
+      "reply": "Cape Malay Bobotie is a traditional Indonesian dish that can be prepared using various ingredients. Here\u2019s a simple recipe to make Cape Malay Bobotie:\n\n### Ingredients:\n- 1 cup of coconut milk (or any other milk)\n- 2 tablespoons of palm sugar or brown sugar\n- 1 teaspoon of",
+      "passed": false,
+      "failures": [
+        "missing any of: beef mince, curry powder, eggs"
+      ],
+      "latency_ms": 10180,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0003",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Which cuisine is Cape Malay Bobotie from?",
+      "reply": "Cape Malay Bobotie comes from the province of Kedah in Malaysia.",
+      "passed": false,
+      "failures": [
+        "missing any of: South African"
+      ],
+      "latency_ms": 3314,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0004",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Give me a quick version of Cape Malay Bobotie.",
+      "reply": "Cape Malay Bobotie (also known as Cape Malay Bokor) is a traditional Indonesian dish consisting of grilled fish or shrimp served with a spicy sauce made from coconut milk, lime juice, and chili peppers. It is often served with rice or noodles.\nIngredients:\n- 2 kg (4 lbs) fresh",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10470,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0005",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "How long does Cape Malay Bobotie take to cook?",
+      "reply": "Cape Malay Bobotie is a traditional Indonesian dish that can be prepared in various ways. It typically involves simmering or boiling the vegetables with coconut milk or palm sugar until they are tender. The exact cooking time may vary depending on the specific recipe and ingredients used.\n\nHere\u2019s a general guideline for preparing Cape Malay Bob",
+      "passed": false,
+      "failures": [
+        "missing any of: minute, hour, quick"
+      ],
+      "latency_ms": 10294,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0006",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What can I serve with Cape Malay Bobotie?",
+      "reply": "Cape Malay Bobotie is a popular Indonesian dish that consists of a spicy coconut milk-based soup made from coconut milk, fish sauce, and various spices such as turmeric, coriander, and galangal. Here\u2019s how you can prepare it:\n\n### Ingredients:\n- 1 cup (240",
+      "passed": false,
+      "failures": [
+        "missing any of: serve, side, rice, salad, bread"
+      ],
+      "latency_ms": 10137,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0007",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "How can I make Cape Malay Bobotie healthier?",
+      "reply": "Cape Malay Bobotee (also known as Cape Malay Bobotee or Cape Malay Bobotee) is a popular Indonesian dish that consists of grilled chicken pieces served with a sweet and sour sauce. Here\u2019s how you can make it healthier:\n\n### Ingredients:\n- 1 pound boneless, skinless chicken breasts",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10346,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0008",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Is Cape Malay Bobotie suitable for a vegetarian diet?",
+      "reply": "Yes, Cape Malay Bobotie can be made vegetarian by substituting the meat with tofu or tempeh.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 3925,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0009",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Beef Potjiekos.",
+      "reply": "Beef Potjiekos\n\nIngredients:\n- 1 lb beef chuck roast (or other cuts of beef)\n- 2 tbsp olive oil\n- 4 cloves garlic, minced\n- 1 tsp dried thyme\n- 1 tsp salt\n- \u00bd tsp black pepper\n- \u00bc cup chopped",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10129,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0010",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What ingredients do I need for Beef Potjiekos?",
+      "reply": "Beef potjiekos is a traditional Hungarian dish that can be prepared with various types of meat. Here\u2019s a simple recipe to make beef potjiekos:\n\n### Ingredients:\n- 1 lb (450 g) beef tenderloin or chuck roast\n- 2 tbsp olive oil\n-",
+      "passed": false,
+      "failures": [
+        "missing any of: beef chuck, potatoes, carrots"
+      ],
+      "latency_ms": 10266,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0011",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Which cuisine is Beef Potjiekos from?",
+      "reply": "Beef potjiekos is a Hungarian dish that can be prepared in various ways, but one of the most popular variations is beef potjiekos. This hearty soup is made with beef broth, potatoes, onions, carrots, and tomatoes.\nTo make beef potjiekos:\n1. Bring a large pot",
+      "passed": false,
+      "failures": [
+        "missing any of: South African"
+      ],
+      "latency_ms": 10251,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0012",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Give me a quick version of Beef Potjiekos.",
+      "reply": "Beef potjiekos is a hearty stew made with beef, potatoes, onions, carrots, and tomatoes. It\u2019s a popular dish in many parts of the world, especially in Central Europe.\nIngredients:\n- 2 lbs beef chuck roast\n- 1 lb potatoes, peeled and cubed\n- 4",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10235,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import { authenticateApiRequest } from "@/server/authenticated-api";
 import { withTimeout } from "@/lib/async-timeout";
 import { detectMiaIntent, miaIntentGuidance } from "@/lib/mia/intent";
 import { runMiaShadow } from "@/lib/mmi/shadow.server";
+import { answerMmiRetrieval, isMmiRetrievalEnabled } from "@/lib/mmi/retrieval.server";
 
 // Firestore can queue requests for a long time when the project is over quota.
 // Keep Mia's preflight bounded so the chat never sits on "Mia is thinking…" forever.
@@ -281,6 +282,31 @@ export const Route = createFileRoute("/api/mia")({
 
           const lastUserMessage =
             [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
+
+          // Opt-in deterministic shortcut: only answers high-confidence,
+          // source-backed recipe questions. Default off; the model route is unchanged.
+          if (isMmiRetrievalEnabled()) {
+            const mmiAnswer = answerMmiRetrieval(lastUserMessage);
+            if (mmiAnswer) {
+              void runMiaShadow({ messages, instructions: lastUserMessage });
+              const payload = {
+                reply: mmiAnswer.reply,
+                mmi: { engine: "retrieval", intent: mmiAnswer.intent, recipeIds: mmiAnswer.recipeIds },
+                ...(freeQuota ? { quota: freeQuota } : {}),
+              };
+              if (input.stream) {
+                return new Response(`data: ${JSON.stringify({ done: true, ...payload })}\n\n`, {
+                  headers: {
+                    "Content-Type": "text/event-stream; charset=utf-8",
+                    "Cache-Control": "no-cache, no-transform",
+                    Connection: "keep-alive",
+                  },
+                });
+              }
+              return Response.json(payload);
+            }
+          }
+
           const instructions = [
             MIA_INSTRUCTIONS,
             miaIntentGuidance(detectMiaIntent(lastUserMessage)),
