@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mealsmates.site/mmi/schema/recipe.schema.json",
+  "title": "MealMate MMI recipe record",
+  "description": "One machine-readable recipe record. Missing nutrition or cost must be marked unavailable, never invented.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "id",
+    "name",
+    "description",
+    "cuisine",
+    "meal_category",
+    "servings",
+    "prep_time_minutes",
+    "cook_time_minutes",
+    "difficulty",
+    "ingredients",
+    "instructions",
+    "equipment",
+    "dietary_tags",
+    "allergens",
+    "provenance",
+    "dataset_version",
+    "created_at",
+    "review_status",
+    "content_checksum"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 3 },
+    "name": { "type": "string", "minLength": 2 },
+    "description": { "type": "string", "minLength": 10 },
+    "cuisine": { "type": "string", "minLength": 2 },
+    "meal_category": {
+      "type": "string",
+      "enum": ["breakfast", "lunch", "dinner", "snack", "dessert", "baking", "side", "soup", "salad", "drink", "main"]
+    },
+    "servings": { "type": ["integer", "null"], "minimum": 1 },
+    "prep_time_minutes": { "type": ["number", "null"], "minimum": 0 },
+    "cook_time_minutes": { "type": ["number", "null"], "minimum": 0 },
+    "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+    "ingredients": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["raw", "item", "quantity", "unit"],
+        "properties": {
+          "raw": { "type": "string" },
+          "item": { "type": "string", "minLength": 1 },
+          "quantity": { "type": ["string", "null"] },
+          "quantity_value": { "type": ["number", "null"] },
+          "unit": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "instructions": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 8 } },
+    "equipment": { "type": "array", "items": { "type": "string" } },
+    "dietary_tags": { "type": "array", "items": { "type": "string" } },
+    "allergens": { "type": "array", "items": { "type": "string" } },
+    "nutrition": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "string", "enum": ["unavailable", "estimated", "calculated"] },
+        "source": { "type": ["string", "null"] },
+        "method": { "type": ["string", "null"] }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "string", "enum": ["unavailable", "estimated", "calculated"] },
+        "currency": { "type": ["string", "null"] }
+      }
+    },
+    "storage": { "type": ["string", "null"] },
+    "reheating": { "type": ["string", "null"] },
+    "substitutions": { "type": "array", "items": { "type": "string" } },
+    "provenance": {
+      "type": "object",
+      "required": ["source_type", "source_name", "license", "license_status"],
+      "properties": {
+        "source_type": { "type": "string", "enum": ["public-data", "generated", "adapted", "public-domain"] },
+        "source_name": { "type": "string", "minLength": 2 },
+        "source_url": { "type": ["string", "null"] },
+        "license": { "type": "string", "minLength": 2 },
+        "license_url": { "type": ["string", "null"] },
+        "license_status": { "type": "string", "enum": ["original", "review-required", "verified", "unverified"] },
+        "retrieved_at": { "type": ["string", "null"] },
+        "revision_id": { "type": ["integer", "string", "null"] },
+        "checksum_sha256": { "type": ["string", "null"] },
+        "generator": { "type": ["string", "null"] },
+        "generated_at": { "type": ["string", "null"] },
+        "authenticity": { "type": ["string", "null"] }
+      }
+    },
+    "dataset_version": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "minLength": 10 },
+    "review_status": {
+      "type": "string",
+      "enum": ["pending", "ACCEPTED", "NEEDS_CORRECTION", "QUARANTINED", "HUMAN_REVIEW_REQUIRED"]
+    },
+    "content_checksum": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

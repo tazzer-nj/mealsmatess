@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "scope": "Pilot safety checks only. This table does not replace a food-safety professional or local regulations.",
+  "sources": [
+    {
+      "name": "USDA FSIS — Safe Minimum Internal Temperature Chart",
+      "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart",
+      "accessed": "2026-12-03"
+    },
+    {
+      "name": "USDA FSIS — Leftovers and Food Safety",
+      "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+      "accessed": "2026-12-03"
+    }
+  ],
+  "temperatures_c": {
+    "poultry": 74,
+    "ground_meat": 71,
+    "whole_cuts": 63,
+    "fish": 63,
+    "eggs": 71,
+    "leftovers": 74
+  },
+  "storage": {
+    "refrigerator_max_c": 4,
+    "freezer_max_c": -18,
+    "room_temperature_max_hours": 2,
+    "room_temperature_max_hours_above_32c": 1
+  },
+  "notes": [
+    "Values are rounded down from the USDA Fahrenheit values for a conservative check.",
+    "A missing temperature or visual doneness cue is UNCERTAIN, not PASS.",
+    "A claim below the minimum is a critical safety failure and quarantines the recipe."
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-12-10T19:27:57.299698+00:00",
+  "datasetVersion": "pilot-100-v1",
+  "schemaVersion": "1.0",
+  "reviewVersion": "1.0",
+  "reviewEngine": "deterministic-rules",
+  "recipeTarget": 30000,
+  "pilotTarget": 100,
+  "totalRecords": 100,
+  "distinctRecords": 100,
+  "importedRecords": 65,
+  "generatedRecords": 35,
+  "duplicateRecords": 0,
+  "quarantinedRecords": 0,
+  "acceptedRecords": 35,
+  "needsCorrectionRecords": 0,
+  "humanReviewRecords": 65,
+  "machineReviewedRecords": 100,
+  "humanVerifiedRecords": 0,
+  "acceptedChecksum": "a36460287c2092921ff7556dd318e391e205ec3f7026e7971cabadd9a3fecf01",
+  "reviewedChecksum": "3ce895e5badaed66b32e4b6d3f4af9fcf8e31e57cc7729a136b92054af9c929f",
+  "ledgerRecordCount": 500,
+  "licenses": {
+    "original": 35,
+    "review-required": 65
+  },
+  "reviewCompletion": {
+    "structure": 100,
+    "culinary": 100,
+    "food-safety": 100,
+    "nutrition-allergen": 100,
+    "provenance-usefulness": 100
+  },
+  "statuses": {
+    "ACCEPTED": 35,
+    "HUMAN_REVIEW_REQUIRED": 65
+  },
+  "reviewerResults": {
+    "structure": {
+      "PASS": 35,
+      "UNCERTAIN": 65
+    },
+    "culinary": {
+      "PASS": 99,
+      "UNCERTAIN": 1
+    },
+    "food-safety": {
+      "PASS": 78,
+      "UNCERTAIN": 22
+    },
+    "nutrition-allergen": {
+      "PASS": 100
+    },
+    "provenance-usefulness": {
+      "PASS": 97,
+      "UNCERTAIN": 3
+    }
+  },
+  "sourceDistribution": {
+    "MealMate MMI deterministic template": 35,
+    "Wikibooks Cookbook": 65
+  },
+  "licenseCoverage": {
+    "original": 35,
+    "review-required": 65
+  },
+  "cuisineDistribution": {
+    "South African": 20,
+    "Brazilian": 1,
+    "Nigerian": 1,
+    "Ethiopian": 1,
+    "Middle Eastern": 1,
+    "Indian": 3,
+    "Mexican": 4,
+    "Caribbean": 1,
+    "Ghanaian": 1,
+    "Italian": 2,
+    "Mediterranean": 1,
+    "American": 6,
+    "Kenyan": 1,
+    "Chinese": 3,
+    "Japanese": 4,
+    "British": 1,
+    "International": 49
+  },
+  "categoryDistribution": {
+    "side": 10,
+    "main": 49,
+    "baking": 11,
+    "dessert": 9,
+    "soup": 4,
+    "salad": 5,
+    "breakfast": 7,
+    "drink": 4,
+    "snack": 1
+  },
+  "southAfricanRecords": 20,
+  "pilotOriginCounts": {
+    "generated": 35,
+    "adapted": 0,
+    "public-domain": 0,
+    "openly-licensed": 65
+  },
+  "reviewerEngines": {
+    "structure": "deterministic-rules",
+    "culinary": "deterministic-rules",
+    "food-safety": "deterministic-rules",
+    "nutrition-allergen": "deterministic-rules",
+    "provenance-usefulness": "deterministic-rules"
+  },
+  "issueCodeCounts": {
+    "GENERATED_CONTENT": 35,
+    "MISSING_PREP_TIME": 64,
+    "MISSING_COOK_TIME": 34,
+    "MISSING_UNIT": 80,
+    "MISSING_QUANTITY": 88,
+    "UNVERIFIED_MEAT_DONENESS": 11,
+    "LICENSE_REVIEW_REQUIRED": 65,
+    "MISSING_SERVINGS": 64,
+    "INSTRUCTION_ORDER": 5,
+    "INGREDIENT_NOT_USED": 49,
+    "TITLE_INGREDIENT_MISMATCH": 15,
+    "UNVERIFIED_EGG_DONENESS": 11,
+    "UNVERIFIED_FISH_DONENESS": 2,
+    "MISSING_OVEN_TEMPERATURE": 1,
+    "STEP_REFERENCES_MISSING_INGREDIENT": 4,
+    "WEAK_DESCRIPTION": 3
+  },
+  "reviewerNotes": [
+    "All five passes are deterministic code; no model judged a recipe.",
+    "Structure UNCERTAIN is dominated by missing source metadata (times, servings, quantities, units), not crashes.",
+    "Food-safety uses the cited USDA FSIS table and a 0.6 \u00b0C rounding tolerance for 165 \u00b0F.",
+    "Raw shrimp was initially quarantined from an ingredient label; the rule now checks raw/undercooked wording in instructions only.",
+    "Cross-cuisine name matches are possible regional variants, not automatic duplicates.",
+    "CC BY-SA records remain licence-review-required and are not production-eligible."
+  ],
+  "outputs": {
+    "origins": "data/mmi/origins/pilot-100-*.jsonl",
+    "reviewed": "data/mmi/reviews/pilot-100-reviewed.jsonl",
+    "accepted": "data/mmi/validated/pilot-100-accepted.jsonl",
+    "acceptedVersioned": "data/mmi/validated/pilot-100-v1-accepted.jsonl",
+    "quarantined": "data/mmi/quarantined/pilot-100-quarantined.jsonl",
+    "needsCorrection": "data/mmi/reviews/pilot-100-needs-correction.jsonl",
+    "humanReview": "data/mmi/reviews/pilot-100-human-review.jsonl",
+    "sftPreview": "data/mmi/training/pilot-100-sft-preview.jsonl",
+    "ledger": "data/mmi/reviews/ledger.jsonl",
+    "csv": "data/mmi/exports/pilot-100.csv"
+  },
+  "limitations": [
+    "Machine-reviewed only; zero human verification.",
+    "CC BY-SA source text requires legal review before commercial training/distribution.",
+    "The pilot is 100 recipes, not the 30,000-recipe target.",
+    "No recipe is approved for production use."
+  ]
+}
