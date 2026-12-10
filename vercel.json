@@ -35,5 +35,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/explainer",
+      "destination": "/explainer.html"
+    },
+    {
+      "source": "/explainer/",
+      "destination": "/explainer.html"
+    }
   ]
 }

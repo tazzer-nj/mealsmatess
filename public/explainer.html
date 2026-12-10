@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f1">
+<meta name="description" content="How an LLM is built: five interactive stages from raw internet text to a useful assistant.">
+<title>How an LLM Is Built — 5 Stages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f5f1;--paper2:#e9ece6;--card:#fff;--ink:#152019;--muted:#68736a;--line:#d8ded6;--green:#1e6b49;--green2:#124b33;--soft:#e2efe7;--dark:#0d1712;--darkline:#2a4032;--sans:"DM Sans",sans-serif;--serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",monospace;--max:1120px;--top:70px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;overflow-x:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 38% at 88% 4%,rgba(30,107,73,.1),transparent 70%),radial-gradient(44% 32% at 4% 52%,rgba(30,107,73,.05),transparent 72%)}::selection{background:var(--green);color:#fff}a{color:inherit}button{font:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}.skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;font:11px var(--mono);text-decoration:none;transition:top .2s}.skip:focus{top:12px}
+.topbar{position:fixed;inset:0 0 auto;z-index:50;background:rgba(243,245,241,.86);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.topbar-inner{max-width:var(--max);margin:auto;padding:13px 24px 0;display:flex;align-items:center;gap:24px}.brand{display:inline-flex;align-items:center;gap:9px;flex:0 0 auto;color:var(--ink);text-decoration:none;font:10px var(--mono);letter-spacing:.13em;text-transform:uppercase}.brand-mark{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--soft)}.stage-nav{display:flex;align-items:center;gap:1px;margin-left:auto;overflow-x:auto;scrollbar-width:none}.stage-nav::-webkit-scrollbar{display:none}.stage-nav button{appearance:none;border:0;background:transparent;color:var(--muted);padding:8px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;font:9px var(--mono);letter-spacing:.05em;transition:.25s}.stage-nav button span:first-child{color:var(--green);margin-right:5px}.stage-nav button:hover{color:var(--ink);background:rgba(255,255,255,.55)}.stage-nav button.is-active{color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 16px rgba(21,32,25,.05)}.progress-rail{height:2px;margin-top:11px;background:var(--line);overflow:hidden}#progressBar{height:100%;width:0;background:var(--green);transition:width .55s cubic-bezier(.2,.7,.2,1)}
+main{padding-top:var(--top)}.hero{min-height:calc(100dvh - var(--top));display:flex;align-items:center;padding:clamp(48px,8vw,108px) 24px 96px;position:relative;overflow:hidden}.hero-inner{width:100%;max-width:var(--max);margin:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:clamp(36px,7vw,92px);align-items:center}.eyebrow{display:flex;align-items:center;gap:10px;margin:0;color:var(--green);font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase}.eyebrow::before{content:"";width:26px;height:1px;background:var(--green)}.hero h1{margin:24px 0 22px;font:400 clamp(64px,10.2vw,136px)/.82 var(--serif);letter-spacing:-.045em}.hero h1 em{color:var(--green);font-style:italic}.lede{max-width:550px;margin:0;color:var(--muted);font-size:clamp(17px,1.7vw,21px);line-height:1.55}.hero-meta{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:34px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase}.hero-meta strong{color:var(--ink);font-weight:500}.hero-visual{position:relative;min-height:440px;display:grid;place-items:center}.hero-visual::before{content:"05";position:absolute;right:-4%;top:-10%;font:clamp(190px,28vw,360px)/.7 var(--serif);color:rgba(30,107,73,.055);letter-spacing:-.08em;pointer-events:none}.stack-visual{position:relative;width:min(100%,370px);padding:22px 0;display:flex;flex-direction:column;gap:8px}.stack-visual::before{content:"";position:absolute;left:17px;top:0;bottom:0;width:1px;background:linear-gradient(var(--green),rgba(30,107,73,.08))}.stack-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 16px 15px 46px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.72);box-shadow:0 12px 40px rgba(21,32,25,.035);transform:translateX(calc(var(--offset)*9px));transition:.5s}.stack-row:hover{transform:translateX(calc(var(--offset)*9px + 5px));border-color:rgba(30,107,73,.35)}.stack-row::before{content:"";position:absolute;left:13px;width:9px;height:9px;border-radius:50%;background:var(--paper);border:1px solid var(--green)}.stack-row span{color:var(--muted);font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase}.stack-row strong{font:400 27px var(--serif);letter-spacing:-.02em}.scroll-cue{position:absolute;left:24px;bottom:26px;display:inline-flex;align-items:center;gap:10px;color:var(--muted);font:9px var(--mono);letter-spacing:.1em;text-decoration:none;text-transform:uppercase}.scroll-cue::after{content:"";width:34px;height:1px;background:var(--green);animation:pulse 2.4s ease-in-out infinite;transform-origin:left}@keyframes pulse{0%,100%{transform:scaleX(.45);opacity:.5}50%{transform:scaleX(1);opacity:1}}
+.stage{position:relative;padding:clamp(84px,11vw,148px) 24px;border-top:1px solid var(--line);scroll-margin-top:var(--top)}.stage-inner{max-width:var(--max);margin:auto}.stage-head{display:grid;grid-template-columns:132px minmax(0,1fr);gap:clamp(20px,4vw,48px);padding-bottom:32px;margin-bottom:clamp(32px,5vw,54px);border-bottom:1px solid var(--line)}.stage-label{margin:7px 0 0;color:var(--green);font:9px var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}.stage h2{margin:0 0 12px;font:400 clamp(50px,7vw,92px)/.88 var(--serif);letter-spacing:-.04em}.stage-deck{max-width:660px;margin:0;color:var(--muted);font-size:clamp(16px,1.55vw,19px);line-height:1.55}.caption{display:flex;gap:13px;align-items:flex-start;max-width:760px;margin:34px 0 0;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.6}.caption::before{content:"";flex:0 0 auto;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--green)}.kicker{margin:0 0 12px;color:var(--green);font:9px var(--mono);letter-spacing:.13em;text-transform:uppercase}.reveal{opacity:0;transform:translateY(18px);transition:opacity .85s cubic-bezier(.2,.7,.2,1),transform .85s cubic-bezier(.2,.7,.2,1)}.reveal.is-visible{opacity:1;transform:none}.reveal[data-delay="1"]{transition-delay:.08s}.reveal[data-delay="2"]{transition-delay:.16s}
+.stage--dark{background:var(--dark);color:#eef4ef;border-top-color:#22352a}.stage--dark .stage-head{border-color:#26382d}.stage--dark .stage-label,.stage--dark .kicker{color:#80d7a8}.stage--dark .stage-deck{color:#9fb2a4}.stage--dark .caption{color:#8fa597;border-color:#26382d}.stage--dark .caption::before{background:#80d7a8}
+.pretrain-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:20px}.text-stream{position:relative;min-height:440px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:24px;border:1px solid var(--darkline);border-radius:20px;background:#09110c;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}.stream-col{display:flex;flex-direction:column;gap:13px;font:10px/1.5 var(--mono);color:#5c7565;animation:stream 32s linear infinite;will-change:transform}.stream-col:nth-child(2){animation-duration:39s;animation-direction:reverse}.stream-col span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}.stream-col span:nth-child(4n){color:#8eb99f}@keyframes stream{to{transform:translateY(-50%)}}.next-card{display:flex;flex-direction:column;justify-content:space-between;min-height:440px;padding:clamp(20px,3vw,28px);border:1px solid var(--darkline);border-radius:20px;background:linear-gradient(145deg,#15271d,#0b140f)}.prompt{margin:0;font:400 clamp(30px,3.2vw,42px)/1.08 var(--serif);letter-spacing:-.02em;color:#f1f7f3}.guess{display:inline-block;min-width:1.8em;color:#98e5b7;border-bottom:2px solid #2c6549;transition:color .3s}.guess.is-wrong{color:#c6d1c9;border-bottom-color:#3a4a3f}.guess.flip{animation:word .38s cubic-bezier(.2,.7,.2,1)}@keyframes word{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:none}}.word-meta{display:flex;justify-content:space-between;gap:12px;margin-top:26px;color:#75917f;font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase}.train-track{height:3px;margin:10px 0 18px;background:#243a2b;overflow:hidden}#trainProgress{height:100%;width:0;background:#80d7a8;transition:width .1s linear}.train-btn{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:13px 16px;border:1px solid #3d6b50;border-radius:999px;background:transparent;color:#dff5e8;cursor:pointer;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:.25s}.train-btn:hover{background:rgba(128,215,168,.1);border-color:#80d7a8}.train-btn span{color:#80d7a8;font-size:15px}.skill-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:20px}.skill{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #26382d;color:#6f8777;font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:color .35s}.skill i{width:6px;height:6px;border-radius:50%;background:#2b3d31;transition:.35s}.skill.is-on{color:#dff5e8}.skill.is-on i{background:#80d7a8;box-shadow:0 0 12px rgba(128,215,168,.6);transform:scale(1.15)}
+.funnel-scroll{overflow-x:auto;padding:4px 2px 16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.funnel{display:grid;grid-template-columns:repeat(5,minmax(156px,1fr));gap:12px;min-width:850px}.funnel-step{position:relative;min-height:286px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:.35s}.funnel-step:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;z-index:2;color:var(--green);font:12px var(--mono);transform:translateY(-50%)}.funnel-step.is-active{border-color:rgba(30,107,73,.55);box-shadow:0 0 0 3px var(--soft),0 16px 34px rgba(21,32,25,.05);transform:translateY(-4px)}.funnel-kicker{margin:0 0 10px;color:var(--green);font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}.funnel-value{margin:0;font:400 31px/1 var(--serif);letter-spacing:-.03em}.funnel-sub{margin:5px 0 0;color:var(--muted);font:8px var(--mono);letter-spacing:.08em;text-transform:uppercase}.dot-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:18px 0 14px}.dot-grid i{width:100%;aspect-ratio:1;border-radius:50%;background:var(--green);opacity:.82;transition:opacity .45s,transform .45s}.dot-grid i.is-out{opacity:.075;transform:scale(.55)}.keep{margin:0;padding-top:11px;border-top:1px solid var(--line);color:var(--muted);font:8px var(--mono);letter-spacing:.06em;text-transform:uppercase}.funnel-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}.text-btn{appearance:none;display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:.25s}.text-btn:hover{border-color:var(--green);background:var(--soft)}.text-btn span{color:var(--green);font-size:13px}#funnelStatus{margin:0;color:var(--muted);font:9px var(--mono)}
+.scaling-grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:20px}.scaling-control,.chart-card,.post-card,.score-card,.infra-card{border:1px solid var(--line);border-radius:20px;background:var(--card)}.scaling-control{padding:clamp(20px,3vw,28px);display:flex;flex-direction:column}.budget{margin:0 0 26px;font:400 clamp(27px,3vw,38px)/1.04 var(--serif);letter-spacing:-.03em}.budget span{color:var(--green);font-style:italic}.range-label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:var(--muted);font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase}.range-label output{color:var(--ink);font-size:15px;letter-spacing:-.02em}input[type=range]{width:100%;margin:15px 0 4px;accent-color:var(--green);cursor:ew-resize}.range-ends{display:flex;justify-content:space-between;color:var(--muted);font:8px var(--mono);letter-spacing:.05em;text-transform:uppercase}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}.stat{padding-top:10px;border-top:1px solid var(--line)}.stat span{display:block;color:var(--muted);font:8px var(--mono);letter-spacing:.06em;text-transform:uppercase}.stat strong{display:block;margin-top:5px;font:400 24px var(--serif);letter-spacing:-.02em}#scalingNote{margin:22px 0 0;padding:13px 14px;border-radius:11px;background:var(--soft);color:var(--green2);font-size:12px;line-height:1.45}.chart-card{padding:16px 14px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}#lossChart{display:block;width:100%;height:auto;overflow:visible}.chart-grid{stroke:var(--line);stroke-width:1}.axis-label{fill:var(--muted);font:9px var(--mono);letter-spacing:.04em}.curve{fill:none;stroke:var(--green);stroke-width:2.5;stroke-linecap:round}.projection{fill:none;stroke:var(--green);stroke-width:2;stroke-dasharray:4 8;opacity:.48}.experiment{fill:var(--card);stroke:var(--green);stroke-width:2}.marker-line{stroke:var(--green);stroke-width:1;stroke-dasharray:3 6;opacity:.55}.marker-ring{fill:rgba(30,107,73,.12);stroke:none}.marker-dot{fill:var(--green);stroke:var(--card);stroke-width:3}.chart-legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0 8px 4px;color:var(--muted);font:8px var(--mono);letter-spacing:.05em;text-transform:uppercase}.legend-key{display:inline-flex;align-items:center;gap:6px}.legend-key i{width:12px;height:2px;background:var(--green);display:inline-block}.legend-key i.dashed{background:repeating-linear-gradient(90deg,var(--green) 0 3px,transparent 3px 6px)}
+.post-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.post-card{padding:clamp(20px,3vw,28px);min-width:0}.post-card--wide{grid-column:1/-1}.post-card h3{margin:0 0 18px;font:400 30px var(--serif);letter-spacing:-.02em}.card-label{margin:0 0 14px;color:var(--green);font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase}.chat-bubble{max-width:88%;margin:0 0 10px;padding:11px 13px;border-radius:12px;background:var(--paper);color:var(--ink);font-size:13px;line-height:1.5}.chat-bubble.user{margin-left:auto;background:var(--soft)}.chat-bubble.model{border:1px solid var(--line);background:var(--card)}.chat-bubble small{display:block;margin-bottom:4px;color:var(--muted);font:7px var(--mono);letter-spacing:.08em;text-transform:uppercase}.qa-list{display:flex;flex-direction:column}.qa-row{display:grid;grid-template-columns:1fr auto 1.1fr;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.45}.qa-row:first-child{border-top:0}.qa-row span:nth-child(2){color:var(--green);font:11px var(--mono)}.qa-row strong{font-weight:500}.rlhf-prompt{padding:14px 16px;border-left:2px solid var(--green);background:var(--paper);font-size:14px;line-height:1.45}.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.answer{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;transition:.25s}.answer:hover{border-color:rgba(30,107,73,.5);transform:translateY(-2px)}.answer.is-picked{border-color:var(--green);background:var(--soft);box-shadow:0 0 0 2px rgba(30,107,73,.08)}.answer .letter{color:var(--green);font:9px var(--mono);letter-spacing:.1em}.answer p{margin:0;font-size:12px;line-height:1.45}.reward-row{display:flex;align-items:center;gap:10px;margin-top:18px}.reward-row>span{color:var(--muted);font:8px var(--mono);letter-spacing:.08em;text-transform:uppercase}.reward-track{flex:1;height:8px;border-radius:999px;background:var(--paper2);overflow:hidden}#rewardFill{width:32%;height:100%;border-radius:inherit;background:var(--green);transition:width .55s cubic-bezier(.2,.7,.2,1)}#rewardLabel{min-width:46px;color:var(--green);font:10px var(--mono);text-align:right}#rlhfNote{min-height:18px;margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
+.eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.score-card,.infra-card{padding:clamp(20px,3vw,28px);min-width:0}.score-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}.score-value{margin:0;font:400 clamp(70px,9vw,112px)/.75 var(--serif);letter-spacing:-.06em}.score-value small{font:10px var(--mono);letter-spacing:0;color:var(--muted)}.score-track{height:10px;margin:24px 0 18px;border-radius:999px;background:var(--paper2);overflow:hidden}#scoreFill{width:86%;height:100%;border-radius:inherit;background:var(--green);transition:width .55s cubic-bezier(.2,.7,.2,1)}.test-tabs{display:flex;flex-wrap:wrap;gap:6px}.test-tab{appearance:none;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;font:8px var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:.25s}.test-tab:hover{color:var(--ink);border-color:var(--green)}.test-tab.is-active{color:var(--card);border-color:var(--green);background:var(--green)}#scoreNote{min-height:38px;margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.5}.infra{position:relative;padding-left:22px;margin-top:22px}.infra::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:var(--green)}.layer{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}.layer::before{content:"";position:absolute;left:-22px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--green)}.layer strong{font-size:12px;font-weight:500}.layer span{color:var(--muted);font:8px var(--mono);letter-spacing:.06em;text-transform:uppercase;text-align:right}.infra-note{margin:16px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.recap{padding:clamp(84px,11vw,148px) 24px calc(120px + env(safe-area-inset-bottom));background:var(--dark);color:#eef4ef;border-top:1px solid #22352a;scroll-margin-top:var(--top)}.recap-inner{max-width:var(--max);margin:auto}.recap .stage-label{color:#80d7a8}.recap h2{max-width:760px;margin:18px 0 12px;font:400 clamp(50px,7vw,92px)/.9 var(--serif);letter-spacing:-.04em}.recap-deck{max-width:600px;margin:0 0 42px;color:#9fb2a4;font-size:17px;line-height:1.55}.recap-list{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.recap-item{min-height:180px;padding:16px 0 0;border-top:1px solid #2a4032}.recap-item span{color:#80d7a8;font:9px var(--mono);letter-spacing:.08em}.recap-item h3{margin:18px 0 8px;font:400 24px/1 var(--serif);letter-spacing:-.02em}.recap-item p{margin:0;color:#8fa597;font-size:11px;line-height:1.5}.recap-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:42px}.recap-actions button,.recap-actions a{appearance:none;display:inline-flex;align-items:center;gap:9px;padding:12px 16px;border:1px solid #3d6b50;border-radius:999px;background:transparent;color:#dff5e8;cursor:pointer;font:9px var(--mono);letter-spacing:.06em;text-decoration:none;text-transform:uppercase;transition:.25s}.recap-actions button:hover,.recap-actions a:hover{background:rgba(128,215,168,.1);border-color:#80d7a8}.recap-actions span{color:#80d7a8;font-size:13px}
+.controls{position:fixed;inset:auto 0 0;z-index:60;display:flex;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));pointer-events:none}.controls-inner{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(100%,520px);padding:7px;border:1px solid rgba(216,222,214,.9);border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 18px 50px rgba(21,32,25,.12);backdrop-filter:blur(18px)}.ctrl{appearance:none;border:0;border-radius:999px;background:transparent;color:var(--ink);padding:10px 13px;cursor:pointer;font:9px var(--mono);letter-spacing:.05em;text-transform:uppercase;transition:.25s}.ctrl:hover:not(:disabled){background:var(--paper2)}.ctrl:disabled{opacity:.25;cursor:default}#position{color:var(--muted);font:8px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:980px){.hero-inner{grid-template-columns:1fr;gap:28px}.hero-visual{min-height:300px;justify-items:start}.stack-visual{width:min(100%,430px)}.hero-visual::before{right:2%;top:-2%;font-size:220px}.pretrain-grid,.scaling-grid,.post-grid,.eval-grid{grid-template-columns:1fr}.recap-list{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){:root{--top:64px}.stack-row,.stack-row:hover{transform:none!important}.topbar-inner{padding:10px 14px 0;gap:10px}.brand{font-size:8px;letter-spacing:.08em}.brand-mark{width:7px;height:7px}.stage-nav button{padding:7px;font-size:8px}.stage-nav button span:last-child{display:none}.hero{padding:48px 18px 86px}.hero h1{font-size:clamp(60px,17vw,96px)}.lede{font-size:16px}.hero-visual{min-height:260px}.stack-row{padding:12px 12px 12px 38px}.stack-row strong{font-size:23px}.scroll-cue{left:18px;bottom:18px}.stage{padding:72px 18px}.stage-head{grid-template-columns:1fr;gap:12px;padding-bottom:22px;margin-bottom:28px}.stage-label{margin:0}.stage h2{font-size:clamp(46px,13vw,72px)}.stage-deck{font-size:15px}.pretrain-grid{gap:12px}.text-stream{min-height:320px;padding:16px;gap:14px}.next-card{min-height:380px;padding:18px}.prompt{font-size:29px}.funnel{min-width:790px}.funnel-step{min-height:260px;padding:13px}.funnel-value{font-size:27px}.scaling-control,.chart-card,.post-card,.score-card,.infra-card{padding:18px}.budget{font-size:27px}.answers{grid-template-columns:1fr}.qa-row{grid-template-columns:1fr auto 1.15fr;font-size:11px}.recap{padding:72px 18px calc(112px + env(safe-area-inset-bottom))}.recap-list{grid-template-columns:1fr 1fr;gap:18px 10px}.recap-item{min-height:0}.recap h2{font-size:clamp(46px,13vw,72px)}.controls{padding-left:10px;padding-right:10px}.ctrl{padding:10px 9px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+</style>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#stage-1">Skip to the explainer</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-mark"></span> How an LLM is built</a>
+    <nav class="stage-nav" aria-label="Stages">
+      <button type="button" data-go="1"><span>01</span><span>Pre-training</span></button>
+      <button type="button" data-go="2"><span>02</span><span>Data</span></button>
+      <button type="button" data-go="3"><span>03</span><span>Scaling laws</span></button>
+      <button type="button" data-go="4"><span>04</span><span>Post-training</span></button>
+      <button type="button" data-go="5"><span>05</span><span>Evaluation</span></button>
+    </nav>
+  </div>
+  <div class="progress-rail" aria-hidden="true"><div id="progressBar"></div></div>
+</header>
+<main id="top">
+  <section class="hero" data-section="0">
+    <div class="hero-inner">
+      <div>
+        <p class="eyebrow">Interactive explainer · 5 stages</p>
+        <h1>How an LLM<br><em>is built.</em></h1>
+        <p class="lede">Five stages between raw internet text and the thing that answers you. Scroll, drag, click. No math required.</p>
+        <div class="hero-meta"><span><strong>5</strong> stages</span><span><strong>1</strong> model</span><span><strong>0</strong> magic tricks</span></div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="stack-visual">
+          <div class="stack-row" style="--offset:0"><span>Stage 01</span><strong>Pre-training</strong></div>
+          <div class="stack-row" style="--offset:1"><span>Stage 02</span><strong>Data</strong></div>
+          <div class="stack-row" style="--offset:2"><span>Stage 03</span><strong>Scaling laws</strong></div>
+          <div class="stack-row" style="--offset:3"><span>Stage 04</span><strong>Post-training</strong></div>
+          <div class="stack-row" style="--offset:4"><span>Stage 05</span><strong>Evaluation</strong></div>
+        </div>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#stage-1">Scroll to stage 01</a>
+  </section>
+
+  <section class="stage stage--dark" id="stage-1" data-section="1">
+    <div class="stage-inner">
+      <header class="stage-head reveal">
+        <p class="stage-label">Stage 01 / 05</p>
+        <div><h2>Pre-training</h2><p class="stage-deck">A very large neural network reads an enormous amount of text and learns one deceptively simple skill: predict the next word.</p></div>
+      </header>
+      <div class="pretrain-grid">
+        <div class="text-stream reveal" aria-hidden="true">
+          <div class="stream-col">
+            <span>import numpy as np</span><span>the mitochondria is the powerhouse of the cell</span><span>once upon a time there was a girl</span><span>def train(model, data):</span><span>add 2 cups of flour and mix well</span><span>the treaty was signed in 1648</span><span>SELECT * FROM users WHERE active = true</span><span>the moon pulls the ocean into tides</span><span>Dear hiring manager, I am writing to apply</span><span>the capital of France is Paris</span><span>if x &gt; 0: return x * 2</span><span>a poem about a quiet house at night</span><span>the recipe serves four people</span><span>photosynthesis converts light into energy</span><span>the function returns a new array</span><span>he walked into the room and said</span>
+          </div>
+          <div class="stream-col">
+            <span>the river runs through the old town</span><span>const data = await response.json()</span><span>heat the oil over medium heat</span><span>the experiment produced no significant result</span><span>she opened the letter with shaking hands</span><span>the model learns from the data</span><span>a list of the best novels of the century</span><span>the train arrives at platform nine</span><span>mix the eggs and sugar until pale</span><span>the universe is expanding faster than expected</span><span>class Recipe { constructor(name) {</span><span>the market opens at eight in the morning</span><span>in conclusion, the evidence suggests</span><span>the sauce should simmer for twenty minutes</span><span>the API returns a JSON object</span><span>once there was a way to get back home</span>
+          </div>
+        </div>
+        <div class="next-card reveal" data-delay="1">
+          <div>
+            <p class="kicker">The only training task</p>
+            <p class="prompt">The capital of France is <span class="guess" id="guess">___</span></p>
+            <div class="word-meta"><span id="trainLabel">Untrained</span><span id="wordCount">0 words seen</span></div>
+            <div class="train-track" aria-hidden="true"><div id="trainProgress"></div></div>
+            <button class="train-btn" id="trainBtn" type="button">Train the model <span>→</span></button>
+          </div>
+          <div class="skill-grid" aria-label="Skills that emerge">
+            <div class="skill" data-skill="grammar"><span>Grammar</span><i></i></div><div class="skill" data-skill="facts"><span>Facts</span><i></i></div><div class="skill" data-skill="reasoning"><span>Reasoning</span><i></i></div><div class="skill" data-skill="code"><span>Code</span><i></i></div>
+          </div>
+        </div>
+      </div>
+      <p class="caption reveal">Nobody programmed this. It emerged from next-word prediction at scale.</p>
+    </div>
+  </section>
+
+  <section class="stage" id="stage-2" data-section="2">
+    <div class="stage-inner">
+      <header class="stage-head reveal">
+        <p class="stage-label">Stage 02 / 05</p>
+        <div><h2>Data</h2><p class="stage-deck">Before the model sees a single word, the web has to be cleaned. Most of the internet does not survive the funnel.</p></div>
+      </header>
+      <div class="funnel-scroll reveal">
+        <div class="funnel" id="funnel" aria-label="Data filtering funnel">
+          <article class="funnel-step" data-keep="100"><p class="funnel-kicker">Raw web</p><p class="funnel-value">250B</p><p class="funnel-sub">pages</p><div class="dot-grid" data-dots="64" aria-hidden="true"></div><p class="keep">100% kept</p></article>
+          <article class="funnel-step" data-keep="62"><p class="funnel-kicker">Strip HTML</p><p class="funnel-value">155B</p><p class="funnel-sub">pages</p><div class="dot-grid" data-dots="64" aria-hidden="true"></div><p class="keep">62% kept</p></article>
+          <article class="funnel-step" data-keep="41"><p class="funnel-kicker">Remove harmful</p><p class="funnel-value">102B</p><p class="funnel-sub">pages</p><div class="dot-grid" data-dots="64" aria-hidden="true"></div><p class="keep">41% kept</p></article>
+          <article class="funnel-step" data-keep="24"><p class="funnel-kicker">Deduplicate</p><p class="funnel-value">60B</p><p class="funnel-sub">pages</p><div class="dot-grid" data-dots="64" aria-hidden="true"></div><p class="keep">24% kept</p></article>
+          <article class="funnel-step" data-keep="11"><p class="funnel-kicker">Filter low quality</p><p class="funnel-value">27.5B</p><p class="funnel-sub">pages</p><div class="dot-grid" data-dots="64" aria-hidden="true"></div><p class="keep">11% kept</p></article>
+        </div>
+      </div>
+      <div class="funnel-foot reveal" data-delay="1"><button class="text-btn" id="funnelBtn" type="button">Run the filters <span>→</span></button><p id="funnelStatus">Four filters. 250 billion pages in.</p></div>
+      <p class="caption reveal">The labs that win have the cleanest data, not the best architecture.</p>
+    </div>
+  </section>
+
+  <section class="stage" id="stage-3" data-section="3">
+    <div class="stage-inner">
+      <header class="stage-head reveal">
+        <p class="stage-label">Stage 03 / 05</p>
+        <div><h2>Scaling laws</h2><p class="stage-deck">Compute is fixed. The interesting decision is how to spend it: a bigger model, or a smaller model trained on more data?</p></div>
+      </header>
+      <div class="scaling-grid">
+        <div class="scaling-control reveal">
+          <p class="kicker">Fixed compute budget</p><p class="budget">10,000 GPUs <span>×</span> 1 month</p>
+          <label class="range-label" for="modelSlider"><span>Model size</span><output id="modelSize">1.2B</output></label>
+          <input id="modelSlider" type="range" min="0" max="100" value="18" step="1" aria-label="Model size">
+          <div class="range-ends"><span>0.5B</span><span>70B</span></div>
+          <div class="stat-grid"><div class="stat"><span>Training tokens</span><strong id="tokensValue">2.5T</strong></div><div class="stat"><span>Predicted loss</span><strong id="lossValue">2.34</strong></div></div>
+          <p id="scalingNote">Smaller model. More tokens. This is usually the cheaper trade.</p>
+        </div>
+        <div class="chart-card reveal" data-delay="1">
+          <svg id="lossChart" viewBox="0 0 640 360" role="img" aria-label="Loss against training tokens with small experiment points and a dotted projection to the final run">
+            <g aria-hidden="true">
+              <line class="chart-grid" x1="60" y1="40" x2="560" y2="40"/><line class="chart-grid" x1="60" y1="105" x2="560" y2="105"/><line class="chart-grid" x1="60" y1="170" x2="560" y2="170"/><line class="chart-grid" x1="60" y1="235" x2="560" y2="235"/><line class="chart-grid" x1="60" y1="300" x2="560" y2="300"/><line class="chart-grid" x1="60" y1="40" x2="60" y2="300"/><line class="chart-grid" x1="185" y1="40" x2="185" y2="300"/><line class="chart-grid" x1="310" y1="40" x2="310" y2="300"/><line class="chart-grid" x1="435" y1="40" x2="435" y2="300"/><line class="chart-grid" x1="560" y1="40" x2="560" y2="300"/>
+              <text class="axis-label" x="22" y="44">3.0</text><text class="axis-label" x="22" y="109">2.6</text><text class="axis-label" x="22" y="174">2.2</text><text class="axis-label" x="22" y="239">1.8</text><text class="axis-label" x="60" y="324">1B</text><text class="axis-label" x="181" y="324">10B</text><text class="axis-label" x="302" y="324">100B</text><text class="axis-label" x="430" y="324">1T</text><text class="axis-label" x="548" y="324">10T</text><text class="axis-label" x="6" y="22">LOSS</text><text class="axis-label" x="470" y="348">TRAINING TOKENS</text>
+            </g>
+            <path id="curve" class="curve" d=""/><path id="projection" class="projection" d=""/><g id="experiments"></g><line id="markerLine" class="marker-line" x1="0" y1="0" x2="0" y2="0"/><circle id="markerRing" class="marker-ring" cx="0" cy="0" r="14"/><circle id="markerDot" class="marker-dot" cx="0" cy="0" r="6"/>
+          </svg>
+          <div class="chart-legend"><span class="legend-key"><i></i> observed loss</span><span class="legend-key"><i class="dashed"></i> projection</span><span class="legend-key"><i></i> selected run</span></div>
+        </div>
+      </div>
+      <p class="caption reveal">Train a smaller model on far more data. It&rsquo;s cheaper to run millions of times.</p>
+    </div>
+  </section>
+
+  <section class="stage" id="stage-4" data-section="4">
+    <div class="stage-inner">
+      <header class="stage-head reveal">
+        <p class="stage-label">Stage 04 / 05</p>
+        <div><h2>Post-training</h2><p class="stage-deck">The base model is a text predictor. Post-training turns it into something that answers a question, follows a format, and behaves like an assistant.</p></div>
+      </header>
+      <div class="post-grid">
+        <article class="post-card reveal"><p class="card-label">Before</p><h3>The raw model</h3><div class="chat-bubble user"><small>User</small>How do I get started with running?</div><div class="chat-bubble model"><small>Base model</small>What do you mean by running? Running a race? Running a business? Running a program? Could you clarify?</div><p class="infra-note">It has the knowledge. It has not learned the shape of a helpful answer.</p></article>
+        <article class="post-card reveal" data-delay="1"><p class="card-label">Fine-tuning</p><h3>Teach the format</h3><div class="qa-list"><div class="qa-row"><strong>How do I start running?</strong><span>→</span><span>Begin with three easy 20-minute jogs this week. Keep the pace conversational.</span></div><div class="qa-row"><strong>What should I eat before?</strong><span>→</span><span>A small carbohydrate snack 60–90 minutes before. Try a banana and a glass of water.</span></div><div class="qa-row"><strong>How do I avoid injury?</strong><span>→</span><span>Increase weekly distance slowly and include one rest day between hard sessions.</span></div></div><p class="infra-note">Thousands of question-and-answer pairs teach the chat format. This is supervised fine-tuning.</p></article>
+        <article class="post-card post-card--wide reveal" data-delay="2"><p class="card-label">RLHF</p><h3>Learn from a preference</h3><div class="rlhf-prompt">How do I get started with running?</div><div class="answers" role="group" aria-label="Choose the better answer"><button class="answer" type="button" data-answer="a" aria-pressed="false"><span class="letter">Answer A</span><p>Running is good. You should run more. Buy shoes. Run every day until it hurts.</p></button><button class="answer" type="button" data-answer="b" aria-pressed="false"><span class="letter">Answer B</span><p>Start with three easy 20-minute jogs this week. Keep the pace conversational, take a rest day between runs, and build distance slowly.</p></button></div><div class="reward-row"><span>Reward</span><div class="reward-track" aria-hidden="true"><div id="rewardFill"></div></div><strong id="rewardLabel">+0.00</strong></div><p id="rlhfNote" aria-live="polite">Pick the answer a helpful assistant should give.</p></article>
+      </div>
+      <p class="caption reveal">The base model predicts text. Post-training teaches it to be useful.</p>
+    </div>
+  </section>
+
+  <section class="stage" id="stage-5" data-section="5">
+    <div class="stage-inner">
+      <header class="stage-head reveal">
+        <p class="stage-label">Stage 05 / 05</p>
+        <div><h2>Evaluation &amp; systems</h2><p class="stage-deck">A score is not a property of the model alone. It depends on the test. And none of it works without the engineering layer underneath.</p></div>
+      </header>
+      <div class="eval-grid">
+        <div class="score-card reveal"><p class="card-label">Same model. Different test.</p><div class="score-top"><p class="score-value"><span id="scoreValue">86</span><small>%</small></p><span class="kicker" id="scoreName">MMLU</span></div><div class="score-track" aria-hidden="true"><div id="scoreFill"></div></div><div class="test-tabs" role="group" aria-label="Choose a benchmark"><button class="test-tab is-active" type="button" data-test="mmlu" aria-pressed="true">MMLU</button><button class="test-tab" type="button" data-test="gsm8k" aria-pressed="false">GSM8K</button><button class="test-tab" type="button" data-test="humaneval" aria-pressed="false">HumanEval</button><button class="test-tab" type="button" data-test="safety" aria-pressed="false">Safety</button></div><p id="scoreNote" aria-live="polite">Broad knowledge. A strong general score can still hide weak maths or coding.</p></div>
+        <div class="infra-card reveal" data-delay="1"><p class="card-label">The layer under all five stages</p><h3>Infrastructure</h3><div class="infra"><div class="layer"><strong>GPU clusters</strong><span>training + inference</span></div><div class="layer"><strong>Data pipelines</strong><span>clean, version, stream</span></div><div class="layer"><strong>Checkpoints</strong><span>save, evaluate, roll back</span></div><div class="layer"><strong>Evaluation harness</strong><span>measure, compare, catch regressions</span></div></div><p class="infra-note">Without this engineering layer, none of the other stages are possible.</p></div>
+      </div>
+      <p class="caption reveal">Without this engineering layer, none of the other stages are possible.</p>
+    </div>
+  </section>
+
+  <section class="recap" id="recap" data-section="6">
+    <div class="recap-inner">
+      <p class="stage-label">Recap</p><h2>Five stages.<br><em>One system.</em></h2><p class="recap-deck">The model is not a database and it is not magic. It is a very large next-word predictor, shaped by data, compute and human preferences.</p>
+      <div class="recap-list"><div class="recap-item"><span>01</span><h3>Pre-training</h3><p>Predict the next word across enormous text. Skills emerge.</p></div><div class="recap-item"><span>02</span><h3>Data</h3><p>Clean, deduplicate and filter the web before training.</p></div><div class="recap-item"><span>03</span><h3>Scaling laws</h3><p>Spend a fixed compute budget on the best model/data trade.</p></div><div class="recap-item"><span>04</span><h3>Post-training</h3><p>Fine-tune the format, then learn from human preferences.</p></div><div class="recap-item"><span>05</span><h3>Evaluation &amp; systems</h3><p>Test the behaviour and build the infrastructure underneath.</p></div></div>
+      <div class="recap-actions"><button type="button" id="replayBtn">Replay from stage 01 <span>→</span></button><a href="#top">Back to top <span>↑</span></a></div>
+    </div>
+  </section>
+</main>
+<div class="controls"><div class="controls-inner"><button class="ctrl" id="prevBtn" type="button" aria-label="Previous stage">← Back</button><p id="position" aria-live="polite">Intro</p><button class="ctrl" id="nextBtn" type="button" aria-label="Next stage">Start →</button></div></div>
+<script>
+(() => {
+      "use strict";
+      const $ = (selector, context = document) => context.querySelector(selector);
+      const $$ = (selector, context = document) => Array.from(context.querySelectorAll(selector));
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sections = $$("[data-section]");
+      const stageButtons = $$("[data-go]");
+      const progressBar = $("#progressBar");
+      const position = $("#position");
+      const prevBtn = $("#prevBtn");
+      const nextBtn = $("#nextBtn");
+      let current = 0;
+
+      function update(index, force = false) {
+        const next = Math.max(0, Math.min(sections.length - 1, index));
+        if (!force && next === current) return;
+        current = next;
+        const activeStage = next === 0 ? 0 : next >= 6 ? 5 : next;
+        stageButtons.forEach((button) => {
+          button.classList.toggle("is-active", Number(button.dataset.go) === activeStage);
+        });
+        progressBar.style.width = next === 0 ? "0%" : next >= 6 ? "100%" : `${(next / 5) * 100}%`;
+        position.textContent = next === 0 ? "Intro" : next === 6 ? "Recap" : `Stage 0${next} / 05`;
+        prevBtn.disabled = next === 0;
+        nextBtn.disabled = next === 6;
+        nextBtn.innerHTML = next === 0 ? "Start <span>→</span>" : next === 5 ? "Recap <span>→</span>" : "Next <span>→</span>";
+      }
+
+      function sectionAt() {
+        const probe = window.scrollY + window.innerHeight * 0.42;
+        let index = 0;
+        sections.forEach((section, i) => {
+          if (section.getBoundingClientRect().top + window.scrollY <= probe) index = i;
+        });
+        return index;
+      }
+
+      function goTo(index) {
+        const target = sections[Math.max(0, Math.min(sections.length - 1, index))];
+        if (!target) return;
+        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
+
+      let ticking = false;
+      window.addEventListener("scroll", () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          update(sectionAt());
+          ticking = false;
+        });
+      }, { passive: true });
+
+      stageButtons.forEach((button) => button.addEventListener("click", () => goTo(Number(button.dataset.go))));
+      prevBtn.addEventListener("click", () => goTo(current - 1));
+      nextBtn.addEventListener("click", () => goTo(current + 1));
+
+      window.addEventListener("keydown", (event) => {
+        if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") {
+          event.preventDefault();
+          goTo(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          goTo(current - 1);
+        }
+      });
+
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -7% 0px" });
+      $$(".reveal").forEach((element) => revealObserver.observe(element));
+
+      const guess = $("#guess");
+      const trainLabel = $("#trainLabel");
+      const wordCount = $("#wordCount");
+      const trainProgress = $("#trainProgress");
+      const trainBtn = $("#trainBtn");
+      const skills = $$("[data-skill]");
+      const skillThresholds = { grammar: 0.3, facts: 0.5, reasoning: 0.72, code: 0.9 };
+      const guesses = [
+        { at: 0, text: "blarf", wrong: true },
+        { at: 0.2, text: "piano", wrong: true },
+        { at: 0.44, text: "Lyon", wrong: true },
+        { at: 0.7, text: "Paris", wrong: false },
+      ];
+      let training = false;
+      let trainedOnce = false;
+
+      function compact(value) {
+        if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
+        if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+        if (value >= 1e3) return `${(value / 1e3).toFixed(0)}K`;
+        return String(value);
+      }
+
+      function setGuess(item) {
+        guess.textContent = item.text;
+        guess.classList.toggle("is-wrong", item.wrong);
+        guess.classList.remove("flip");
+        void guess.offsetWidth;
+        guess.classList.add("flip");
+      }
+
+      function runTraining() {
+        if (training) return;
+        training = true;
+        trainedOnce = true;
+        const duration = reduceMotion ? 1000 : 3600;
+        const start = performance.now();
+        let lastGuess = -1;
+        trainBtn.disabled = true;
+        trainBtn.innerHTML = "Training…";
+        trainLabel.textContent = "Training";
+
+        function frame(now) {
+          const progress = Math.min(1, (now - start) / duration);
+          trainProgress.style.width = `${progress * 100}%`;
+          wordCount.textContent = `${compact(Math.round(3.2e9 * Math.pow(progress, 1.7)))} words seen`;
+          let guessIndex = 0;
+          guesses.forEach((item, index) => {
+            if (progress >= item.at) guessIndex = index;
+          });
+          if (guessIndex !== lastGuess) {
+            lastGuess = guessIndex;
+            setGuess(guesses[guessIndex]);
+          }
+          skills.forEach((skill) => {
+            const threshold = skillThresholds[skill.dataset.skill];
+            skill.classList.toggle("is-on", progress >= threshold);
+          });
+          if (progress < 1) {
+            window.requestAnimationFrame(frame);
+          } else {
+            training = false;
+            trainBtn.disabled = false;
+            trainBtn.innerHTML = "Train again <span>→</span>";
+            trainLabel.textContent = "After training";
+            setGuess({ text: "Paris", wrong: false });
+            skills.forEach((skill) => skill.classList.add("is-on"));
+          }
+        }
+        window.requestAnimationFrame(frame);
+      }
+
+      trainBtn.addEventListener("click", () => {
+        if (training) return;
+        trainProgress.style.width = "0%";
+        wordCount.textContent = "0 words seen";
+        trainLabel.textContent = "Untrained";
+        skills.forEach((skill) => skill.classList.remove("is-on"));
+        setGuess({ text: "___", wrong: false });
+        runTraining();
+      });
+
+      $$(".stream-col").forEach((column) => { column.innerHTML += column.innerHTML; });
+
+      const funnelSteps = $$(".funnel-step");
+      const funnelStatus = $("#funnelStatus");
+      const funnelBtn = $("#funnelBtn");
+      let funnelTimer = null;
+
+      funnelSteps.forEach((step) => {
+        const grid = $(".dot-grid", step);
+        const count = Number(grid.dataset.dots || 64);
+        grid.innerHTML = Array.from({ length: count }, () => "<i></i>").join("");
+      });
+
+      function setFunnel(index) {
+        funnelSteps.forEach((step, i) => {
+          const dots = $$("i", step);
+          const keep = Number(step.dataset.keep);
+          const visible = Math.max(1, Math.round((dots.length * keep) / 100));
+          dots.forEach((dot, j) => dot.classList.toggle("is-out", j >= visible));
+          step.classList.toggle("is-active", i === index);
+        });
+        if (index === 0) {
+          funnelStatus.textContent = "Raw web: 250 billion pages in.";
+        } else if (index === funnelSteps.length - 1) {
+          funnelStatus.textContent = "11% survive. 27.5 billion pages remain.";
+        } else {
+          const label = $(".funnel-kicker", funnelSteps[index]).textContent;
+          funnelStatus.textContent = `${label}: ${$(".funnel-value", funnelSteps[index]).textContent} pages kept.`;
+        }
+      }
+
+      function runFunnel() {
+        if (funnelTimer) window.clearInterval(funnelTimer);
+        let index = 0;
+        setFunnel(0);
+        funnelStatus.textContent = "Filtering the web…";
+        funnelTimer = window.setInterval(() => {
+          index += 1;
+          if (index >= funnelSteps.length) {
+            window.clearInterval(funnelTimer);
+            funnelTimer = null;
+            setFunnel(funnelSteps.length - 1);
+            return;
+          }
+          setFunnel(index);
+        }, reduceMotion ? 250 : 700);
+      }
+
+      funnelBtn.addEventListener("click", runFunnel);
+
+      const slider = $("#modelSlider");
+      const modelSize = $("#modelSize");
+      const tokensValue = $("#tokensValue");
+      const lossValue = $("#lossValue");
+      const scalingNote = $("#scalingNote");
+      const curve = $("#curve");
+      const projection = $("#projection");
+      const experiments = $("#experiments");
+      const markerLine = $("#markerLine");
+      const markerRing = $("#markerRing");
+      const markerDot = $("#markerDot");
+      const chart = $("#lossChart");
+      const chartLeft = 60;
+      const chartRight = 560;
+      const chartTop = 40;
+      const chartBottom = 300;
+
+      function lossFor(tokens) { return 2.92 - 0.16 * (Math.log10(tokens) - 9); }
+      function xFor(tokens) { return chartLeft + ((Math.log10(tokens) - 9) / 4) * (chartRight - chartLeft); }
+      function yFor(loss) { return chartTop + ((3.0 - loss) / 1.4) * (chartBottom - chartTop); }
+      function pathFor(fromLog, toLog) {
+        const points = [];
+        for (let i = 0; i <= 48; i += 1) {
+          const log = fromLog + ((toLog - fromLog) * i) / 48;
+          const tokens = Math.pow(10, log);
+          points.push(`${i === 0 ? "M" : "L"}${xFor(tokens).toFixed(1)},${yFor(lossFor(tokens)).toFixed(1)}`);
+        }
+        return points.join(" ");
+      }
+      function formatTokens(tokens) { return tokens >= 1e12 ? `${(tokens / 1e12).toFixed(1)}T` : `${Math.round(tokens / 1e9)}B`; }
+      function formatParams(params) { return params >= 10 ? `${params.toFixed(0)}B` : `${params.toFixed(1)}B`; }
+
+      curve.setAttribute("d", pathFor(9, 13));
+      projection.setAttribute("d", pathFor(10, 13));
+      [1e9, 2.5e9, 8e9, 2.5e10].forEach((tokens) => {
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("class", "experiment");
+        circle.setAttribute("cx", xFor(tokens).toFixed(1));
+        circle.setAttribute("cy", yFor(lossFor(tokens)).toFixed(1));
+        circle.setAttribute("r", "3.5");
+        experiments.appendChild(circle);
+      });
+
+      function updateScaling() {
+        const t = Number(slider.value) / 100;
+        const params = 0.5 * Math.pow(140, t);
+        const tokens = 3e12 / params;
+        const loss = lossFor(tokens);
+        const x = xFor(tokens);
+        const y = yFor(loss);
+        modelSize.textContent = formatParams(params);
+        tokensValue.textContent = formatTokens(tokens);
+        lossValue.textContent = loss.toFixed(2);
+        markerLine.setAttribute("x1", x.toFixed(1));
+        markerLine.setAttribute("x2", x.toFixed(1));
+        markerLine.setAttribute("y1", y.toFixed(1));
+        markerLine.setAttribute("y2", chartBottom);
+        markerRing.setAttribute("cx", x.toFixed(1));
+        markerRing.setAttribute("cy", y.toFixed(1));
+        markerDot.setAttribute("cx", x.toFixed(1));
+        markerDot.setAttribute("cy", y.toFixed(1));
+        scalingNote.textContent = params < 4 ? "Smaller model. More tokens. This is usually the cheaper trade." : "Larger model. Fewer tokens. Gains start to flatten.";
+        chart.setAttribute("aria-label", `Loss curve. Selected ${formatParams(params)} parameters trained on ${formatTokens(tokens)} tokens, predicted loss ${loss.toFixed(2)}.`);
+      }
+      slider.addEventListener("input", updateScaling);
+      updateScaling();
+
+      const answers = $$(".answer");
+      const rewardFill = $("#rewardFill");
+      const rewardLabel = $("#rewardLabel");
+      const rlhfNote = $("#rlhfNote");
+      answers.forEach((answer) => {
+        answer.addEventListener("click", () => {
+          const preferred = answer.dataset.answer === "b";
+          answers.forEach((item) => {
+            item.classList.toggle("is-picked", item === answer);
+            item.setAttribute("aria-pressed", String(item === answer));
+          });
+          rewardFill.style.width = preferred ? "76%" : "54%";
+          rewardLabel.textContent = preferred ? "+0.44" : "+0.18";
+          rlhfNote.textContent = preferred ? "Better answer. The reward model nudges the policy toward this shape." : "A plausible answer, but less useful. The reward stays lower.";
+        });
+      });
+
+      const tests = {
+        mmlu: { score: 86, note: "Broad knowledge. A strong general score can still hide weak maths or coding." },
+        gsm8k: { score: 72, note: "Grade-school maths. Small changes to the prompt can move this number." },
+        humaneval: { score: 61, note: "Code generation. A different test format tells a different story." },
+        safety: { score: 94, note: "Refusal and harmlessness. High scores can also mean over-refusal." },
+      };
+      const scoreValue = $("#scoreValue");
+      const scoreName = $("#scoreName");
+      const scoreFill = $("#scoreFill");
+      const scoreNote = $("#scoreNote");
+      const testTabs = $$(".test-tab");
+
+      function setTest(key) {
+        const test = tests[key];
+        if (!test) return;
+        scoreValue.textContent = String(test.score);
+        scoreName.textContent = key === "humaneval" ? "HumanEval" : key === "gsm8k" ? "GSM8K" : key.toUpperCase();
+        scoreFill.style.width = `${test.score}%`;
+        scoreNote.textContent = test.note;
+        testTabs.forEach((tab) => {
+          const active = tab.dataset.test === key;
+          tab.classList.toggle("is-active", active);
+          tab.setAttribute("aria-pressed", String(active));
+        });
+      }
+      testTabs.forEach((tab) => tab.addEventListener("click", () => setTest(tab.dataset.test)));
+
+      $("#replayBtn").addEventListener("click", () => goTo(1));
+
+      const stageObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          if (entry.target.id === "stage-1" && !trainedOnce) {
+            window.setTimeout(runTraining, reduceMotion ? 100 : 450);
+          }
+          if (entry.target.id === "stage-2" && !funnelTimer) {
+            runFunnel();
+          }
+        });
+      }, { threshold: 0.48 });
+      stageObserver.observe($("#stage-1"));
+      stageObserver.observe($("#stage-2"));
+
+      update(sectionAt(), true);
+      if (location.hash) {
+        const target = document.querySelector(location.hash);
+        if (target) window.setTimeout(() => target.scrollIntoView({ block: "start" }), 80);
+      }
+      window.addEventListener("load", () => update(sectionAt(), true), { once: true });
+    })();
+</script>
+</body>
+</html>
