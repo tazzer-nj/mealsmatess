@@ -25,6 +25,8 @@ import {
   getMealMateTheme,
   isMealMateThemeId,
   normalizeThemeId,
+  readThemeCookie,
+  writeThemeCookie,
   type MealMateTheme,
   type MealMateThemeId,
   type ThemeColorScheme,
@@ -106,7 +108,15 @@ function readStoredThemeId(): MealMateThemeId {
   if (typeof window === "undefined") return "classic-light";
   try {
     const v2 = window.localStorage.getItem(THEME_V2_STORAGE_KEY);
+    const cookie = readThemeCookie();
+    // A stale classic-light value can be left behind when account verification
+    // temporarily locks a premium theme. The cookie is only written on explicit
+    // theme changes, so it is the better source in that case.
+    if (v2 === "classic-light" && cookie.themeId && cookie.themeId !== "classic-light") {
+      return cookie.themeId;
+    }
     if (v2 && isMealMateThemeId(v2)) return v2;
+    if (cookie.themeId) return cookie.themeId;
 
     const ap = window.localStorage.getItem(LEGACY_APPEARANCE_STORAGE_KEY);
     if (ap === "dark-premium") return "midnight";
@@ -118,7 +128,7 @@ function readStoredThemeId(): MealMateThemeId {
   } catch {
     /* storage unavailable */
   }
-  return "classic-light";
+  return readThemeCookie().themeId ?? "classic-light";
 }
 
 function readStoredThemeScheme(themeId: MealMateThemeId): ThemeColorScheme | null {
@@ -131,7 +141,7 @@ function readStoredThemeScheme(themeId: MealMateThemeId): ThemeColorScheme | nul
   } catch {
     /* storage unavailable */
   }
-  return null;
+  return readThemeCookie().scheme;
 }
 
 function writeLocalThemeStorage(
@@ -140,11 +150,12 @@ function writeLocalThemeStorage(
   explicitScheme?: ThemeColorScheme | null,
 ) {
   if (typeof window === "undefined") return;
+  const theme = getMealMateTheme(themeId);
+  const effectiveScheme: ThemeColorScheme = theme.premium
+    ? (explicitScheme ?? theme.colorScheme)
+    : theme.colorScheme;
+  writeThemeCookie(themeId, theme.premium ? effectiveScheme : null);
   try {
-    const theme = getMealMateTheme(themeId);
-    const effectiveScheme: ThemeColorScheme = theme.premium
-      ? (explicitScheme ?? theme.colorScheme)
-      : theme.colorScheme;
     window.localStorage.setItem(THEME_V2_STORAGE_KEY, themeId);
     window.localStorage.setItem(LEGACY_MASCOT_STORAGE_KEY, themeId);
     if (theme.premium) {
@@ -167,8 +178,17 @@ function writeLocalThemeStorage(
       window.localStorage.setItem(LEGACY_APPEARANCE_STORAGE_KEY, mappedMode);
     }
   } catch {
-    /* storage unavailable */
+    /* storage unavailable; the cookie mirror still preserves the choice */
   }
+}
+
+function isLockedThemeFallback(value: unknown): boolean {
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    "fallbackFrom" in value &&
+    (value as { fallbackFrom?: unknown }).fallbackFrom,
+  );
 }
 
 function deriveResolvedFromTheme(
@@ -262,6 +282,10 @@ export function ThemeProvider({
     const storedMode = readStoredAppearanceMode();
     const initialId = readStoredThemeId();
     const initialScheme = readStoredThemeScheme(initialId);
+    writeThemeCookie(
+      initialId,
+      getMealMateTheme(initialId).premium ? (initialScheme ?? undefined) : null,
+    );
     restoringThemeIdRef.current = initialId;
     setModeState(storedMode);
     setActiveThemeId(initialId);
@@ -320,7 +344,7 @@ export function ThemeProvider({
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [mode, activeTheme.premium, activeThemeId, forceThemeId]);
+  }, [mode, activeTheme.premium, activeTheme.colorScheme, activeThemeId, forceThemeId]);
 
   const readAccountTheme = useCallback(async (userId: string) => {
     try {
@@ -396,7 +420,12 @@ export function ThemeProvider({
           setActiveThemeId(remoteId);
           setSchemeOverride(remoteScheme);
           setModeState(deriveModeFromTheme(remoteId, remoteScheme));
-          writeLocalThemeStorage(remoteId, undefined, remoteScheme);
+          // Keep the last explicit device choice when the server only returned
+          // its locked classic-light fallback. The auth screen can then paint
+          // that choice before the account is verified again.
+          if (!isLockedThemeFallback(res)) {
+            writeLocalThemeStorage(remoteId, undefined, remoteScheme);
+          }
           if (!forceThemeId) {
             applyMealMateThemeToDom(remoteId, {
               animate: false,

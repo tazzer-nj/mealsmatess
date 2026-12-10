@@ -532,33 +532,53 @@ export async function verifyAccountAccess(
     }
 
     // 2. Fallback to RevenueCat customer verification (native Play/App Store or RC Billing).
+    // Firestore can be temporarily unavailable (for example, a free-tier quota
+    // outage). Verification must still work from the provider API in that case.
     const linkRef = db.collection("billing_links").doc(userId);
-    const link = await linkRef.get();
-    let access = await verifyRevenueCatCustomer(String(link.data()?.customerId ?? userId));
-    if (!access.isPremium && !link.exists && token) {
-      const session = await readPurchaseSession(token);
+    let linkedCustomerId: string | null = null;
+    let linkExists = false;
+    try {
+      const link = await linkRef.get();
+      linkExists = link.exists;
+      const stored = link.data()?.["customerId"];
+      if (typeof stored === "string" && stored.trim()) linkedCustomerId = stored.trim();
+    } catch {
+      // Verify the account ID directly; the purchase can be linked later.
+    }
+    let access = await verifyRevenueCatCustomer(linkedCustomerId ?? userId);
+    if (!access.isPremium && !linkExists && token) {
+      let session: Awaited<ReturnType<typeof readPurchaseSession>> = null;
+      try {
+        session = await readPurchaseSession(token);
+      } catch {
+        // Session lookup is best-effort while Firestore is unavailable.
+      }
       if (session && (!session.owner || session.owner === userId)) {
         const purchased = await verifyRevenueCatCustomer(session.customerId);
         if (purchased.isPremium) {
-          await db.runTransaction(async (tx) => {
-            const [claim, existing] = await Promise.all([
-              tx.get(sessionRef(token)),
-              tx.get(linkRef),
-            ]);
-            const data = claim.data();
-            if (
-              !data ||
-              Number(data.expiresAt) <= Date.now() ||
-              data.customerId !== session.customerId ||
-              (data.owner && data.owner !== userId) ||
-              (existing.exists && existing.data()?.customerId !== session.customerId)
-            )
-              throw new Error(
-                "This purchase is already linked to an account. Sign in with that account to restore it.",
-              );
-            tx.set(sessionRef(token), { owner: userId }, { merge: true });
-            tx.set(linkRef, { customerId: session.customerId });
-          });
+          try {
+            await db.runTransaction(async (tx) => {
+              const [claim, existing] = await Promise.all([
+                tx.get(sessionRef(token)),
+                tx.get(linkRef),
+              ]);
+              const data = claim.data();
+              if (
+                !data ||
+                Number(data.expiresAt) <= Date.now() ||
+                data.customerId !== session.customerId ||
+                (data.owner && data.owner !== userId) ||
+                (existing.exists && existing.data()?.customerId !== session.customerId)
+              )
+                throw new Error(
+                  "This purchase is already linked to an account. Sign in with that account to restore it.",
+                );
+              tx.set(sessionRef(token), { owner: userId }, { merge: true });
+              tx.set(linkRef, { customerId: session.customerId });
+            });
+          } catch {
+            // The provider already confirmed the purchase; retry the link on the next verification.
+          }
           access = purchased;
         }
       }
@@ -570,7 +590,8 @@ export async function verifyAccountAccess(
         valid_until: Timestamp.fromMillis(access.verifiedUntil),
         source: "revenuecat",
         entitlement: ENTITLEMENT,
-      });
+      })
+      .catch(() => undefined);
     if (!process.env["VITEST"] && access.isPremium && access.verifiedUntil > Date.now()) {
       verifiedAccessCache.set(userId, {
         expiresAt: Math.min(Date.now() + ACCOUNT_ACCESS_CACHE_MS, access.verifiedUntil),

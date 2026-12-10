@@ -59,6 +59,44 @@ export const THEME_V2_STORAGE_KEY = "mealmate-theme-v2";
 export const THEME_SCHEME_STORAGE_KEY = "mealmate-theme-scheme";
 export const LEGACY_APPEARANCE_STORAGE_KEY = "mealmate-theme";
 export const LEGACY_MASCOT_STORAGE_KEY = "mealmate.theme.v1";
+/** Non-HttpOnly mirror of the saved theme. Local storage is unavailable in some in-app WebViews. */
+export const THEME_COOKIE_KEY = "mealmate_theme_v2";
+const THEME_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
+
+export function readThemeCookie(): {
+  themeId: MealMateThemeId | null;
+  scheme: ThemeColorScheme | null;
+} {
+  if (typeof document === "undefined") return { themeId: null, scheme: null };
+  try {
+    const prefix = `${THEME_COOKIE_KEY}=`;
+    const raw = document.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(prefix))
+      ?.slice(prefix.length);
+    if (!raw) return { themeId: null, scheme: null };
+    const [rawId, rawScheme] = decodeURIComponent(raw).toLowerCase().split(":");
+    if (!rawId) return { themeId: null, scheme: null };
+    return {
+      themeId: isMealMateThemeId(rawId) ? rawId : normalizeThemeId(rawId),
+      scheme: rawScheme === "light" || rawScheme === "dark" ? rawScheme : null,
+    };
+  } catch {
+    return { themeId: null, scheme: null };
+  }
+}
+
+export function writeThemeCookie(themeId: MealMateThemeId, scheme?: ThemeColorScheme | null) {
+  if (typeof document === "undefined") return;
+  try {
+    const value = `${themeId}${scheme ? `:${scheme}` : ""}`;
+    const secure = typeof location !== "undefined" && location.protocol === "https:";
+    document.cookie = `${THEME_COOKIE_KEY}=${encodeURIComponent(value)}; Path=/; Max-Age=${THEME_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${secure ? "; Secure" : ""}`;
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 export const MEALMATE_THEMES: MealMateTheme[] = [
   // ---- DEFAULT KITCHEN THEMES (3) ----
@@ -928,7 +966,9 @@ export const THEME_BOOT_SCRIPT = `(function(){try{var m=${JSON.stringify(
   THEME_V2_STORAGE_KEY,
 )});var ks2=localStorage.getItem(${JSON.stringify(
   THEME_SCHEME_STORAGE_KEY,
-)});var ap=localStorage.getItem(${JSON.stringify(
+)});var ck=document.cookie.match(new RegExp("(?:^|; )"+${JSON.stringify(
+  THEME_COOKIE_KEY,
+)}+"=([^;]*)"));var cv=ck?decodeURIComponent(ck[1]):null;var cp=cv?cv.split(":"):null;if(cp&&m[cp[0]]&&(!k2||(k2==="classic-light"&&cp[0]!=="classic-light"))){k2=cp[0];if(cp[1]==="light"||cp[1]==="dark")ks2=cp[1];}var ap=localStorage.getItem(${JSON.stringify(
   LEGACY_APPEARANCE_STORAGE_KEY,
 )});var ms=localStorage.getItem(${JSON.stringify(
   LEGACY_MASCOT_STORAGE_KEY,

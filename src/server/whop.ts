@@ -384,7 +384,8 @@ export async function grantWhopPremiumAccess(params: {
         updated_at: nowIso,
       },
       { merge: true },
-    );
+    )
+    .catch(() => undefined);
 
   if (params.whopUserId) {
     await db
@@ -610,8 +611,13 @@ export async function verifyWhopAccountAccess(
   const db = getFirebaseAdminFirestore();
   const now = Date.now();
 
-  const whopAccessSnap = await db.collection("whop_access").doc(userId).get();
-  const accessData = whopAccessSnap.data() as Record<string, unknown> | undefined;
+  let accessData: Record<string, unknown> | undefined;
+  try {
+    const whopAccessSnap = await db.collection("whop_access").doc(userId).get();
+    accessData = whopAccessSnap.data() as Record<string, unknown> | undefined;
+  } catch {
+    // Firestore may be temporarily unavailable; a live Whop membership check can still succeed.
+  }
   if (accessData && accessData["active"] === true) {
     const periodEnd = toIsoDate(accessData["period_end"]);
     const periodEndMs = periodEnd ? Date.parse(periodEnd) : Infinity;
@@ -742,13 +748,14 @@ export async function verifyAndActivateWhopCheckout(params: {
           }
         }
         const totalAmount = parseMoneyAmount(payment.total);
+        const planKind = (payment.metadata?.["plan_kind"] as string | undefined) ?? null;
         await grantWhopPremiumAccess({
           userId: params.userId,
           whopUserId: payment.user?.id ?? params.whopUserId ?? null,
           membershipId,
           paymentId: payment.id,
           planId: payment.variant_id ?? null,
-          planKind: (payment.metadata?.["plan_kind"] as string | undefined) ?? null,
+          planKind,
           status: membershipStatus,
           periodEnd,
           amount: totalAmount,
@@ -773,6 +780,23 @@ export async function verifyAndActivateWhopCheckout(params: {
             percentOff: promoPct,
           }).catch(() => undefined);
         }
+
+        const periodEndMs = periodEnd ? Date.parse(periodEnd) : NaN;
+        const verifiedUntil = Number.isFinite(periodEndMs)
+          ? Math.min(Date.now() + LEASE_MS, periodEndMs)
+          : Date.now() + 31 * 86_400_000;
+        return {
+          isPremium: true,
+          tier: tierFromPlanKind(planKind ?? payment.variant_id, totalAmount),
+          status: membershipStatus,
+          trialActive: membershipStatus === "trialing",
+          periodEnd,
+          trialEnd: membershipStatus === "trialing" ? periodEnd : null,
+          store: "whop",
+          autoRenew: true,
+          isManual: false,
+          verifiedUntil,
+        };
       }
     } catch {
       // Fall through to normal live membership + Firestore verification

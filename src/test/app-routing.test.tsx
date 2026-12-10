@@ -47,6 +47,7 @@ const ROUTE_SMOKE_PATHS = [
   "/api/auth/callback",
   "/api/auth/session",
   "/api/auth/logout",
+  "/api/billing/status",
   "/api/mia",
   "/api/recipe-image",
   "/api/public/announcements-cron",

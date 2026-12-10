@@ -256,13 +256,21 @@ export function preloadBillingSdk(): void {
   }
 }
 
+function billingStoreKey(
+  appUserId: string,
+  currency: CurrencyCode | undefined,
+  provider: Identity["provider"] | "auto",
+): string {
+  return `${provider}:${appUserId}:${preferredWebCurrency(currency)}`;
+}
+
 export function getCachedBillingStore(
   appUserId: string,
   currency?: CurrencyCode,
+  provider: Identity["provider"] | "auto" = "auto",
 ): BillingStore | null {
   if (isTestEnv()) return null;
-  const targetCurrency = preferredWebCurrency(currency);
-  const key = `${appUserId}:${targetCurrency}`;
+  const key = billingStoreKey(appUserId, currency, provider);
   const entry = storeCache.get(key);
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) {
@@ -277,9 +285,8 @@ export function loadBillingStore(
   currency?: CurrencyCode,
 ): Promise<BillingStore> {
   if (!isTestEnv()) {
-    const targetCurrency = preferredWebCurrency(currency);
-    const key = `${identity.appUserId}:${targetCurrency}`;
-    const cached = getCachedBillingStore(identity.appUserId, currency);
+    const key = billingStoreKey(identity.appUserId, currency, identity.provider);
+    const cached = getCachedBillingStore(identity.appUserId, currency, identity.provider);
     if (cached) return Promise.resolve(cached);
 
     const existing = inFlightStoreLoads.get(key);

@@ -90,6 +90,7 @@ function Harness() {
 
 beforeEach(() => {
   localStorage.clear();
+  document.cookie = "mealmate_theme_v2=; Path=/; Max-Age=0";
   document.documentElement.className = "";
   document.documentElement.style.cssText = "";
   delete document.documentElement.dataset["theme"];
@@ -334,6 +335,40 @@ describe("Theme registry & global ThemeProvider", () => {
     window.eval(THEME_BOOT_SCRIPT);
     expect(document.documentElement.dataset["appTheme"]).toBe("ocean");
     window.history.pushState({}, "", "/");
+  });
+
+  it("boots from the theme cookie when in-app browser storage is unavailable", () => {
+    localStorage.clear();
+    document.cookie = "mealmate_theme_v2=sunset%3Adark; Path=/";
+    window.eval(THEME_BOOT_SCRIPT);
+    expect(document.documentElement.dataset["appTheme"]).toBe("sunset");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+  });
+
+  it("keeps the device theme when the account only returns a locked fallback", async () => {
+    localStorage.setItem(THEME_V2_STORAGE_KEY, "sunset");
+    document.cookie = "mealmate_theme_v2=sunset%3Adark; Path=/";
+    mockUseSession.mockReturnValue({
+      user: { id: "user-locked", email: "locked@mealmate.app", displayName: "Locked" },
+      loading: false,
+      firebaseUser: null,
+    });
+    mockGetMyTheme.mockResolvedValue({
+      themeId: "classic-light",
+      scheme: null,
+      updatedAt: "2026-02-01T10:00:00.000Z",
+      fallbackFrom: "sunset",
+    });
+
+    render(
+      <ThemeProvider>
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("active-id")).toHaveTextContent("classic-light"));
+    expect(localStorage.getItem(THEME_V2_STORAGE_KEY)).toBe("sunset");
+    expect(document.cookie).toContain("mealmate_theme_v2=sunset%3Adark");
   });
 
   it("restores saved account theme automatically across devices and avoids flash via THEME_BOOT_SCRIPT", async () => {

@@ -57,6 +57,7 @@ import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth.callback'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth.logout'
 import { Route as ApiAuthSessionRouteImport } from './routes/api/auth.session'
 import { Route as ApiAuthWhopRouteImport } from './routes/api/auth.whop'
+import { Route as ApiBillingStatusRouteImport } from './routes/api/billing.status'
 import { Route as ApiDevQaReportRouteImport } from './routes/api/dev/qa-report'
 import { Route as ApiPublicAnnouncementsCronRouteImport } from './routes/api/public/announcements-cron'
 import { Route as ApiPublicFirebaseMessagingConfigRouteImport } from './routes/api/public/firebase-messaging-config'
@@ -310,6 +311,11 @@ const ApiAuthWhopRoute = ApiAuthWhopRouteImport.update({
   path: '/api/auth/whop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingStatusRoute = ApiBillingStatusRouteImport.update({
+  id: '/api/billing/status',
+  path: '/api/billing/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDevQaReportRoute = ApiDevQaReportRouteImport.update({
   id: '/api/dev/qa-report',
   path: '/api/dev/qa-report',
@@ -424,6 +430,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/api/auth/whop': typeof ApiAuthWhopRoute
+  '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/dev/qa-report': typeof ApiDevQaReportRoute
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
@@ -486,6 +493,7 @@ export interface FileRoutesByTo {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/api/auth/whop': typeof ApiAuthWhopRoute
+  '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/dev/qa-report': typeof ApiDevQaReportRoute
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
@@ -549,6 +557,7 @@ export interface FileRoutesById {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/api/auth/whop': typeof ApiAuthWhopRoute
+  '/api/billing/status': typeof ApiBillingStatusRoute
   '/api/dev/qa-report': typeof ApiDevQaReportRoute
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
@@ -613,6 +622,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/session'
     | '/api/auth/whop'
+    | '/api/billing/status'
     | '/api/dev/qa-report'
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
@@ -675,6 +685,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/session'
     | '/api/auth/whop'
+    | '/api/billing/status'
     | '/api/dev/qa-report'
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
@@ -737,6 +748,7 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/session'
     | '/api/auth/whop'
+    | '/api/billing/status'
     | '/api/dev/qa-report'
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
@@ -796,6 +808,7 @@ export interface RootRouteChildren {
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
   ApiAuthWhopRoute: typeof ApiAuthWhopRoute
+  ApiBillingStatusRoute: typeof ApiBillingStatusRoute
   ApiDevQaReportRoute: typeof ApiDevQaReportRoute
   ApiPublicAnnouncementsCronRoute: typeof ApiPublicAnnouncementsCronRoute
   ApiPublicFirebaseMessagingConfigRoute: typeof ApiPublicFirebaseMessagingConfigRoute
@@ -1148,6 +1161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthWhopRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing/status': {
+      id: '/api/billing/status'
+      path: '/api/billing/status'
+      fullPath: '/api/billing/status'
+      preLoaderRoute: typeof ApiBillingStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/dev/qa-report': {
       id: '/api/dev/qa-report'
       path: '/api/dev/qa-report'
@@ -1314,6 +1334,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthSessionRoute: ApiAuthSessionRoute,
   ApiAuthWhopRoute: ApiAuthWhopRoute,
+  ApiBillingStatusRoute: ApiBillingStatusRoute,
   ApiDevQaReportRoute: ApiDevQaReportRoute,
   ApiPublicAnnouncementsCronRoute: ApiPublicAnnouncementsCronRoute,
   ApiPublicFirebaseMessagingConfigRoute: ApiPublicFirebaseMessagingConfigRoute,

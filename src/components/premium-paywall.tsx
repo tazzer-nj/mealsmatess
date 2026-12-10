@@ -772,6 +772,23 @@ export function PremiumPaywall({
     void applyPromoCodeValue(initialPromoParam);
   }, [applyPromoCodeValue, initialPromoParam, sessionLoading, userId]);
 
+  async function loadRevenueCatFallbackPlan(targetPlan: BillingPlan): Promise<{
+    store: BillingStore;
+    plan: BillingPlan;
+  } | null> {
+    const identity = identityRef.current;
+    if (!identity?.webApiKey) return null;
+    const revenueCatStore = await loadBillingStore(
+      { ...identity, provider: "revenuecat", whopEnabled: false },
+      currencyRef.current,
+    );
+    const fallbackPlan =
+      revenueCatStore.plans.find((candidate) => candidate.kind === targetPlan.kind) ??
+      revenueCatStore.plans.find((candidate) => candidate.kind === "yearly") ??
+      revenueCatStore.plans[0];
+    return fallbackPlan ? { store: revenueCatStore, plan: fallbackPlan } : null;
+  }
+
   async function perform(action: "purchase" | "restore" | "verify", overridePlan?: BillingPlan) {
     if (lock.current || !online) return;
     lock.current = true;
@@ -823,17 +840,35 @@ export function PremiumPaywall({
           const planKind =
             targetPlan.whopPlanKind ?? (stage === "exit" ? "yearly_exit" : targetPlan.kind);
           isWhopSetupError = true;
-          const session = await withTimeout(
-            createWhopCheckoutSession(
-              planKind,
-              stage === "exit" ? null : (appliedPromo?.code ?? null),
-            ),
-            20_000,
-            "Checkout setup is taking too long. Please try again.",
-          );
-          isWhopSetupError = false;
-          setWhopCheckout(session);
-          return;
+          try {
+            const session = await withTimeout(
+              createWhopCheckoutSession(
+                planKind,
+                stage === "exit" ? null : (appliedPromo?.code ?? null),
+              ),
+              20_000,
+              "Checkout setup is taking too long. Please try again.",
+            );
+            isWhopSetupError = false;
+            setWhopCheckout(session);
+            return;
+          } catch (whopError) {
+            // Whop can be configured for OAuth while its billing key is invalid
+            // or unavailable. If RevenueCat Billing is configured, let the buyer
+            // finish with card checkout instead of dead-ending the paywall.
+            const fallback = await loadRevenueCatFallbackPlan(targetPlan).catch(() => null);
+            if (!fallback) throw whopError;
+            setStore(fallback.store);
+            setSelected(fallback.plan.kind);
+            setMessage(
+              "Whop checkout is unavailable right now. Continuing with secure card checkout.",
+            );
+            isWhopSetupError = false;
+            await fallback.plan.purchase();
+            setPendingVerification(true);
+            await confirm();
+            return;
+          }
         }
 
         await targetPlan.purchase();

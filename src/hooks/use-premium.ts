@@ -101,8 +101,9 @@ export function usePremium() {
     enabled: !!user && !emailAdmin,
     initialData: cachedLease?.entitlement,
     initialDataUpdatedAt: cachedLease?.cachedAt,
-    staleTime: 60_000,
-    refetchInterval: online ? 60_000 : false,
+    // The entitlement lease is five minutes; polling faster only burns Firestore reads.
+    staleTime: LEASE_WINDOW_MS,
+    refetchInterval: online ? LEASE_WINDOW_MS : false,
     refetchOnWindowFocus: false,
     retry: false,
   });

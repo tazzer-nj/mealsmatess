@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hoisted = vi.hoisted(() => {
   const docs = new Map<string, Record<string, unknown>>();
+  const failingWrites = new Set<string>();
   const subscriptionEvents: Record<string, unknown>[] = [];
   const checkoutCreate = vi.fn();
   const paymentsRetrieve = vi.fn();
@@ -17,6 +18,7 @@ const hoisted = vi.hoisted(() => {
       data: () => docs.get(key),
     }),
     set: async (data: Record<string, unknown>, opts?: { merge?: boolean }) => {
+      if (failingWrites.has(key)) throw new Error("8 RESOURCE_EXHAUSTED: Quota limit exceeded.");
       docs.set(key, opts?.merge ? { ...(docs.get(key) ?? {}), ...data } : data);
     },
   });
@@ -51,6 +53,7 @@ const hoisted = vi.hoisted(() => {
 
   return {
     docs,
+    failingWrites,
     subscriptionEvents,
     checkoutCreate,
     paymentsRetrieve,
@@ -136,6 +139,7 @@ function signWhopWebhookPayload(secret: string, id: string, timestampSec: number
 
 beforeEach(() => {
   hoisted.docs.clear();
+  hoisted.failingWrites.clear();
   hoisted.subscriptionEvents.length = 0;
   vi.clearAllMocks();
   vi.stubEnv("WHOP_API_KEY", "whop_test_api_key");
@@ -353,6 +357,34 @@ describe("Whop Checkout Configuration & Embedded Billing Store", () => {
         metadata: expect.objectContaining({ user_id: "user_1", plan_kind: "yearly" }),
       }),
     );
+  });
+
+  it("confirms a paid Whop checkout even when Firestore writes are quota-limited", async () => {
+    const { verifyAndActivateWhopCheckout } = await import("@/server/whop");
+    hoisted.failingWrites.add("whop_access/user_quota");
+    hoisted.paymentsRetrieve.mockResolvedValue({
+      id: "pay_quota",
+      status: "paid",
+      substatus: "succeeded",
+      membership_id: null,
+      variant_id: "plan_monthly",
+      total: { amount: "9.99" },
+      currency: "USD",
+      metadata: { user_id: "user_quota", plan_kind: "monthly" },
+      user: { id: "whop_user_quota" },
+    });
+
+    const access = await verifyAndActivateWhopCheckout({
+      userId: "user_quota",
+      paymentId: "pay_quota",
+    });
+
+    expect(access).toMatchObject({
+      isPremium: true,
+      tier: "monthly",
+      store: "whop",
+      status: "active",
+    });
   });
 
   it("exposes Whop web plans with 7-day trial when provider is whop", async () => {

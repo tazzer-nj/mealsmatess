@@ -29,6 +29,15 @@ export type FlowState =
 const FLOW_CACHE_PREFIX = "mealmate.flow-progress.v1:";
 const ADMIN_HINT_PREFIX = "mealmate.admin-hint.v1:";
 const holdingResultsUsers = new Set<string>();
+const NEW_ACCOUNT_GRACE_MS = 30 * 60_000;
+
+/** New sign-ups can start onboarding from local state if the first Firestore read fails. */
+export function isRecentlyCreatedAccount(): boolean {
+  const created = auth.currentUser?.metadata.creationTime;
+  if (!created) return false;
+  const createdAt = Date.parse(created);
+  return Number.isFinite(createdAt) && Date.now() - createdAt < NEW_ACCOUNT_GRACE_MS;
+}
 
 export type CachedFlowProgress = {
   onboardingCompleted: boolean;
@@ -235,6 +244,14 @@ export function useFlowController() {
             onboardingStatus: "completed" as OnboardingStatus,
             tourCompleted: Boolean(staleCache?.tourCompleted || hasSeenTour(userId)),
             freeModeEntered: Boolean(staleCache?.freeModeEntered || readLocalFreeMode(userId)),
+          };
+        }
+        if (isRecentlyCreatedAccount()) {
+          return {
+            onboardingCompleted: false,
+            onboardingStatus: "not_started" as OnboardingStatus,
+            tourCompleted: false,
+            freeModeEntered: false,
           };
         }
         throw new Error(

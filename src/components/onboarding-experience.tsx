@@ -48,7 +48,11 @@ import {
   readOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboarding-progress";
-import { readFlowProgressCache, writeFlowProgressCache } from "@/lib/flow-controller";
+import {
+  isRecentlyCreatedAccount,
+  readFlowProgressCache,
+  writeFlowProgressCache,
+} from "@/lib/flow-controller";
 import { buildPersonalisationProfile } from "@/lib/personalisation";
 import { resolvePostAuthDestination } from "@/lib/auth-destination";
 import {
@@ -467,6 +471,13 @@ export function OnboardingExperience({
               });
             return;
           }
+          if (isRecentlyCreatedAccount()) {
+            setPreferences({
+              ...EMPTY_PREFERENCES,
+              preferred_name: userDisplayName || null,
+            });
+            return;
+          }
           setLoadError("We couldn't load your setup. Check your connection and try again.");
           return;
         }
@@ -609,13 +620,19 @@ export function OnboardingExperience({
         "Fallback save timed out.",
       ).catch(() => false);
       if (!savedDirect) {
-        console.error("[Onboarding] Failed to save progress:", serverError);
-        setStepError(
-          "We couldn't save that yet. Check your connection and try again — your choices are still here.",
+        if (!isRecentlyCreatedAccount()) {
+          console.error("[Onboarding] Failed to save progress:", serverError);
+          setStepError(
+            "We couldn't save that yet. Check your connection and try again — your choices are still here.",
+          );
+          toast.error("Could not save your progress");
+          setSavingStep(false);
+          return null;
+        }
+        writeLocalPreferences(payload, userId);
+        toast.message(
+          "Saved on this device. Mia will sync your setup when the connection returns.",
         );
-        toast.error("Could not save your progress");
-        setSavingStep(false);
-        return null;
       }
     }
     setPreferences(payload);

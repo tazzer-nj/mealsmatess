@@ -10,15 +10,20 @@ import {
 } from "@/server/revenuecat";
 const mock = vi.hoisted(() => {
   const rows = new Map<string, Record<string, unknown>>();
+  const failingReads = new Set<string>();
   const ref = (key: string) => ({
     key,
-    get: async () => ({ exists: rows.has(key), data: () => rows.get(key) }),
+    get: async () => {
+      if (failingReads.has(key)) throw new Error("8 RESOURCE_EXHAUSTED: Quota limit exceeded.");
+      return { exists: rows.has(key), data: () => rows.get(key) };
+    },
     set: async (data: Record<string, unknown>, options?: { merge: boolean }) => {
       rows.set(key, options?.merge ? { ...rows.get(key), ...data } : data);
     },
   });
   return {
     rows,
+    failingReads,
     db: {
       collection: (name: string) => ({ doc: (id: string) => ref(`${name}/${id}`) }),
       runTransaction: async (run: (tx: unknown) => unknown) =>
@@ -62,6 +67,7 @@ function subscriber(expires: string | null = future, sandbox = false) {
 }
 beforeEach(() => {
   mock.rows.clear();
+  mock.failingReads.clear();
   vi.stubEnv("REVENUECAT_SECRET_API_KEY", "synthetic-server-key");
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("VERCEL_ENV", "preview");
@@ -299,6 +305,24 @@ describe("RevenueCat authority", () => {
     expect(fetch.mock.calls[0][0]).toBe("https://api.revenuecat.com/v1/subscribers/a%2Fb");
   });
 });
+describe("provider verification during Firestore outages", () => {
+  it("keeps RevenueCat access working when Firestore reads are quota-limited", async () => {
+    mock.failingReads.add("billing_links/user_outage");
+    mock.failingReads.add("premium_access/user_outage");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () => new Response(JSON.stringify({ subscriber: subscriber() }), { status: 200 }),
+      ),
+    );
+
+    const access = await verifyAccountAccess("user_outage");
+
+    expect(access.isPremium).toBe(true);
+    expect(access.store).toBe("play_store");
+  });
+});
+
 describe("purchase claim request origin", () => {
   it("accepts same-origin browser requests and rejects cross-site, sibling-site and absent origins", () => {
     const request = (headers: Record<string, string>) =>
