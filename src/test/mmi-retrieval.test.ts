@@ -6,9 +6,18 @@ import {
 } from "@/lib/mmi/retrieval.server";
 
 describe("MMI retrieval bridge", () => {
-  it("is disabled by default", () => {
+  it("is enabled by default", () => {
+    const previous = process.env.MMI_RETRIEVAL_ENABLED;
+    delete process.env.MMI_RETRIEVAL_ENABLED;
+    expect(isMmiRetrievalEnabled()).toBe(true);
+    if (previous === undefined) delete process.env.MMI_RETRIEVAL_ENABLED;
+    else process.env.MMI_RETRIEVAL_ENABLED = previous;
+  });
+
+  it("can be disabled explicitly", () => {
     vi.stubEnv("MMI_RETRIEVAL_ENABLED", "false");
     expect(isMmiRetrievalEnabled()).toBe(false);
+    vi.unstubAllEnvs();
   });
 
   it("retrieves an accepted South African recipe", () => {

@@ -27,7 +27,7 @@ MmiRouter (Python) ──────────────► deterministic t
       └── generation ─────────────► retrieval candidates or unavailable
       │
       ▼
-Feature-flagged Mia shortcut (`MMI_RETRIEVAL_ENABLED=true`, default off)
+Promoted Mia retrieval shortcut (`MMI_RETRIEVAL_ENABLED`, enabled by default; set `false` to disable)
 ```
 
 Status: **Implemented and Tested**.
@@ -121,8 +121,8 @@ Status: **Implemented and Tested**; full security audit **Not started**.
 ## 10. Application integration
 
 - Added `src/lib/mmi/retrieval.server.ts` and accepted recipe data.
-- Added an opt-in `/api/mia` shortcut that answers only high-confidence source-backed recipe questions.
-- Default is **off**; `MMI_RETRIEVAL_ENABLED=true` enables it.
+- Added a promoted `/api/mia` shortcut that answers only high-confidence source-backed recipe questions.
+- Enabled by default; `MMI_RETRIEVAL_ENABLED=false` disables it. Unmatched questions fall through to the existing Mia model.
 - Existing model route remains the fallback.
 - No subscription or entitlement change.
 
@@ -181,7 +181,7 @@ Status: **Documented, not executed**.
 - 465 records are CC BY-SA and need licence review.
 - No approved model; LoRA experiments did not improve benchmark pass rate.
 - CPU generation latency is not production-suitable.
-- Retrieval is enabled only behind a default-off feature flag.
+- Retrieval is enabled by default and can be disabled with `MMI_RETRIEVAL_ENABLED=false`.
 - Neon and Cloudflare are not provisioned.
 - Full browser/auth/mobile/Instagram testing is outstanding.
 - Vercel deployment is blocked by missing authorization/token.

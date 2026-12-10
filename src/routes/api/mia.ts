@@ -283,8 +283,9 @@ export const Route = createFileRoute("/api/mia")({
           const lastUserMessage =
             [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 
-          // Opt-in deterministic shortcut: only answers high-confidence,
-          // source-backed recipe questions. Default off; the model route is unchanged.
+          // Deterministic shortcut for high-confidence, source-backed recipe
+          // questions. Set MMI_RETRIEVAL_ENABLED=false to disable; otherwise
+          // the existing model route handles everything it cannot answer.
           if (isMmiRetrievalEnabled()) {
             const mmiAnswer = answerMmiRetrieval(lastUserMessage);
             if (mmiAnswer) {

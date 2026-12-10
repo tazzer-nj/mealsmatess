@@ -36,7 +36,7 @@ function score(recipe: RetrievalRecipe, query: string): number {
 }
 
 export function isMmiRetrievalEnabled(): boolean {
-  return process.env.MMI_RETRIEVAL_ENABLED === "true";
+  return process.env.MMI_RETRIEVAL_ENABLED !== "false";
 }
 
 export function retrieveMmiRecipes(query: string, limit = 5): RetrievalRecipe[] {

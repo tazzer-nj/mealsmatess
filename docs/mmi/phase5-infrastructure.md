@@ -44,7 +44,7 @@ data/mmi/evaluation/           deterministic evaluation cases/results
 - No secrets are committed or exposed to the frontend.
 - The app keeps server-side Firebase/RevenueCat/Whop handling unchanged.
 - Retrieval is server-side and read-only.
-- The optional Mia retrieval shortcut is behind `MMI_RETRIEVAL_ENABLED=true` and defaults off.
+- The Mia retrieval shortcut is enabled by default. Set `MMI_RETRIEVAL_ENABLED=false` to disable it.
 - No public unauthenticated admin endpoint was added.
 - No destructive operation was run.
 
