@@ -90,3 +90,20 @@ If the profile lookup fails, the router still works but cannot apply personal al
 ## 8. UI follow-up
 
 The current client consumes `reply`; `mmi` metadata is additive. A future UI can render recipe cards, provenance badges and safety warnings from `mmi.recipeIds`/`mmi.safety` without changing the API contract. This branch does not redesign the Mia screen.
+
+
+## 8. Parent orchestrator integration (2026-12-03 follow-up)
+
+The API now calls `orchestrateParentReply()` after the deterministic router declines. The orchestrator:
+
+1. maps the task to one of 15 capabilities;
+2. runs deterministic specialists when recipe ingredients are supplied (scaling, shopping list);
+3. selects the parent only for parent-required capabilities;
+4. calls the existing provider adapter with the existing Mia instructions;
+5. reviews the parent output;
+6. retries retryable failures within the configured cap;
+7. returns a safe fallback or a bounded API error.
+
+The existing `{ reply, quota? }` response shape is preserved. Streaming still works through `streamParentReply()` and the existing SSE contract. `mmi` metadata remains on deterministic responses.
+
+Parent provider status is available to admins through `getMmiStatus()`; it exposes no key, endpoint or raw error.

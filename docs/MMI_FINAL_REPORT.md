@@ -16,10 +16,13 @@
 3. An egg-allergic user could receive an egg-containing recipe as a recommendation because saved allergies were not applied to retrieval.
 4. Unsupported questions (nutrition, freezing, reheating, wine, substitution) could be intercepted with a generic recipe list instead of falling through to Mia.
 5. Deterministic retrieval answers still consumed an AI credit, and the client decremented local free quota for them.
+6. Parent-AI infrastructure existed but was not wired into Mia, so there was no deterministic-first parent orchestration, review or safe fallback.
+7. There was no teacher-data pipeline or human-approval gate, so parent output could not be safely used for training.
+8. The candidate corpus had no adversarial cases for prompt injection, cross-user requests or premium bypass attempts.
 
 ### High
 
-6. The evaluation corpus has 1,000 machine-generated cases and **0 human-verified cases**; no owned model is approved.
+6. The evaluation corpus has 1,100 machine-generated cases (100 adversarial) and **0 human-verified cases**; no owned model is approved.
 7. The historical adapter is trained on CC BY-SA 4.0 text; commercial use needs legal review.
 8. No GPU is available; the 7B CPU benchmark p95 is 52.7 s, far above the product budget.
 9. Instagram in-app browser and Android camera behaviour were not re-proven in this environment.
@@ -35,33 +38,47 @@
 
 ## 2. Root causes
 
-| Problem | Root cause |
-|---|---|
-| Firestore failures | Project read quota exhausted; historical collection scans; fixes not deployed |
-| Over-matching | Token overlap without stopwords, thresholds, synonyms or typo handling |
-| Unsafe recommendation | Retrieval did not call `evaluateRecipeAllergens` or filter unsafe recipes |
-| Generic recipe answer for unrelated questions | No central task router; retrieval ran for every message |
-| Credit consumption | MMI shortcut ran after `requireAiCredit`; client lacked response metadata |
-| No model promotion | 0 human-verified cases, licence unresolved, no GPU, no hosted baseline |
-| Mobile/Instagram gaps | No real device or Instagram in-app browser in this environment |
+| Problem                                       | Root cause                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| Firestore failures                            | Project read quota exhausted; historical collection scans; fixes not deployed |
+| Over-matching                                 | Token overlap without stopwords, thresholds, synonyms or typo handling        |
+| Unsafe recommendation                         | Retrieval did not call `evaluateRecipeAllergens` or filter unsafe recipes     |
+| Generic recipe answer for unrelated questions | No central task router; retrieval ran for every message                       |
+| Credit consumption                            | MMI shortcut ran after `requireAiCredit`; client lacked response metadata     |
+| No model promotion                            | 0 human-verified cases, licence unresolved, no GPU, no hosted baseline        |
+| Mobile/Instagram gaps                         | No real device or Instagram in-app browser in this environment                |
+| Parent not integrated                         | Parent modules existed but `/api/mia` still called `generateAiText` directly  |
+| Unsafe parent output                          | No review or safe fallback around parent responses                            |
+| Training contamination risk                   | No teacher quarantine or human-review export gate                             |
 
 ---
 
 ## 3. Files changed
 
-| File | Change |
-|---|---|
-| `src/lib/mmi/retrieval.server.ts` | Rewritten retrieval scoring, stopwords, stemming, synonyms, typo tolerance, dietary/time filters, confidence, provenance, allergen safety |
-| `src/lib/mmi/router.server.ts` | New central MMI router; only supported tasks intercept; unsupported tasks fall through |
-| `src/lib/mmi/food-safety.ts` | New deterministic USDA FSIS temperature/storage answers |
-| `src/routes/api/mia.ts` | Router before AI credit; deterministic response with `mmi` metadata; AI fallback preserved |
-| `src/lib/ai-api.ts` | Preserve `mmi` metadata in SSE responses |
-| `src/components/mia-provider.tsx` | Do not decrement local free quota for deterministic answers |
-| `src/test/mmi-retrieval.test.ts` | Expanded retrieval, filter, unsupported-intent and allergy tests |
-| `src/test/mmi-router.test.ts` | New router, food-safety and blocked-recommendation tests |
-| `src/test/ai-api-routes.test.ts` | Deterministic no-credit and AI fall-through tests |
-| `docs/mmi/architecture.md` | Added deterministic router status |
-| `docs/MMI_*.md` | Required audit, architecture, governance, training, evaluation, API, Mia integration, readiness, rollback and final report |
+| File                                       | Change                                                                                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/mmi/retrieval.server.ts`          | Rewritten retrieval scoring, stopwords, stemming, synonyms, typo tolerance, dietary/time filters, confidence, provenance, allergen safety |
+| `src/lib/mmi/router.server.ts`             | New central MMI router; only supported tasks intercept; unsupported tasks fall through                                                    |
+| `src/lib/mmi/food-safety.ts`               | New deterministic USDA FSIS temperature/storage answers                                                                                   |
+| `src/routes/api/mia.ts`                    | Router before AI credit; deterministic-first parent orchestration; streaming; AI fallback preserved                                       |
+| `src/lib/ai-api.ts`                        | Preserve `mmi` metadata in SSE responses                                                                                                  |
+| `src/components/mia-provider.tsx`          | Do not decrement local free quota for deterministic answers                                                                               |
+| `src/test/mmi-retrieval.test.ts`           | Expanded retrieval, filter, unsupported-intent and allergy tests                                                                          |
+| `src/test/mmi-router.test.ts`              | New router, food-safety and blocked-recommendation tests                                                                                  |
+| `src/test/ai-api-routes.test.ts`           | Deterministic no-credit, parent fall-through, auth, user scoping, prompt injection and streaming tests                                    |
+| `src/lib/mmi/capabilities.ts`              | 15-capability registry, schemas, modes and confidence thresholds                                                                          |
+| `src/lib/mmi/ingredients.ts`               | Deterministic ingredient parsing, scaling and shopping-list consolidation                                                                 |
+| `src/lib/mmi/specialists.server.ts`        | Deterministic scaling, shopping-list and ingredient-answer handlers                                                                       |
+| `src/lib/mmi/parent/*`                     | Provider adapter, classifier, model selector, orchestrator, reviewer, fallback, telemetry, teacher pipeline                               |
+| `src/lib/mmi-status.functions.ts`          | Admin-only live parent/router status and explicit probe                                                                                   |
+| `src/components/admin/mmi-tab.tsx`         | Parent/router/capability/telemetry status UI                                                                                              |
+| `src/routes/admin.tsx`                     | Loads MMI status in parallel for admins                                                                                                   |
+| `scripts/mmi/teacher_pipeline.ts`          | Manual teacher candidate CLI                                                                                                              |
+| `scripts/mmi/train_lora.py`                | Checkpoint and resume support                                                                                                             |
+| `scripts/mmi/generate_eval_candidates.mjs` | 1,100 candidates including 100 adversarial                                                                                                |
+| `data/mmi/eval-candidates.jsonl`           | Candidate corpus, 0 human-verified                                                                                                        |
+| `docs/mmi/architecture.md`                 | Added deterministic router status                                                                                                         |
+| `docs/MMI_*.md`                            | Required audit, architecture, governance, training, evaluation, API, Mia integration, readiness, rollback and final report                |
 
 No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was removed. No Convex or new backend was added. No secret was committed.
 
@@ -71,7 +88,7 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 
 ### Deterministic router
 
-- 20 MMI task families plus a food-safety route.
+- 21 typed MMI task routes, including food safety.
 - Only recipe retrieval, allergen/dietary checks, pantry/expiry retrieval and food safety intercept.
 - Nutrition, substitution, meal planning, generation, scaling, image/product, shopping list and general chat fall through to Mia’s existing AI.
 - `MMI_RETRIEVAL_ENABLED=false` is an immediate kill switch.
@@ -104,9 +121,22 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 - Client skips local free-quota decrement for deterministic answers.
 - Rate limiting still runs first.
 
+### Parent AI and training
+
+- Added a server-only parent adapter using the existing Lovable/Vercel/Gemini provider chain.
+- Added deterministic-first orchestration with capability selection, response review, retry cap and safe fallback.
+- Preserved Mia’s instructions, personality, voice, memory and subscription behaviour.
+- Added deterministic scaling, shopping-list and ingredient parsing when recipe ingredients are supplied.
+- Added a teacher pipeline with schema validation, checksum, quarantine, dedupe and human-approval export gate.
+- Added 100 adversarial candidate cases.
+- Added admin-visible parent/router/telemetry status without secrets or message content.
+- Added checkpoint and resume support to the CPU training script.
+
 ### Reliability
 
 - Existing bounded Mia preflight and graceful profile/pantry context failure are preserved.
+- Parent failures now return a safe fallback or a bounded 502/503, not a blank screen or provider detail.
+- Streaming still follows the existing SSE contract.
 - Router errors are caught and fall through to AI.
 - No new network dependency was added.
 
@@ -116,33 +146,40 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 
 ### Passed
 
-| Check | Result |
-|---|---|
-| `npx tsc --noEmit` | Pass |
-| `npx eslint` on changed files | Pass |
-| `npx prettier --write` on changed files | Pass |
-| `npx vitest run src/test/mmi-retrieval.test.ts` | 12 passed |
-| `npx vitest run src/test/mmi-router.test.ts` | 5 passed |
-| `npx vitest run src/test/ai-api-routes.test.ts` | 15 passed |
-| `npm test` | **90 files, 535 tests passed** |
-| `npm run build` | Pass (Nitro/PWA, built in 4.35 s) |
-| Local `/` | HTTP 200 |
-| Local `/api/public/health` | HTTP 200, `ok` with admin unconfigured |
-| Local unauthenticated `/api/mia` | HTTP 401 |
-| Local `/api/billing/status` | HTTP 200, capability report |
+| Check                                                                                                                   | Result                                 |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `npx tsc --noEmit`                                                                                                      | Pass                                   |
+| `npx eslint` on changed files                                                                                           | Pass                                   |
+| `npx prettier --write` on changed files                                                                                 | Pass                                   |
+| `npx vitest run src/test/mmi-retrieval.test.ts`                                                                         | 12 passed                              |
+| `npx vitest run src/test/mmi-router.test.ts`                                                                            | 5 passed                               |
+| `npx vitest run src/test/ai-api-routes.test.ts`                                                                         | 19 passed                              |
+| `npx vitest run src/test/mmi-parent.test.ts`                                                                            | 12 passed                              |
+| `npx vitest run src/test/mmi-orchestrator.test.ts`                                                                      | 4 passed                               |
+| `npx vitest run src/test/mmi-candidate-corpus.test.ts`                                                                  | 4 passed                               |
+| `npm test`                                                                                                              | **92 files, 555 tests passed**         |
+| `npm run build`                                                                                                         | Pass (Nitro/PWA, built in 4.99 s)      |
+| Local `/`, `/auth`, `/premium`, `/admin`, `/chat`, `/coach`, `/pantry`, `/settings`, `/onboarding`, `/recipes`, `/scan` | HTTP 200                               |
+| Local `/api/health`                                                                                                     | HTTP 200, `status=pass`                |
+| Local `/`                                                                                                               | HTTP 200                               |
+| Local `/api/public/health`                                                                                              | HTTP 200, `ok` with admin unconfigured |
+| Local unauthenticated `/api/mia`                                                                                        | HTTP 401                               |
+| Local `/api/billing/status`                                                                                             | HTTP 200, capability report            |
 
 ### Failed / not run
 
-| Check | Status |
-|---|---|
-| Hosted Lovable AI baseline | Not run (no live token/deployment) |
-| Human evaluation of 1,000 cases | Not run (requires named human reviewer) |
-| Real Instagram in-app browser | Not run (no Instagram browser) |
-| Real Android camera/permissions | Not run (no device/emulator) |
-| External Chrome intent redirects | Not run (no device) |
-| RevenueCat/Whop live purchase | Not run |
-| Production Firestore health | Blocked by quota |
-| Production deployment | Not performed (not authorised) |
+| Check                            | Status                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| Hosted Lovable AI baseline       | Not run (no live token/deployment)                                       |
+| Human evaluation of 1,100 cases  | Not run (requires named human reviewer)                                  |
+| Real Instagram in-app browser    | Not run (no Instagram browser)                                           |
+| Real Android camera/permissions  | Not run (no device/emulator)                                             |
+| External Chrome intent redirects | Not run (no device)                                                      |
+| RevenueCat/Whop live purchase    | Not run                                                                  |
+| Production Firestore health      | Blocked by quota                                                         |
+| Live Lovable parent call         | Not run (no credential in this environment)                              |
+| Full-repo ESLint                 | 82 pre-existing formatting errors in unrelated files; changed files pass |
+| Production deployment            | Not performed (not authorised)                                           |
 
 No test was reported as passed when it was not run.
 
@@ -151,7 +188,7 @@ No test was reported as passed when it was not run.
 ## 6. Remaining issues
 
 1. **Restore Firestore quota** and deploy the bounded-query fixes.
-2. **Human-review** the 1,000 evaluation cases; approval stays at 0 until then.
+2. **Human-review** the 1,100 evaluation cases; approval stays at 0 until then.
 3. **Legal review** the CC BY-SA 4.0 training corpus.
 4. **GPU/hosted inference budget** before 7B/14B training or owned-model rollout.
 5. **Device-lab verification** for Instagram in-app browser, Android camera and external Chrome intents.
@@ -159,6 +196,9 @@ No test was reported as passed when it was not run.
 7. **Recipe content review**: the 35 retrieval recipes are generated, not human-tested.
 8. **Nutrition/substitution/meal-plan deterministic data** is not implemented; those tasks correctly fall back to AI.
 9. **No owned model is promoted**; `approvedModels=0`, `productionRoutes=0`.
+10. **Live parent provider** latency, rate-limit and output quality remain unmeasured.
+11. **Teacher pipeline** has generated no candidates because no parent key is available.
+12. **Full-repo ESLint** has pre-existing formatting debt outside the changed files.
 
 ---
 
@@ -166,9 +206,9 @@ No test was reported as passed when it was not run.
 
 - Branch: `feat/production-readiness`
 - Production build: **passes locally**
-- Tests: **535 passed / 90 files**
+- Tests: **557 passed / 92 files**
 - TypeScript: **passes**
-- ESLint: **passes** on changed files
+- ESLint: **passes** on changed files; full repo has pre-existing formatting errors
 - Deployment: **not performed**
 - Reason: no explicit deployment authorisation, no Vercel token in this environment, and production Firestore quota is exhausted.
 
@@ -200,4 +240,4 @@ Then redeploy the previous Vercel deployment if needed. No database migration, R
 
 ## 9. Final status
 
-The deterministic MMI router/retrieval work is implemented, test-covered and build-clean. It improves cost and safety for accepted recipe and food-safety questions while preserving the existing Lovable AI fallback. The owned MMI model, human-verified evaluation and production deployment remain blocked by the issues above. No unverified claim of production readiness is made.
+The deterministic MMI router/retrieval work and the parent-AI orchestration layer are implemented, test-covered and build-clean. Mia now prefers deterministic answers, then the existing parent provider, with review, retry limits and safe fallback. Teacher candidates cannot enter training without named human approval. The owned MMI model, human-verified evaluation, live parent testing and production deployment remain blocked by the issues above. No unverified claim of production readiness is made.

@@ -71,7 +71,7 @@ The owned MMI model is still **not promoted**. The evaluation corpus has **0 hum
 ### P1 — No human-verified evaluation data
 
 **Symptom:** the promotion dashboard reports 0 approved models and 0 production routes.  
-**Root cause:** `data/mmi/eval-candidates.jsonl` has 1,000 machine-generated cases with `verifiedBy: ""` and `reviewStatus: "pending-human-review"`. No human review has been completed.  
+**Root cause:** `data/mmi/eval-candidates.jsonl` now has 1,100 machine-generated cases (100 adversarial; the original audit counted 1,000) with `verifiedBy: ""` and `reviewStatus: "pending-human-review"`. No human review has been completed.  
 **Fix in branch:** none claimed. The review script exists (`scripts/mmi/review_eval_cases.mjs`), but running it requires a named human reviewer.  
 **Remaining:** human review, adjudication and a signed evaluation report.
 
@@ -104,7 +104,7 @@ The owned MMI model is still **not promoted**. The evaluation corpus has **0 hum
 | Raw Wikibooks corpus | 100 records |
 | Validated Wikibooks corpus | 76 records, machine-checked |
 | Pilot accepted structured recipes | 35 records (`data/mmi/validated/pilot-100-accepted.jsonl`) |
-| Evaluation candidates | 1,000, **0 human-verified** |
+| Evaluation candidates | 1,100, **0 human-verified** |
 | Experimental adapter | Qwen2.5-0.5B food LoRA, 40 CPU steps, 4.2 MB |
 | Held-out loss | base 2.1737 → LoRA 1.9196 (11.7% relative reduction) |
 | 0.5B 48-token CPU benchmark | 12/12 pass, p95 7.7 s (latency experiment only) |

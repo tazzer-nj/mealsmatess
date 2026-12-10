@@ -9,6 +9,11 @@ export type MmiRetrievalIntent =
 export type MmiRetrievalContext = {
   preferences?: FoodPreferences | null;
   pantry?: string[];
+  recipe?: {
+    name?: string;
+    servings?: number;
+    ingredients?: string[];
+  } | null;
 };
 
 export type MmiRetrievalSafety = {

@@ -8,6 +8,10 @@
 
 The TypeScript MMI path now has a central router at `src/lib/mmi/router.server.ts`. It answers only high-confidence accepted-recipe and food-safety questions, applies `evaluateRecipeAllergens`, and falls through to Mia's existing AI provider for unsupported or low-confidence requests. Deterministic answers run before AI credit consumption. See `docs/MMI_ARCHITECTURE.md`, `docs/MMI_API_DOCUMENTATION.md` and `docs/MMI_FINAL_REPORT.md`.
 
+## Parent AI orchestration (2026-12-03)
+
+`src/lib/mmi/parent/` adds the Lovable parent adapter, task classifier, capability selector, orchestrator, response reviewer, fallback manager, telemetry and teacher pipeline. Mia now tries deterministic MMI first, then the parent provider, with review and bounded fallback. The parent path uses the existing provider chain; no new backend was introduced. Details: `docs/MMI_PARENT_AI_ARCHITECTURE.md`, `docs/MMI_TEACHER_PIPELINE.md`, `docs/MMI_SECURITY_AUDIT.md` and `docs/MMI_PERFORMANCE_REPORT.md`.
+
 ---
 
 ## Phase 3 progress (2026-12-10, zero-budget CPU experiment)

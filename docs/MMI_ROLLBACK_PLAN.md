@@ -90,3 +90,29 @@ curl -fsS https://mealsmates.site/api/public/health
 ```
 
 A rollback is complete only when Mia returns an AI answer for a normal question and no deterministic `mmi` metadata is present.
+
+
+## 6. Parent AI rollback (2026-12-03 follow-up)
+
+| Control | Effect |
+|---|---|
+| Remove or rotate `LOVABLE_API_KEY` | Parent calls fail closed; deterministic answers still work |
+| `MMI_RETRIEVAL_ENABLED=false` | Skip deterministic router; use existing AI path |
+| `MMI_PARENT_MAX_RETRIES=0` | Disable retries |
+| `MMI_SHADOW_ENABLED=false` | Disable shadow comparison |
+| Revert parent orchestrator commit | Restore previous `generateAiText` call path |
+| Disable teacher npm script | No teacher candidates generated |
+
+Parent modules are isolated to:
+
+- `src/lib/mmi/parent/`
+- `src/lib/mmi/capabilities.ts`
+- `src/lib/mmi/ingredients.ts`
+- `src/lib/mmi/specialists.server.ts`
+- `src/lib/mmi-status.functions.ts`
+- `src/routes/api/mia.ts`
+- `src/components/admin/mmi-tab.tsx`
+- `src/routes/admin.tsx`
+- MMI tests and docs
+
+No Firestore schema, RevenueCat, Whop or Firebase Auth change is involved. Reverting does not delete user data or existing themes.

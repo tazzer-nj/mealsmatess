@@ -72,7 +72,7 @@ Optional `quota` is returned after AI credit consumption, as before.
 
 ### `mmi.task`
 
-One of the 20 MMI task families plus a food-safety route in `src/lib/mmi/router.server.ts`.
+One of the 21 typed task routes in `src/lib/mmi/router.server.ts`, including food safety.
 
 ### Errors
 
@@ -162,3 +162,33 @@ The client (`src/components/mia-provider.tsx`) does not decrement local free quo
 - `mmi` is additive.
 - Streaming responses preserve `mmi` without breaking clients that only read `reply`.
 - Setting `MMI_RETRIEVAL_ENABLED=false` restores the previous AI-only path.
+
+
+## Parent orchestration (2026-12-03 follow-up)
+
+`/api/mia` now uses `orchestrateParentReply()` after deterministic routing declines.
+
+- Authentication and rate limiting still run first.
+- Deterministic/retrieval answers still skip AI credit.
+- Parent-required tasks call the existing provider adapter.
+- Parent output is reviewed before return.
+- Retryable failures are capped by `MMI_PARENT_MAX_RETRIES` (0–2).
+- A failed parent returns a safe fallback or a bounded 502/503, never a blank reply or provider detail.
+- Streaming uses `streamParentReply()` and preserves the existing SSE frames.
+
+Optional recipe context for deterministic specialists:
+
+```json
+{
+  "message": "Double this recipe",
+  "recipe": {
+    "name": "Test bake",
+    "servings": 4,
+    "steps": ["Mix", "Bake"],
+    "step": 0,
+    "ingredients": ["500 g beef mince", "2 eggs", "1 cup rice"]
+  }
+}
+```
+
+With ingredients supplied, scaling and shopping-list tasks answer deterministically and do not consume AI credit.

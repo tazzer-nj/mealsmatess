@@ -8,7 +8,10 @@ import {
   MIA_FREE_LIMIT_ERROR_CODE,
   MIA_FREE_LIMIT_MESSAGE,
 } from "@/lib/freemium";
-import { generateAiText, streamAiText } from "@/lib/ai-engine.server";
+import {
+  orchestrateParentReply,
+  streamParentReply,
+} from "@/lib/mmi/parent/parent-orchestrator.server";
 import { enforceAiRateLimit } from "@/server/ai-rate-limit";
 import { authenticateApiRequest } from "@/server/authenticated-api";
 import { withTimeout } from "@/lib/async-timeout";
@@ -36,6 +39,8 @@ const InputSchema = z
         name: z.string().max(200),
         steps: z.array(z.string().max(1000)).min(1).max(40),
         step: z.number().int().min(0).max(39),
+        servings: z.number().positive().max(100).optional(),
+        ingredients: z.array(z.string().max(300)).max(100).optional(),
       })
       .refine((recipe) => recipe.step < recipe.steps.length, "Invalid recipe step")
       .optional(),
@@ -270,6 +275,13 @@ export const Route = createFileRoute("/api/mia")({
               pantry: pantryList.map((item: { name?: unknown }) =>
                 String(item.name ?? "").slice(0, 120),
               ),
+              recipe: input.recipe
+                ? {
+                    name: input.recipe.name,
+                    servings: input.recipe.servings,
+                    ingredients: input.recipe.ingredients,
+                  }
+                : null,
             });
             if (mmi.intercept && mmi.reply) {
               void runMiaShadow({ messages, instructions: lastUserMessage });
@@ -355,12 +367,12 @@ export const Route = createFileRoute("/api/mia")({
               async start(controller) {
                 let fullReply = "";
                 try {
-                  for await (const delta of streamAiText({
+                  for await (const delta of streamParentReply({
                     feature: "chat.mia",
+                    message: lastUserMessage,
                     instructions,
                     messages,
                     timeoutMs: 35_000,
-                    maxRetries: 0,
                   })) {
                     fullReply += delta;
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
@@ -376,10 +388,15 @@ export const Route = createFileRoute("/api/mia")({
                     ),
                   );
                 } catch (err) {
-                  const message =
-                    err instanceof Error ? err.message : "Mia couldn't respond right now.";
+                  console.warn("[Mia API] stream failed", {
+                    name: err instanceof Error ? err.name : "UnknownError",
+                  });
                   controller.enqueue(
-                    encoder.encode(`data: ${JSON.stringify({ error: message })}\n\n`),
+                    encoder.encode(
+                      `data: ${JSON.stringify({
+                        error: "Mia couldn't respond right now. Please try again.",
+                      })}\n\n`,
+                    ),
                   );
                 } finally {
                   controller.close();
@@ -396,16 +413,31 @@ export const Route = createFileRoute("/api/mia")({
             });
           }
 
-          const reply = await generateAiText({
+          const parent = await orchestrateParentReply({
             feature: "chat.mia",
+            message: lastUserMessage,
             instructions,
             messages,
+            context: {
+              preferences: profile?.preferences ?? null,
+              pantry: pantryList.map((item: { name?: unknown }) =>
+                String(item.name ?? "").slice(0, 120),
+              ),
+              recipe: input.recipe
+                ? {
+                    name: input.recipe.name,
+                    servings: input.recipe.servings,
+                    ingredients: input.recipe.ingredients,
+                  }
+                : null,
+            },
             timeoutMs: 35_000,
-            maxRetries: 0,
+            allowDeterministic: false,
+            throwOnProviderFailure: true,
           });
           void runMiaShadow({ messages, instructions });
           return Response.json({
-            reply,
+            reply: parent.reply,
             ...(freeQuota ? { quota: freeQuota } : {}),
           });
         } catch (error) {

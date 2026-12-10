@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 import torch
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, PeftModel, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
@@ -90,6 +90,17 @@ def main() -> None:
         default="Training text provenance must be reviewed before commercial deployment.",
     )
     parser.add_argument("--status", default="experimental")
+    parser.add_argument(
+        "--resume-from-checkpoint",
+        default="",
+        help="Adapter checkpoint directory to continue training from.",
+    )
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=0,
+        help="Save an adapter checkpoint every N optimizer steps (0 disables).",
+    )
     args = parser.parse_args()
 
     torch.set_num_threads(args.threads)
@@ -115,7 +126,12 @@ def main() -> None:
         task_type="CAUSAL_LM",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
     )
-    model = get_peft_model(model, lora)
+    if args.resume_from_checkpoint:
+        model = PeftModel.from_pretrained(
+            model, args.resume_from_checkpoint, is_trainable=True
+        )
+    else:
+        model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
     examples = load_examples(Path(args.data), "train", 10_000)
@@ -129,11 +145,19 @@ def main() -> None:
         [parameter for parameter in model.parameters() if parameter.requires_grad],
         lr=args.lr,
     )
+    output_dir = Path(args.output)
     model.train()
     started = time.perf_counter()
     history = []
     running_loss = 0.0
     step = 0
+    if args.resume_from_checkpoint:
+        state_path = Path(args.resume_from_checkpoint) / "training-state.json"
+        if state_path.exists():
+            state = json.loads(state_path.read_text())
+            step = int(state.get("step", 0))
+            history = list(state.get("history", []))
+            print(json.dumps({"resumedFrom": args.resume_from_checkpoint, "step": step}), flush=True)
     micro = 0
     optimizer.zero_grad(set_to_none=True)
     while step < args.max_steps:
@@ -162,10 +186,18 @@ def main() -> None:
                 }
                 history.append(record)
                 print(json.dumps(record), flush=True)
+            if args.checkpoint_every > 0 and step % args.checkpoint_every == 0:
+                checkpoint = output_dir / f"checkpoint-{step}"
+                checkpoint.mkdir(parents=True, exist_ok=True)
+                model.save_pretrained(checkpoint)
+                tokenizer.save_pretrained(checkpoint)
+                (checkpoint / "training-state.json").write_text(
+                    json.dumps({"step": step, "history": history}, indent=2) + "\n"
+                )
             if step >= args.max_steps:
                 break
 
-    output = Path(args.output)
+    output = output_dir
     output.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(output)
     tokenizer.save_pretrained(output)

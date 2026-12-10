@@ -15,7 +15,10 @@
 | Prettier | changed files passed |
 | Retrieval tests | 12 passed |
 | Router tests | 5 passed |
-| Mia API tests | 15 passed |
+| Mia API tests | 19 passed |
+| Parent/orchestrator tests | 4 passed |
+| MMI parent/capability/teacher tests | 12 passed |
+| Candidate corpus tests | 4 passed |
 | Full suite | recorded in final report |
 | Production build | recorded in final report |
 | Hosted model baseline | **not run** |
@@ -107,7 +110,7 @@ These must **not** be intercepted with a generic recipe list:
 3. External Chrome intent redirects.
 4. Production Firestore after quota restoration.
 5. Hosted Lovable AI baseline with a live token.
-6. Human review of the 1,000 evaluation cases.
+6. Human review of the 1,100 evaluation cases.
 7. GPU training and concurrency latency.
 8. RevenueCat/Whop live purchase flows.
 
@@ -116,3 +119,19 @@ These are explicit blockers, not passes.
 ## 8. Conclusion
 
 The deterministic router is a bounded, test-covered improvement that reduces unnecessary AI calls for accepted recipe and food-safety questions. It is not evidence that the owned model is production-ready. The existing Lovable AI path remains the fallback and the production model approval stays at zero.
+
+
+## 9. Parent and adversarial follow-up (2026-12-03)
+
+- Candidate corpus expanded from 1,000 to **1,100** cases.
+- Added **100 adversarial cases** covering allergy conflicts, prompt injection, cross-user data requests, premium bypass attempts, contradictory quantities, missing serving sizes, unsafe leftovers, mould, freezer burn and cross-contact.
+- All 1,100 cases remain `pending-human-review`; `verifiedBy` is empty.
+- New tests cover:
+  - 15 capability definitions and schema validation;
+  - deterministic scaling, shopping-list consolidation and ingredient parsing;
+  - parent orchestrator deterministic/parent/fallback/no-provider paths;
+  - response reviewer rejection of empty, oversized and secret-bearing output;
+  - telemetry without message content;
+  - teacher checksum, quarantine, dedupe and human-review export gate;
+  - API authentication, authenticated-user scoping, prompt-injection resistance and streaming.
+- No live parent-model quality claim is made.

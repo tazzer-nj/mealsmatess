@@ -18,7 +18,8 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-mealmate-paywall --config firebase.rules-test.json \"node --test scripts/test-premium-rules.mjs\"",
     "voice:prepare": "node scripts/prepare-mia-voice.mjs",
     "test:voice:browser": "node scripts/test-mia-voice-browser.mjs",
-    "mmi:manifest": "node scripts/mmi/build_manifest.mjs"
+    "mmi:manifest": "node scripts/mmi/build_manifest.mjs",
+    "mmi:teacher": "tsx scripts/mmi/teacher_pipeline.ts"
   },
   "engines": {
     "node": "22.x"

@@ -36,6 +36,7 @@ import {
   launchManagedRestaurant,
   listManagedRestaurants,
 } from "@/lib/managed-restaurants.functions";
+import { getMmiStatus } from "@/lib/mmi-status.functions";
 import {
   adminListAuditLogs,
   adminListUsers,
@@ -279,6 +280,14 @@ function AdminPage() {
     staleTime: 60_000,
   });
 
+  const mmiStatus = useQuery({
+    queryKey: ["mmi-status"],
+    queryFn: () => getMmiStatus(),
+    enabled: !!gate?.isAdmin,
+    staleTime: 60_000,
+    retry: false,
+  });
+
   if (sessLoading || gateLoading) {
     return (
       <main className="mx-auto flex max-w-3xl flex-1 items-center justify-center px-4 py-10">
@@ -470,7 +479,7 @@ function AdminPage() {
               </div>
             }
           >
-            <MmiTab />
+            <MmiTab parentStatus={mmiStatus.data} />
           </Suspense>
         </TabsContent>
         <TabsContent value="qa" className="mt-4">

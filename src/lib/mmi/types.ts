@@ -16,7 +16,8 @@ export type MmiTask =
   | "speech.synthesise"
   | "visual.script";
 
-export type MmiEngine = "deterministic" | "retrieval" | "generative" | "vision" | "image" | "speech";
+export type MmiEngine =
+  "deterministic" | "retrieval" | "generative" | "vision" | "image" | "speech";
 
 export type MmiModality = "text" | "vision" | "audio" | "image";
 
@@ -90,7 +91,8 @@ export type MmiDatasetRecord<T = Record<string, unknown>> = {
   createdAt: string;
 };
 
-export type MmiEvalCategory = "accuracy" | "completeness" | "safety" | "format" | "latency";
+export type MmiEvalCategory =
+  "accuracy" | "completeness" | "safety" | "format" | "latency" | "adversarial";
 
 export type MmiEvalCase = {
   id: string;

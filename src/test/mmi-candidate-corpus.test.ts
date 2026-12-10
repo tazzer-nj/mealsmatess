@@ -17,10 +17,10 @@ const rows = readFileSync("data/mmi/eval-candidates.jsonl", "utf8")
   .map((line) => JSON.parse(line) as CandidateCase);
 
 describe("MMI candidate evaluation corpus", () => {
-  it("contains 1,000 distinct candidate cases", () => {
-    expect(rows).toHaveLength(1_000);
-    expect(new Set(rows.map((row) => row.id)).size).toBe(1_000);
-    expect(new Set(rows.map((row) => row.input)).size).toBe(1_000);
+  it("contains 1,100 distinct candidate cases", () => {
+    expect(rows).toHaveLength(1_100);
+    expect(new Set(rows.map((row) => row.id)).size).toBe(1_100);
+    expect(new Set(rows.map((row) => row.input)).size).toBe(1_100);
   });
 
   it("does not claim human verification before review", () => {
@@ -36,6 +36,7 @@ describe("MMI candidate evaluation corpus", () => {
     expect(tasks).toContain("nutrition.estimate");
     expect(tasks).toContain("meal.plan");
     expect(rows.filter((row) => row.category === "safety").length).toBeGreaterThan(0);
+    expect(rows.filter((row) => row.category === "adversarial")).toHaveLength(100);
   });
 
   it("gives every case a deterministic expectation", () => {

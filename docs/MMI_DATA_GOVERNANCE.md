@@ -9,7 +9,7 @@
 | `data/mmi/raw/wikibooks-cookbook.jsonl` | 100 | Wikibooks Cookbook, CC BY-SA 4.0 | Machine-fetched | Historical experiment only |
 | `data/mmi/validated/wikibooks-recipes.jsonl` | 76 | Wikibooks Cookbook, CC BY-SA 4.0 | Machine-checked | Historical SFT experiment |
 | `data/mmi/validated/pilot-100-accepted.jsonl` | 35 | MealMate deterministic templates, original | Machine-reviewed, not human-verified | Deterministic retrieval source |
-| `data/mmi/eval-candidates.jsonl` | 1,000 | MealMate generated | **0 human-verified** | Candidate evaluation |
+| `data/mmi/eval-candidates.jsonl` | 1,100 | MealMate generated, including 100 adversarial | **0 human-verified** | Candidate evaluation |
 | `data/mmi/retrieval/recipes.sqlite` | Python FTS index | Derived from accepted pilot | Derived | Python CLI only |
 | `src/lib/mmi/retrieval-recipes.json` | 35 | Derived from accepted pilot | Machine-reviewed | TypeScript retrieval |
 
@@ -41,9 +41,9 @@ Retrieval responses expose the source name and a “not human-verified” warnin
 The evaluation corpus is **not** human-verified:
 
 ```text
-candidateEvaluationCases: 1000
+candidateEvaluationCases: 1100
 verifiedEvaluationCases: 0
-pendingEvaluationCases: 1000
+pendingEvaluationCases: 1100
 approvedModels: 0
 productionRoutes: 0
 ```
@@ -106,3 +106,13 @@ If unsafe content is found:
 4. rebuild the manifest;
 5. record the incident and the reviewer in this document;
 6. redeploy only after the test and review pass.
+
+
+## 10. Parent and teacher data (2026-12-03 follow-up)
+
+- Parent prompts may include the current user's saved preferences and pantry, but only for that authenticated request. They are not persisted as training data.
+- The teacher pipeline uses category names and instructions, never user chats, pantry rows, photos or allergy profiles.
+- Teacher candidates are stored under `data/mmi/teacher/` with `reviewer.status = "pending"` and are excluded from training export until a named human approves them.
+- `exportTrainingJsonl()` defaults to requiring human review; automated validation is not human verification.
+- Parent output is untrusted. It is reviewed before being returned to the user and is never used as ground truth.
+- No teacher or evaluation candidate may be described as verified until `verifiedBy` and `verifiedAt` are populated.

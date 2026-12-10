@@ -1,6 +1,7 @@
 import { Cpu, Database, FlaskConical, ShieldCheck } from "lucide-react";
 import { MMI_MODELS, MMI_TASK_ROUTES } from "@/lib/mmi/registry";
 import { DEFAULT_PROMOTION_THRESHOLDS } from "@/lib/mmi/evaluation";
+import type { MmiStatus } from "@/lib/mmi-status.functions";
 import manifest from "../../../data/mmi/manifest.json";
 
 const latest = (needle: string) =>
@@ -24,7 +25,7 @@ const READINESS = {
   approvedModels: manifest.approvedModels,
 };
 
-export function MmiTab() {
+export function MmiTab({ parentStatus }: { parentStatus?: MmiStatus | null }) {
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-950">
@@ -35,6 +36,88 @@ export function MmiTab() {
           continue to use the existing Gemini/Lovable/Vercel Gateway path.
         </p>
       </div>
+
+      {parentStatus ? (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="font-display text-lg">Parent intelligence and router</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Live, privacy-safe status from this server instance. No message text or secrets are
+                shown.
+              </p>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                parentStatus.provider.configured
+                  ? "bg-emerald-100 text-emerald-900"
+                  : "bg-amber-100 text-amber-950"
+              }`}
+            >
+              {parentStatus.provider.configured ? "Parent configured" : "Parent not configured"}
+            </span>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg bg-muted/40 p-3 text-xs">
+              <p className="text-muted-foreground">Provider</p>
+              <p className="mt-1 font-medium">{parentStatus.provider.label || "none"}</p>
+              <p className="mt-1 text-muted-foreground">
+                {parentStatus.provider.model || "no model"}
+              </p>
+            </div>
+            <div className="rounded-lg bg-muted/40 p-3 text-xs">
+              <p className="text-muted-foreground">Router</p>
+              <p className="mt-1 font-medium">
+                {parentStatus.routerEnabled ? "deterministic enabled" : "deterministic disabled"}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                {parentStatus.capabilities.length} capabilities
+              </p>
+            </div>
+            <div className="rounded-lg bg-muted/40 p-3 text-xs">
+              <p className="text-muted-foreground">Requests this instance</p>
+              <p className="mt-1 font-medium tabular-nums">{parentStatus.telemetry.requests}</p>
+              <p className="mt-1 text-muted-foreground">
+                {parentStatus.telemetry.deterministic} MMI · {parentStatus.telemetry.parent} parent
+              </p>
+            </div>
+            <div className="rounded-lg bg-muted/40 p-3 text-xs">
+              <p className="text-muted-foreground">Fallbacks / errors</p>
+              <p className="mt-1 font-medium tabular-nums">
+                {parentStatus.telemetry.fallback} / {parentStatus.telemetry.errors}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                avg {parentStatus.telemetry.averageLatencyMs}ms · max{" "}
+                {parentStatus.telemetry.maxLatencyMs}ms
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="border-b border-border text-muted-foreground">
+                <tr>
+                  <th className="pb-2 pr-3 font-medium">Capability</th>
+                  <th className="pb-2 pr-3 font-medium">Mode</th>
+                  <th className="pb-2 pr-3 font-medium">Safety critical</th>
+                  <th className="pb-2 pr-3 font-medium">User context</th>
+                  <th className="pb-2 font-medium">Tasks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parentStatus.capabilities.map((capability) => (
+                  <tr key={capability.id} className="border-b border-border/60 last:border-0">
+                    <td className="py-2 pr-3 font-medium">{capability.label}</td>
+                    <td className="py-2 pr-3">{capability.mode}</td>
+                    <td className="py-2 pr-3">{capability.safetyCritical ? "yes" : "no"}</td>
+                    <td className="py-2 pr-3">{capability.requiresUserContext ? "yes" : "no"}</td>
+                    <td className="py-2">{capability.tasks.join(", ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -120,12 +203,12 @@ export function MmiTab() {
                     {benchmark.passed}/{benchmark.totalCases}
                   </td>
                   <td className="py-2 pr-3 tabular-nums">
-                    {(benchmark.p95LatencyMs / 1000).toFixed(1)}s
+                    {((benchmark.p95LatencyMs ?? 0) / 1000).toFixed(1)}s
                   </td>
                   <td className="py-2 pr-3 tabular-nums">
-                    {(benchmark.meanLatencyMs / 1000).toFixed(1)}s
+                    {((benchmark.meanLatencyMs ?? 0) / 1000).toFixed(1)}s
                   </td>
-                  <td className="py-2 tabular-nums">${benchmark.costUsd.toFixed(2)}</td>
+                  <td className="py-2 tabular-nums">${(benchmark.costUsd ?? 0).toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -140,12 +223,17 @@ export function MmiTab() {
             <p className="font-medium">SFT dataset</p>
             {dataset ? (
               <ul className="mt-2 space-y-1 text-muted-foreground">
-                <li>{dataset.validatedRecords} validated recipes · {dataset.rejectedRecords} rejected</li>
+                <li>
+                  {dataset.validatedRecords} validated recipes · {dataset.rejectedRecords} rejected
+                </li>
                 <li>
                   Splits: {dataset.splits.train} train / {dataset.splits.validation} validation /{" "}
                   {dataset.splits.test} test
                 </li>
-                <li>{dataset.sftExamples.train} train examples · {dataset.sftExamples.test} test examples</li>
+                <li>
+                  {dataset.sftExamples.train} train examples · {dataset.sftExamples.test} test
+                  examples
+                </li>
                 <li>
                   Source: {dataset.source.name} ({dataset.source.license.toUpperCase()})
                 </li>
@@ -184,7 +272,7 @@ export function MmiTab() {
         {lora48 ? (
           <p className="mt-1 text-xs text-muted-foreground">
             48-token adapter run: {lora48.passed}/{lora48.totalCases}; p95{" "}
-            {(lora48.p95LatencyMs / 1000).toFixed(1)}s.
+            {((lora48.p95LatencyMs ?? 0) / 1000).toFixed(1)}s.
           </p>
         ) : null}
       </section>

@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-10T18:07:43.119Z",
-  "candidateEvaluationCases": 1000,
+  "generatedAt": "2026-12-10T23:40:01.540Z",
+  "candidateEvaluationCases": 1100,
   "verifiedEvaluationCases": 0,
-  "pendingEvaluationCases": 1000,
+  "pendingEvaluationCases": 1100,
   "approvedModels": 0,
   "productionRoutes": 0,
   "datasets": {
@@ -91,6 +91,23 @@
     }
   ],
   "benchmarks": [
+    {
+      "file": "data/mmi/results/historical-lora-64tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+      "generatedAt": "2026-12-10T20:29:48Z",
+      "loadMs": 1105,
+      "totalCases": 12,
+      "passed": 6,
+      "failed": 6,
+      "passRate": 0.5,
+      "p95LatencyMs": 10470,
+      "meanLatencyMs": 9137,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "2bfe3a17f750a245cb343dd007ce8aa4339ef72e5292f745c90b05d3c5890f4d"
+    },
     {
       "file": "data/mmi/results/local-qwen2.5-0.5b-base-48tok-cpu.json",
       "model": "qwen2.5-0.5b-instruct",
@@ -243,9 +260,103 @@
       "costUsd": 0,
       "note": "Local CPU benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
       "checksumSha256": "ab0e1ce8d29bcf08cb0c45ea91cdcaddc05c606834fa21efb34251b49990b63a"
+    },
+    {
+      "file": "data/mmi/results/phase2-comparison.json",
+      "checksumSha256": "c7f78859aa1a23b0e3435f8ad87229bb87aff45c1ae7ceafff774c7dd36cebf9"
+    },
+    {
+      "file": "data/mmi/results/pilot-base-64tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "generatedAt": "2026-12-10T19:50:58Z",
+      "loadMs": 906,
+      "totalCases": 12,
+      "passed": 9,
+      "failed": 3,
+      "passRate": 0.75,
+      "p95LatencyMs": 10143,
+      "meanLatencyMs": 9721.5,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "e6d313775240510b04acb758a474a3bb4cb00b913d0dffe484a0f1130b44b458"
+    },
+    {
+      "file": "data/mmi/results/pilot-lora-64tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-pilot-lora",
+      "generatedAt": "2026-12-10T19:52:33Z",
+      "loadMs": 918,
+      "totalCases": 12,
+      "passed": 9,
+      "failed": 3,
+      "passRate": 0.75,
+      "p95LatencyMs": 10210,
+      "meanLatencyMs": 7525.7,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "fc65c5002c82fc325ba35e2f7920f8e1ddbb2e932f9ca680750816e2218db328"
+    },
+    {
+      "file": "data/mmi/results/pilot-retrieval-12.json",
+      "model": "retrieval-enhanced-mmi",
+      "adapter": null,
+      "generatedAt": "2026-12-10T20:27:51Z",
+      "totalCases": 12,
+      "passed": 11,
+      "failed": 1,
+      "passRate": 0.9166666666666666,
+      "meanLatencyMs": 0.89,
+      "p95LatencyMs": 1.14,
+      "hardware": "local CPU, SQLite FTS5",
+      "costUsd": 0,
+      "note": "Deterministic retrieval only. No approved generator and no LLM judge.",
+      "checksumSha256": "b543e62a24d1ec3b38891cc86c0a1907a7c4bb6160c87c48c7e704a094c85192"
     }
   ],
   "lossEvaluations": [
+    {
+      "file": "data/mmi/results/loss-pilot-base-test.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "split": "test",
+      "examples": 1,
+      "meanLoss": 1.3784,
+      "perplexity": 3.9686,
+      "hardware": "local CPU, no GPU"
+    },
+    {
+      "file": "data/mmi/results/loss-pilot-base-validation.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "split": "validation",
+      "examples": 3,
+      "meanLoss": 1.2682,
+      "perplexity": 3.5546,
+      "hardware": "local CPU, no GPU"
+    },
+    {
+      "file": "data/mmi/results/loss-pilot-lora-test.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-pilot-lora",
+      "split": "test",
+      "examples": 1,
+      "meanLoss": 0.8316,
+      "perplexity": 2.297,
+      "hardware": "local CPU, no GPU"
+    },
+    {
+      "file": "data/mmi/results/loss-pilot-lora-validation.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-pilot-lora",
+      "split": "validation",
+      "examples": 3,
+      "meanLoss": 0.9313,
+      "perplexity": 2.5377,
+      "hardware": "local CPU, no GPU"
+    },
     {
       "file": "data/mmi/results/loss-qwen2.5-0.5b-base-test.json",
       "model": "qwen2.5-0.5b-instruct",
