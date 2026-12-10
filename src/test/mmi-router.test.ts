@@ -24,6 +24,24 @@ describe("MMI central router", () => {
     expect(result.engine).toBe("retrieval");
   });
 
+  it("answers scaling deterministically when recipe ingredients are supplied", () => {
+    const result = routeMmiRequest("Double this recipe", {
+      recipe: { servings: 4, ingredients: ["500 g beef mince", "2 eggs"] },
+    });
+    expect(result.task).toBe("recipe.scale");
+    expect(result.intercept).toBe(true);
+    expect(result.status).toBe("answered");
+    expect(result.reply).toContain("1000 g beef mince");
+    expect(result.engine).toBe("deterministic");
+  });
+
+  it("identifies a quantified ingredient without the parent", () => {
+    const result = routeMmiRequest("What is 500 g beef mince?");
+    expect(result.task).toBe("ingredient.identify");
+    expect(result.intercept).toBe(true);
+    expect(result.reply).toContain("beef mince");
+  });
+
   it("does not intercept unsupported or generative tasks", () => {
     for (const message of [
       "How many calories are in bobotie?",

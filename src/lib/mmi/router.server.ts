@@ -1,4 +1,5 @@
 import { answerFoodSafety } from "./food-safety";
+import { runSpecialistCapability } from "./specialists.server";
 import {
   answerMmiRetrieval,
   retrieveMmiRecipesScored,
@@ -80,6 +81,7 @@ export function classifyMmiTask(message: string): MmiRouterTask {
     return "cooking.troubleshoot";
   }
   if (/\b(scale|double|halve|half|servings?|portions?)\b/.test(lower)) return "recipe.scale";
+  if (/^\s*(what is|identify)\s+\d/.test(lower)) return "ingredient.identify";
   if (/\bingredient/.test(lower)) return "recipe.search";
   if (/\b(which cuisine|what cuisine|where .* from)\b/.test(lower)) return "cuisine.identify";
   if (/\b(how long|take to cook|cooking time|prep time)\b/.test(lower)) return "cooking.time";
@@ -214,6 +216,31 @@ export function routeMmiRequest(
         };
       }
 
+      case "recipe.scale":
+      case "shopping.list":
+      case "ingredient.identify": {
+        const answer = runSpecialistCapability(task, message, context);
+        if (!answer) {
+          return fallbackResult(
+            task,
+            started,
+            "No recipe ingredient context was supplied for this deterministic task; Mia's AI provider will answer.",
+          );
+        }
+        return {
+          task,
+          status: "answered",
+          intercept: true,
+          reply: answer.reply,
+          recipeIds: [],
+          confidence: answer.confidence,
+          warnings: ["Calculated from the recipe ingredients supplied by the user."],
+          citations: [],
+          engine: "deterministic",
+          latencyMs: Date.now() - started,
+        };
+      }
+
       case "recipe.generate":
         return fallbackResult(
           task,
@@ -238,9 +265,6 @@ export function routeMmiRequest(
           started,
           "No approved deterministic meal planner is promoted; Mia's AI provider will answer.",
         );
-      case "shopping.list":
-      case "recipe.scale":
-      case "ingredient.identify":
       case "cooking.troubleshoot":
       case "food.product.identify":
       case "food.image.understand":

@@ -14,8 +14,8 @@
 | ESLint | changed files passed |
 | Prettier | changed files passed |
 | Retrieval tests | 12 passed |
-| Router tests | 5 passed |
-| Mia API tests | 19 passed |
+| Router tests | 7 passed |
+| Mia API tests | 21 passed |
 | Parent/orchestrator tests | 4 passed |
 | MMI parent/capability/teacher tests | 12 passed |
 | Candidate corpus tests | 4 passed |

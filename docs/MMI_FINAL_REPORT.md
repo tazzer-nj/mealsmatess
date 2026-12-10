@@ -206,7 +206,7 @@ No test was reported as passed when it was not run.
 
 - Branch: `feat/production-readiness`
 - Production build: **passes locally**
-- Tests: **557 passed / 92 files**
+- Tests: **560 passed / 92 files**
 - TypeScript: **passes**
 - ESLint: **passes** on changed files; full repo has pre-existing formatting errors
 - Deployment: **not performed**

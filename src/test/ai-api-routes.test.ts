@@ -85,6 +85,26 @@ describe("Mia API", () => {
     );
   });
 
+  it("answers recipe scaling deterministically without consuming an AI credit", async () => {
+    const response = await miaPost(
+      request({
+        message: "Double this recipe",
+        recipe: {
+          name: "Test bake",
+          steps: ["Mix", "Bake"],
+          step: 0,
+          servings: 4,
+          ingredients: ["500 g beef mince", "2 eggs"],
+        },
+      }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { reply: string; mmi: { task: string } };
+    expect(body.reply).toContain("1000 g beef mince");
+    expect(body.mmi.task).toBe("recipe.scale");
+    expect(mocks.credit).not.toHaveBeenCalled();
+    expect(mocks.text).not.toHaveBeenCalled();
+  });
   it("answers high-confidence retrieval without consuming an AI credit", async () => {
     const response = await miaPost(
       request({ message: "What ingredients do I need for South African Beef Bobotie?" }),
@@ -189,6 +209,7 @@ describe("Mia API", () => {
 
   it("does not expose provider details in a failed stream", async () => {
     mocks.stream.mockImplementation(async function* () {
+      yield* [];
       throw new Error("private provider request details");
     });
     const response = await miaPost(request({ message: "Help with dinner", stream: true }));
