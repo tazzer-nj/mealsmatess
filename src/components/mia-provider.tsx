@@ -39,6 +39,8 @@ function makeFreeLimitError(quota?: MiaQuotaSnapshot) {
   });
 }
 
+const MIA_HISTORY_TURNS = 16;
+
 function lastConversationStorageKey(uid: string) {
   return `mealmate.mia.lastConversationId.${uid}`;
 }
@@ -294,7 +296,7 @@ export function MiaProvider({ children }: { children: ReactNode }) {
     ) => {
       const messages = history
         .filter((turn) => turn.answer.trim() && !turn.error)
-        .slice(-10)
+        .slice(-MIA_HISTORY_TURNS)
         .flatMap((turn) => [
           { role: "user" as const, content: turn.question.slice(0, 4000) },
           { role: "assistant" as const, content: turn.answer.slice(0, 4000) },

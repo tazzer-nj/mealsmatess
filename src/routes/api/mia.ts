@@ -39,7 +39,7 @@ const InputSchema = z
       .refine((recipe) => recipe.step < recipe.steps.length, "Invalid recipe step")
       .optional(),
     message: z.string().trim().min(1).max(4_000).optional(),
-    messages: z.array(MessageSchema).min(1).max(24).optional(),
+    messages: z.array(MessageSchema).min(1).max(40).optional(),
   })
   .superRefine((input, context) => {
     const messages =
@@ -292,7 +292,11 @@ export const Route = createFileRoute("/api/mia")({
               void runMiaShadow({ messages, instructions: lastUserMessage });
               const payload = {
                 reply: mmiAnswer.reply,
-                mmi: { engine: "retrieval", intent: mmiAnswer.intent, recipeIds: mmiAnswer.recipeIds },
+                mmi: {
+                  engine: "retrieval",
+                  intent: mmiAnswer.intent,
+                  recipeIds: mmiAnswer.recipeIds,
+                },
                 ...(freeQuota ? { quota: freeQuota } : {}),
               };
               if (input.stream) {
