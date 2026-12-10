@@ -1,8 +1,72 @@
 # MealMate Intelligence (MMI)
 
-**Status:** Phase 1 started. This document is the audit, architecture and delivery plan for replacing MealMate's direct dependence on third-party LLM calls with owned data, evaluation and model infrastructure.
+**Status:** Phase 2 in progress. This document is the audit, architecture and delivery plan for replacing MealMate's direct dependence on third-party LLM calls with owned data, evaluation and model infrastructure.
 
 > **Honest status:** no MMI model has been trained or promoted. The registry contains candidates only. The current Gemini/Lovable/Vercel Gateway path remains the production fallback until a candidate passes the gates in this document.
+
+---
+
+## Phase 2 progress (2026-12-10)
+
+### Firestore query and quota fix
+
+The Firestore adapter (`src/server/firebase-admin.ts`) previously fetched an entire collection and filtered, sorted and limited in memory. A `.limit(200)` recipe catalog read could therefore read every recipe document.
+
+The adapter now pushes compatible filters, ordering, offsets, limits and exact counts into Firestore:
+
+- equality, inequality, range and `in` filters are native where Firestore supports them;
+- `orderBy`, `offset` and `limit` are native for fully native queries;
+- exact count queries use Firestore's `count()` aggregation;
+- substring filters (`ilike`/`like`) cannot be native, so they use a bounded 2,000-row scan instead of an unbounded collection read;
+- if a native query fails (for example a missing composite index), the adapter falls back to a bounded scan and logs the failure;
+- all scoped filters are still applied in memory after the query, preserving user ownership checks;
+- new generated recipes store a normalised `name_key`, so duplicate and exact-name lookups use a native equality query before any bounded fuzzy scan. Run `node scripts/mmi/backfill_recipe_name_keys.mjs --dry-run` once against production, then without `--dry-run`, to index existing recipes.
+
+Tests: `src/test/firestore-query-pushdown.test.ts` and the existing `src/test/firebase-admin.test.ts` cover native pushdown, counts, bounds and adapter compatibility.
+
+### Evaluation corpus
+
+`data/mmi/eval-candidates.jsonl` contains **1,000 distinct candidate cases** across recipe generation, substitution, food safety, nutrition, app help, pantry planning and South African food.
+
+**These are not human-verified.** Every case has `verifiedBy: ""` and `reviewStatus: "pending-human-review"`. The promotion gate therefore counts **0 verified cases**. A human must run:
+
+```bash
+node scripts/mmi/review_eval_cases.mjs --limit 25 --reviewer "Reviewer Name"
+```
+
+Only that review writes `verifiedBy`, `verifiedAt` and `reviewStatus: "human-verified"`.
+
+### Local Qwen2.5-7B inference
+
+A real local CPU benchmark was run with `Qwen2.5-7B-Instruct Q4_K_M` (4.4 GB GGUF, 4 CPU threads, 15 GB RAM, no GPU):
+
+- model load: ~3.7 s;
+- 12 candidate cases across the corpus: **12/12 passed** the deterministic expectation checks;
+- p95 latency: **52.7 s**;
+- mean latency: **40.1 s**;
+- completion throughput: about 2.5 tokens/s.
+
+This is a real working model, but it is **not production-ready**: latency is far above the 8 s gate, CPU-only capacity is insufficient, and the cases are not human-verified. No fine-tuning was run because there is no GPU and no approved GPU budget.
+
+Artifacts:
+
+- `scripts/mmi/local_qwen_smoke.py` — one-prompt smoke test.
+- `scripts/mmi/run_local_benchmark.py` — local evaluation runner.
+- `data/mmi/results/local-qwen2.5-7b-q4-smoke-3.json` — 12-case result.
+
+### Hosted baseline
+
+`scripts/mmi/run_hosted_benchmark.mjs` is ready to compare the same cases against the current hosted Mia endpoint. It requires a short-lived Firebase ID token and a deployed endpoint.
+
+The hosted baseline has **not** been run: no provider key is configured locally, the production Firestore quota is exhausted, and the query fix has not been deployed. No hosted benchmark numbers are claimed.
+
+### Remaining Phase 2 blockers
+
+1. Deploy the Firestore query fix (requires deployment authorisation).
+2. Restore or raise Firestore quota; finish removing remaining unbounded reads (notably admin favorite aggregation).
+3. Have a human review the 1,000 candidate cases.
+4. Run the hosted baseline with a valid test token.
+5. Approve a GPU budget before any QLoRA training or 7B production evaluation.
 
 ---
 

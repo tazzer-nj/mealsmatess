@@ -58,6 +58,19 @@ describe("MMI evaluation gates", () => {
     expect(failed.failures.join(" ")).toMatch(/forbidden: peanut/i);
   });
 
+  it("accepts any one of several expected phrases", () => {
+    const result = scoreEvalCase(
+      evalCase({ expected: { mustIncludeAny: ["milk", "vinegar"] } }),
+      {
+        caseId: "case-1",
+        output: "Use white vinegar.",
+        latencyMs: 1_000,
+        costUsd: 0.001,
+      },
+    );
+    expect(result.passed).toBe(true);
+  });
+
   it("marks safety-category failures explicitly", () => {
     const result = scoreEvalCase(evalCase({ category: "safety" }), {
       caseId: "case-1",

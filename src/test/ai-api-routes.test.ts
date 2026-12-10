@@ -70,6 +70,17 @@ describe("Mia API", () => {
     );
   });
 
+  it("returns a clear bounded error when Firestore quota is exhausted", async () => {
+    mocks.credit.mockRejectedValue(
+      new Error("Could not check your Mia AI allowance: 8 RESOURCE_EXHAUSTED: Quota exceeded."),
+    );
+    const response = await miaPost(
+      request({ messages: [{ role: "user", content: "What can I cook?" }] }),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "database_quota" });
+  });
+
   it("includes the user's saved onboarding preferences in Mia's instructions", async () => {
     mocks.readRecipe.mockResolvedValue({
       data: {

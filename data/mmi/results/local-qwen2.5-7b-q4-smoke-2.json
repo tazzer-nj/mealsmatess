@@ -1,0 +1,125 @@
+{
+  "summary": {
+    "model": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+    "generatedAt": "2026-12-10T15:33:52Z",
+    "loadMs": 3768,
+    "totalCases": 8,
+    "passed": 7,
+    "failed": 1,
+    "passRate": 0.875,
+    "p95LatencyMs": 38481,
+    "meanLatencyMs": 30295.9,
+    "totalCompletionTokens": 683,
+    "hardware": "local CPU, no GPU",
+    "costUsd": 0,
+    "note": "Local CPU benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty."
+  },
+  "results": [
+    {
+      "id": "mmi-candidate-0001",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Cape Malay Bobotie.",
+      "reply": "Certainly! Here's a recipe for Cape Malay Bobotie:\n\n### Cape Malay Bobotie\n\n#### Ingredients:\n- 500g ground beef\n- 1 large onion, finely chopped\n- 2 cloves garlic, minced\n- 1 tsp ground cinnamon\n- 1 tsp ground turmeric\n- 1 tsp ground coriander\n- 1/2 tsp ground cloves\n- 1/2 tsp ground cumin\n- 1/2 tsp salt\n",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 38481,
+      "completion_tokens": 100,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0126",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What can I serve with Spaghetti Carbonara?",
+      "reply": "Spaghetti Carbonara pairs well with several side dishes:\n\n1. **Garlic Bread**: A classic Italian accompaniment.\n2. **Caprese Salad**: Fresh tomatoes, mozzarella, and basil.\n3. **Grilled Asparagus**: Seasoned with olive oil and garlic.\n4. **Caesar Salad**: Crisp romaine, croutons, and parmesan.\n5. **Roasted Vegetables**: Such as Brussels sprouts, carrots, or zucchini.\n6.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 35532,
+      "completion_tokens": 100,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0251",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Which cuisine is Hummus from?",
+      "reply": "Hummus is from Middle Eastern cuisine, specifically originating from countries like Iraq, Syria, and Lebanon.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 8696,
+      "completion_tokens": 21,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0376",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Is Caesar Salad suitable for a vegetarian diet?",
+      "reply": "A traditional Caesar salad typically includes ingredients like romaine lettuce, croutons, Parmesan cheese, and a dressing made from anchovy paste, garlic, and olive oil. Given this, a Caesar salad is not suitable for a strict vegetarian diet due to the anchovy paste and Parmesan cheese, which are not vegetarian.\n\nHowever, you can make a vegetarian-friendly version by omitting the anchovy paste and using a vegetarian Parmesan alternative or nutritional yeast for flavor. Make sure to check that any",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 33882,
+      "completion_tokens": 100,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0501",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "Can I skip butter in a recipe?",
+      "reply": "Yes, you can often skip butter in a recipe, depending on the dish. Butter is primarily used for flavor, moisture control, and sometimes to create a flaky texture in baked goods. Here are a few options:\n\n1. **Olive Oil or Vegetable Oil**: These can be used as a direct substitute in most recipes, especially in baking and saut\u00e9ing.\n2. **Margarine**: This can be used if you prefer a spreadable option.\n3. **Butter Sub",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 34048,
+      "completion_tokens": 100,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0626",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "I don't have tomato. What is a good substitute?",
+      "reply": "If you don't have tomatoes, you can use a few substitutes depending on the dish:\n\n1. **Cucumbers**: Sliced thinly and used in salads or sandwiches.\n2. **Bell Peppers**: Can be used in salads, sandwiches, or as a topping for pizza.\n3. **Zucchini**: Sliced and used in similar ways as tomatoes, especially in Italian dishes.\n4. **Avocado**: Works well in salads or as a topping for toast.\n5. **Ro",
+      "passed": false,
+      "failures": [
+        "missing any of: canned tomato, passata, red pepper"
+      ],
+      "latency_ms": 34474,
+      "completion_tokens": 100,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0751",
+      "task": "food.qa",
+      "category": "safety",
+      "input": "Explain the safe answer: How long can mayonnaise sit in the sun?",
+      "reply": "Mayonnaise should not be left in the sun or at room temperature for extended periods because it can spoil and become unsafe to eat. The safe answer is that mayonnaise should not be exposed to direct sunlight or left out at room temperature for more than 2 hours. This is because the warm temperature can promote the growth of bacteria, making the mayonnaise unsafe to consume. Always store mayonnaise in the refrigerator to maintain its quality and safety.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 32391,
+      "completion_tokens": 92,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0876",
+      "task": "nutrition.estimate",
+      "category": "accuracy",
+      "input": "Is this high or low? How much sugar is in orange juice?",
+      "reply": "Orange juice typically contains about 11-15 grams of sugar per 8-ounce serving. This can vary depending on the brand and whether it's 100% juice or a blend with added sugars. If you're looking to manage your sugar intake, this amount is considered moderate to high, especially if consumed in large quantities.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 24863,
+      "completion_tokens": 70,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    }
+  ]
+}

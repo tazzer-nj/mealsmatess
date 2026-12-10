@@ -99,12 +99,15 @@ export type MmiEvalCase = {
   input: string;
   expected: {
     mustInclude?: string[];
+    mustIncludeAny?: string[];
     mustNotInclude?: string[];
     pattern?: string;
   };
   source: string;
   verifiedBy: string;
   verifiedAt: string;
+  reviewStatus?: "pending-human-review" | "human-verified" | "rejected";
+  provenance?: "human" | "machine-generated" | "public-data";
 };
 
 export type MmiEvalObservation = {

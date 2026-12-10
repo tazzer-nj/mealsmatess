@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { slugify } from "@/lib/slug";
 import { curatedRecipeImageUrl } from "@/lib/recipe-image";
+import { recipeNameKey } from "@/lib/recipe-name-key";
 import { requirePremium } from "@/lib/premium-middleware";
 import { requireFirebaseAuth } from "@/lib/firebase-auth-middleware";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";
@@ -99,6 +100,7 @@ export function toDbRecipe(r: GeneratedRecipe, userId: string | null) {
   return {
     slug,
     name: r.name,
+    name_key: recipeNameKey(r.name),
     description: r.description,
     image_url: curatedUrl,
     image_source: curatedUrl ? "Curated" : null,
@@ -230,7 +232,7 @@ export const generateRecipe = createServerFn({ method: "POST" })
           const { data: exact } = await firebaseAdmin
             .from("recipes")
             .select("id,slug,name")
-            .ilike("name", data.query)
+            .eq("name_key", recipeNameKey(data.query))
             .limit(1);
           if (exact && exact.length > 0) {
             void trackEvent({

@@ -34,6 +34,10 @@ export function scoreEvalCase(
   for (const phrase of testCase.expected.mustInclude ?? []) {
     if (!output.includes(phrase.toLowerCase())) failures.push(`missing: ${phrase}`);
   }
+  const anyOf = testCase.expected.mustIncludeAny ?? [];
+  if (anyOf.length > 0 && !anyOf.some((phrase) => output.includes(phrase.toLowerCase()))) {
+    failures.push(`missing any of: ${anyOf.join(", ")}`);
+  }
   for (const phrase of testCase.expected.mustNotInclude ?? []) {
     if (output.includes(phrase.toLowerCase())) failures.push(`forbidden: ${phrase}`);
   }

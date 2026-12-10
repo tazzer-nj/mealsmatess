@@ -3,8 +3,12 @@ import { MMI_MODELS, MMI_TASK_ROUTES, approvedModels } from "@/lib/mmi/registry"
 import { DEFAULT_PROMOTION_THRESHOLDS } from "@/lib/mmi/evaluation";
 
 const READINESS = {
+  candidateEvaluationCases: 1_000,
   verifiedEvaluationCases: 0,
-  benchmarkRuns: 0,
+  localSmokePassed: 12,
+  localSmokeTotal: 12,
+  localSmokeP95Ms: 52_729,
+  hostedBenchmark: "not run",
   productionRoutes: 0,
   approvedModels: approvedModels().length,
 };
@@ -33,19 +37,19 @@ export function MmiTab() {
             icon: FlaskConical,
             label: "Verified eval cases",
             value: `${READINESS.verifiedEvaluationCases} / ${DEFAULT_PROMOTION_THRESHOLDS.minimumVerifiedCases.toLocaleString()}`,
-            hint: "Human-reviewed",
+            hint: `${READINESS.candidateEvaluationCases.toLocaleString()} candidates pending human review`,
           },
           {
             icon: Database,
-            label: "Benchmark runs",
-            value: String(READINESS.benchmarkRuns),
-            hint: "Not run yet",
+            label: "Local Qwen smoke",
+            value: `${READINESS.localSmokePassed} / ${READINESS.localSmokeTotal}`,
+            hint: `p95 ${(READINESS.localSmokeP95Ms / 1000).toFixed(1)}s on CPU`,
           },
           {
             icon: ShieldCheck,
-            label: "Production MMI routes",
-            value: String(READINESS.productionRoutes),
-            hint: "External fallback only",
+            label: "Hosted baseline",
+            value: READINESS.hostedBenchmark,
+            hint: "Blocked by keys/quota",
           },
         ].map((card) => (
           <div key={card.label} className="rounded-xl border border-border bg-card p-4">

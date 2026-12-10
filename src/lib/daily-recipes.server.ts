@@ -2,6 +2,7 @@ import { generateRecipeObject, toDbRecipe } from "@/lib/ai.functions";
 import { ensureCreatedRecipeImage } from "@/lib/recipe-creation-service.server";
 import { invalidateRecipeCatalogCache } from "@/lib/recipe-catalog.functions";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";
+import { recipeNameKey } from "@/lib/recipe-name-key";
 
 const DAILY_TARGETS = [
   "a comforting South African breakfast with eggs and chakalaka",
@@ -72,14 +73,28 @@ export async function generateDailyRecipes(): Promise<DailyRecipeResult> {
       continue;
     }
     const generated = outcome.value;
-    const { data: duplicate, error: duplicateError } = await firebaseAdmin
+    const { data: keyedDuplicate, error: keyedError } = await firebaseAdmin
       .from("recipes")
       .select("id")
-      .ilike("name", generated.name)
+      .eq("name_key", recipeNameKey(generated.name))
       .limit(1);
-    if (duplicateError) {
+    if (keyedError) {
       failed += 1;
       continue;
+    }
+    let duplicate = keyedDuplicate;
+    if (!Array.isArray(duplicate) || duplicate.length === 0) {
+      // Legacy recipes predate name_key. Fall back to a bounded name scan.
+      const { data: legacyDuplicate, error: legacyError } = await firebaseAdmin
+        .from("recipes")
+        .select("id")
+        .ilike("name", generated.name)
+        .limit(1);
+      if (legacyError) {
+        failed += 1;
+        continue;
+      }
+      duplicate = legacyDuplicate;
     }
     if (Array.isArray(duplicate) && duplicate.length > 0) {
       skipped += 1;

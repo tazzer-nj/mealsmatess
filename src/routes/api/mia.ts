@@ -116,6 +116,17 @@ function errorResponse(error: unknown) {
     );
   }
 
+  if (/quota exceeded|quota.*exhaust|resource_exhausted|free daily.*quota/i.test(rawMessage)) {
+    return Response.json(
+      {
+        error:
+          "Mia is temporarily unavailable because the database quota is exhausted. Please try again later.",
+        code: "database_quota",
+      },
+      { status: 503 },
+    );
+  }
+
   const safeMessage = rawMessage.startsWith("MealMate AI ")
     ? rawMessage
     : "Mia couldn't respond right now. Please try again.";

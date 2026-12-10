@@ -259,6 +259,48 @@ function comparable(value: unknown): unknown {
   return value;
 }
 
+const NATIVE_FILTER_LIMIT = 2_000;
+
+function nativeOperator(filter: Filter): string | null {
+  const value = filter.value;
+  if (value === undefined) return null;
+  switch (filter.operator) {
+    case "eq":
+      return "==";
+    case "neq":
+      return "!=";
+    case "gt":
+      return ">";
+    case "gte":
+      return ">=";
+    case "lt":
+      return "<";
+    case "lte":
+      return "<=";
+    case "in":
+      return Array.isArray(value) && value.length > 0 && value.length <= 30 ? "in" : null;
+    case "is":
+      return value === null ? "==" : "==";
+    case "not.is":
+      return "!=";
+    case "not.eq":
+      return "!=";
+    default:
+      return null;
+  }
+}
+
+function partitionFilters(filters: Filter[]) {
+  const native: { field: string; operator: string; value: unknown }[] = [];
+  const post: Filter[] = [];
+  for (const filter of filters) {
+    const operator = nativeOperator(filter);
+    if (operator) native.push({ field: filter.field, operator, value: filter.value });
+    else post.push(filter);
+  }
+  return { native, post };
+}
+
 function matches(row: Row, filter: Filter): boolean {
   const left = comparable(row[filter.field]);
   const right = comparable(filter.value);
@@ -507,30 +549,6 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
     return field === "email" || field === "name" ? raw.toLowerCase() : raw;
   }
 
-  private pushdownEqFilter(): Filter | null {
-    const preferred = [
-      "slug",
-      "user_id",
-      "restaurant_id",
-      "recipe_id",
-      "order_id",
-      "author_id",
-      "follower_id",
-      "customer_id",
-      "approval_status",
-      "id",
-    ];
-    const isPrimitive = (v: unknown) =>
-      typeof v === "string" || typeof v === "number" || typeof v === "boolean";
-    for (const field of preferred) {
-      const match = this.filters.find(
-        (f) => f.operator === "eq" && f.field === field && isPrimitive(f.value),
-      );
-      if (match) return match;
-    }
-    return this.filters.find((f) => f.operator === "eq" && isPrimitive(f.value)) ?? null;
-  }
-
   private async execute(): Promise<DbResult<any>> {
     try {
       const { db } = getServices();
@@ -570,30 +588,125 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
         }
       }
 
+      let exactCount: number | null = null;
+      const postFilters: Filter[] = this.scopedFilters;
       if (!loadedByDoc) {
-        let queryRef: Query<DocumentData> = collectionRef;
-        const pushdown = this.pushdownEqFilter();
-        if (pushdown) {
-          try {
-            queryRef = collectionRef.where(pushdown.field, "==", pushdown.value);
-          } catch {
-            queryRef = collectionRef;
+        const { native, post } = partitionFilters(this.scopedFilters);
+        const nativeCapable =
+          typeof collectionRef.where === "function" &&
+          typeof (collectionRef as { orderBy?: unknown }).orderBy === "function" &&
+          typeof (collectionRef as { limit?: unknown }).limit === "function";
+        let baseQuery: Query<DocumentData> = collectionRef;
+        if (nativeCapable) {
+          for (const filter of native) {
+            baseQuery = baseQuery.where(filter.field, filter.operator as never, filter.value);
           }
         }
+
+        let countFailed = false;
+        if (nativeCapable && (this.countMode || this.headMode) && post.length === 0) {
+          try {
+            const countSnapshot = await baseQuery.count().get();
+            exactCount = countSnapshot.data().count;
+            if (this.headMode) {
+              return { data: null, error: null, count: exactCount };
+            }
+          } catch {
+            exactCount = null;
+            countFailed = true;
+            console.warn("[Firestore] Count aggregation failed; using a bounded count.", {
+              table: this.table,
+            });
+          }
+        }
+
+        const hasPostFilters = !nativeCapable || post.length > 0;
         let snapshot;
+        let fallbackScan = false;
         try {
+          let queryRef: Query<DocumentData> = baseQuery;
+          if (nativeCapable) {
+            for (const ordering of this.sort) {
+              queryRef = queryRef.orderBy(ordering.field, ordering.ascending ? "asc" : "desc");
+            }
+          }
+          if (!hasPostFilters) {
+            if (this.rowRange) {
+              const [start, end] = this.rowRange;
+              const rangeLimit = Math.min(
+                end - start + 1,
+                this.maxRows ?? Number.MAX_SAFE_INTEGER,
+              );
+              queryRef = queryRef.offset(start).limit(Math.max(0, rangeLimit));
+            } else if (this.maxRows != null) {
+              queryRef = queryRef.limit(this.maxRows);
+            } else if (countFailed && (this.countMode || this.headMode)) {
+              queryRef = queryRef.limit(NATIVE_FILTER_LIMIT);
+            }
+          } else if (typeof queryRef.limit === "function") {
+            // Substring filters cannot be pushed down to Firestore. Bound the scan
+            // instead of reading an entire collection such as the recipe catalog.
+            queryRef = queryRef.limit(Math.max(this.maxRows ?? 0, NATIVE_FILTER_LIMIT));
+          }
           snapshot = await queryRef.get();
-        } catch {
-          snapshot = await collectionRef.get();
+        } catch (error) {
+          fallbackScan = true;
+          exactCount = null;
+          console.warn("[Firestore] Native query failed; using a bounded fallback scan.", {
+            table: this.table,
+            errorName: error instanceof Error ? error.name : "UnknownError",
+          });
+          // A missing composite index is the usual failure. Retry with the
+          // filters but without ordering, then sort and page in memory.
+          try {
+            let fallbackQuery: Query<DocumentData> = collectionRef;
+            for (const filter of native) {
+              fallbackQuery = fallbackQuery.where(
+                filter.field,
+                filter.operator as never,
+                filter.value,
+              );
+            }
+            snapshot =
+              typeof fallbackQuery.limit === "function"
+                ? await fallbackQuery.limit(Math.max(this.maxRows ?? 0, NATIVE_FILTER_LIMIT)).get()
+                : await fallbackQuery.get();
+          } catch {
+            snapshot =
+              typeof collectionRef.limit === "function"
+                ? await collectionRef.limit(Math.max(this.maxRows ?? 0, NATIVE_FILTER_LIMIT)).get()
+                : await collectionRef.get();
+          }
+        }
+        if (typeof snapshot.size === "number" && snapshot.size >= NATIVE_FILTER_LIMIT) {
+          console.warn("[Firestore] Query hit the bounded scan limit; results may be truncated.", {
+            table: this.table,
+            rows: snapshot.size,
+          });
         }
         entries = snapshot.docs.map((item) => ({
           ref: item.ref,
           row: { id: item.id, ...item.data() } as Row,
         }));
+        if (fallbackScan || hasPostFilters) {
+          entries.sort((a, b) => {
+            for (const ordering of this.sort) {
+              const av = comparable(a.row[ordering.field]);
+              const bv = comparable(b.row[ordering.field]);
+              if (av == null || bv == null) {
+                if (av == null && bv == null) continue;
+                return av == null ? (ordering.nullsFirst === false ? 1 : -1) : ordering.nullsFirst === false ? -1 : 1;
+              }
+              if (av < bv) return ordering.ascending ? -1 : 1;
+              if (av > bv) return ordering.ascending ? 1 : -1;
+            }
+            return 0;
+          });
+        }
       }
 
       entries = entries.filter(({ row }) =>
-        this.scopedFilters.every((filter) => matches(row, filter)),
+        postFilters.every((filter) => matches(row, filter)),
       );
       if (this.userId && (this.action === "update" || this.action === "delete")) {
         this.assertUserAccess(entries.map(({ row }) => row));
@@ -614,7 +727,7 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
           return ordering.ascending ? result : -result;
         });
       }
-      const count = entries.length;
+      const count = exactCount ?? entries.length;
       if (this.action === "delete" || this.action === "update") {
         if (this.filters.length === 0)
           throw new Error(`Refusing an unfiltered ${this.action} on ${this.table}.`);
