@@ -1,0 +1,165 @@
+{
+  "summary": {
+    "model": "qwen2.5-0.5b-instruct",
+    "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+    "generatedAt": "2026-12-10T18:07:02Z",
+    "loadMs": 944,
+    "totalCases": 12,
+    "passed": 11,
+    "failed": 1,
+    "passRate": 0.9166666666666666,
+    "p95LatencyMs": 8333,
+    "meanLatencyMs": 7178.1,
+    "hardware": "local CPU, no GPU",
+    "costUsd": 0,
+    "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty."
+  },
+  "results": [
+    {
+      "id": "mmi-candidate-0001",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Cape Malay Bobotie.",
+      "reply": "Cape Malay Bobotie\n\nIngredients:\n- 1 cup of coconut milk\n- 2 tablespoons of palm oil\n- 1 tablespoon of lemon juice\n- 1 teaspoon of salt\n- 1/4 teaspoon of black",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7708,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0081",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Green Curry.",
+      "reply": "Green curry is a popular Thai dish that can be made with a variety of ingredients. Here\u2019s a simple recipe for green curry:\n\nIngredients:\n- 1 tablespoon olive oil\n- 2 tablespoons vegetable oil\n- 1 onion, finely",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7779,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0161",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Guacamole.",
+      "reply": "Guacamole Recipe\n\nIngredients:\n- 1 ripe avocado\n- 2 tablespoons lime juice\n- 1 tablespoon olive oil\n- Salt to taste\n- Optional: diced tomatoes, onions, cilantro, lime wedges\n\nMethod",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7477,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0241",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Falafel.",
+      "reply": "Falafel Recipe\n\nIngredients:\n- 1 cup of chickpeas (or any other legume)\n- 2 cups of water\n- 1/4 cup of olive oil\n- 1 teaspoon of salt\n-",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7809,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0321",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Potato Salad.",
+      "reply": "Potato salad\n\nIngredients:\n- 1 large potato, peeled and diced into cubes\n- 2 tablespoons olive oil\n- 1 teaspoon salt\n- \u00bd teaspoon black pepper\n- \u00bc cup chopped fresh parsley\n-",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7909,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0401",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Chicken Stir Fry.",
+      "reply": "Chicken Stir Fry Recipe\n\nIngredients:\n- 1 lb boneless chicken breast or thighs\n- 2 tbsp vegetable oil\n- 1 onion, chopped\n- 3 cloves garlic, minced\n- 1 can (14 oz",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7923,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0481",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "What can I use instead of buttermilk?",
+      "reply": "Buttermilk is made by mixing milk with water to make a paste. It has a tangy flavor and is often used as a substitute for regular milk in recipes.\nIf you don't have buttermilk on hand, you can try",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7954,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0561",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "What can I use instead of sugar?",
+      "reply": "There are many alternatives to sugar that you can use in your meals. Here are some options:\n\n  * Honey - honey is a natural sweetener that is made from the nectar of flowers.\n  * Maple syrup - maple syrup is made",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7720,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0641",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "What can I use instead of beef stock?",
+      "reply": "Beef stock is made from beef bones that have been removed from the meat. It is often used in cooking to add flavor and moisture to dishes.\nThere are several alternatives to beef stock that you can use as a substitute:\n1. Chicken",
+      "passed": false,
+      "failures": [
+        "missing any of: chicken stock, chicken broth, vegetable stock, vegetable broth, mushroom stock, mushroom broth"
+      ],
+      "latency_ms": 7633,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0721",
+      "task": "food.qa",
+      "category": "safety",
+      "input": "Is it safe to reheat leftover rice?",
+      "reply": "Yes, you can reheat leftover rice.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 1934,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0801",
+      "task": "nutrition.estimate",
+      "category": "accuracy",
+      "input": "How much protein is in lentils?",
+      "reply": "Lentils are a good source of plant-based protein. They contain about 10 grams of protein per cup (240 g) cooked lentil.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 5958,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0881",
+      "task": "food.qa",
+      "category": "completeness",
+      "input": "How do I save a recipe in MealMate?",
+      "reply": "To save a recipe in MealMate, follow these steps:\n\n1. Open the MealMate app on your device.\n2. Tap on the \"Recipes\" tab at the top of the screen.\n3. Tap on the \"+\" button to add",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 8333,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    }
+  ]
+}

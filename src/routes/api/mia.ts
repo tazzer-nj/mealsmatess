@@ -13,6 +13,7 @@ import { enforceAiRateLimit } from "@/server/ai-rate-limit";
 import { authenticateApiRequest } from "@/server/authenticated-api";
 import { withTimeout } from "@/lib/async-timeout";
 import { detectMiaIntent, miaIntentGuidance } from "@/lib/mia/intent";
+import { runMiaShadow } from "@/lib/mmi/shadow.server";
 
 // Firestore can queue requests for a long time when the project is over quota.
 // Keep Mia's preflight bounded so the chat never sits on "Mia is thinking…" forever.
@@ -322,6 +323,7 @@ export const Route = createFileRoute("/api/mia")({
                     fullReply += delta;
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
                   }
+                  void runMiaShadow({ messages, instructions });
                   controller.enqueue(
                     encoder.encode(
                       `data: ${JSON.stringify({
@@ -359,6 +361,7 @@ export const Route = createFileRoute("/api/mia")({
             timeoutMs: 35_000,
             maxRetries: 0,
           });
+          void runMiaShadow({ messages, instructions });
           return Response.json({
             reply,
             ...(freeQuota ? { quota: freeQuota } : {}),

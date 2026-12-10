@@ -1,0 +1,143 @@
+{
+  "rawRecords": 100,
+  "validatedRecords": 76,
+  "rejectedRecords": 24,
+  "splits": {
+    "train": 61,
+    "test": 12,
+    "validation": 3
+  },
+  "sftExamples": {
+    "train": 122,
+    "test": 24,
+    "validation": 6
+  },
+  "source": {
+    "name": "Wikibooks Cookbook",
+    "license": "cc-by-sa",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "rejections": [
+    {
+      "id": "wikibooks-15295",
+      "title": "Albanian Fried Meatballs",
+      "reason": "incompatible source notice"
+    },
+    {
+      "id": "wikibooks-18873",
+      "title": "Albanian Meat with Walnuts",
+      "reason": "incompatible source notice"
+    },
+    {
+      "id": "wikibooks-18882",
+      "title": "Albanian Mixed Vegetables",
+      "reason": "incompatible source notice"
+    },
+    {
+      "id": "wikibooks-18884",
+      "title": "Albanian Stewed Fig Pudding",
+      "reason": "incompatible source notice"
+    },
+    {
+      "id": "wikibooks-19383",
+      "title": "Albanian Vegetable Pie",
+      "reason": "incompatible source notice"
+    },
+    {
+      "id": "wikibooks-47816",
+      "title": "Adobo Chicken (Philippine)",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-213798",
+      "title": "Aj\u00ed de Gallina (Peruvian Chili Chicken)",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-283099",
+      "title": "Affogato",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-451698",
+      "title": "20-Ingredient Brownies",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-456852",
+      "title": "Abula (Nigerian Three Stews)",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-466903",
+      "title": "Acevichada Sauce",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-470841",
+      "title": "8 Desserts in 1 Pan",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-483709",
+      "title": "Abak Atama Soup",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-3442",
+      "title": "Ale, Mustard and Winter Vegetable Pie",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-229122",
+      "title": "Almond-Cowitch Matcha Smoothie",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-405782",
+      "title": "Apple Bars",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-447822",
+      "title": "Almond Meringue",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-462331",
+      "title": "American Alfredo Sauce",
+      "reason": "no procedure section"
+    },
+    {
+      "id": "wikibooks-473348",
+      "title": "Algerian Coca",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-473350",
+      "title": "Algerian Couscous with Meat and Vegetables",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-484018",
+      "title": "Algerian White Chicken Vermicelli Soup (Chorba Beida)",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-3283",
+      "title": "Apple Cobbler",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-11468",
+      "title": "Apple Pie I",
+      "reason": "no ingredient section"
+    },
+    {
+      "id": "wikibooks-14051",
+      "title": "Artichoke Dip with Parmesan",
+      "reason": "no procedure section"
+    }
+  ],
+  "note": "Machine-checked only. Not human-verified for production training."
+}

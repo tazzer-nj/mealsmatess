@@ -1,0 +1,63 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+  "trainExamples": 122,
+  "steps": 40,
+  "maxLength": 384,
+  "batchSize": 1,
+  "gradAccum": 2,
+  "learningRate": 0.0002,
+  "threads": 4,
+  "hardware": "local CPU, no GPU",
+  "elapsedSeconds": 432.2,
+  "finalLoss": 0.9845,
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.9103,
+      "elapsedSeconds": 15.2
+    },
+    {
+      "step": 5,
+      "loss": 1.122,
+      "elapsedSeconds": 53.0
+    },
+    {
+      "step": 10,
+      "loss": 1.0328,
+      "elapsedSeconds": 110.8
+    },
+    {
+      "step": 15,
+      "loss": 1.0483,
+      "elapsedSeconds": 153.0
+    },
+    {
+      "step": 20,
+      "loss": 1.0445,
+      "elapsedSeconds": 205.7
+    },
+    {
+      "step": 25,
+      "loss": 1.0285,
+      "elapsedSeconds": 251.4
+    },
+    {
+      "step": 30,
+      "loss": 1.0126,
+      "elapsedSeconds": 310.2
+    },
+    {
+      "step": 35,
+      "loss": 1.0006,
+      "elapsedSeconds": 367.4
+    },
+    {
+      "step": 40,
+      "loss": 0.9845,
+      "elapsedSeconds": 432.0
+    }
+  ],
+  "licenseNote": "Training text is Wikibooks CC BY-SA 4.0; legal review is required before commercial deployment.",
+  "status": "experimental"
+}

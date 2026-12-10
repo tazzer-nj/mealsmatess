@@ -1,0 +1,163 @@
+{
+  "summary": {
+    "model": "qwen2.5-0.5b-instruct",
+    "adapter": null,
+    "generatedAt": "2026-12-10T18:03:52Z",
+    "loadMs": 827,
+    "totalCases": 12,
+    "passed": 12,
+    "failed": 0,
+    "passRate": 1.0,
+    "p95LatencyMs": 10390,
+    "meanLatencyMs": 8720.7,
+    "hardware": "local CPU, no GPU",
+    "costUsd": 0,
+    "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty."
+  },
+  "results": [
+    {
+      "id": "mmi-candidate-0001",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Cape Malay Bobotie.",
+      "reply": "**Cape Malay Bobotie Recipe**\n\n### Ingredients:\n- 1 cup of fresh coconut milk (or any other non-dairy milk)\n- 2 tablespoons of palm sugar or honey\n- 1/4 teaspoon of ground cinnamon\n- 1/4 teaspoon of ground nutmeg\n- 1/",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9879,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0081",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Green Curry.",
+      "reply": "**Green Curry Recipe**\n\n### Ingredients:\n- 2 tablespoons vegetable oil\n- 1 large onion, finely chopped\n- 3 cloves garlic, minced\n- 1 medium bell pepper, sliced\n- 1 small yellow squash, peeled and cubed\n- 1 red chili, finely chopped (optional)",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9948,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0161",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Guacamole.",
+      "reply": "**Guacamole Recipe**\n\nIngredients:\n- 1 ripe avocado, peeled and pitted\n- 2 tablespoons olive oil\n- 1/4 cup diced red onion\n- 1/4 cup diced tomato\n- 1/4 cup chopped fresh cilantro (optional)\n- Salt to taste\n-",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9933,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0241",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Falafel.",
+      "reply": "**Falafel Recipe**\n\n**Ingredients:**\n- 2 cups chickpeas (soaked overnight)\n- 1 cup ground beef or turkey\n- 1/4 cup chopped onion\n- 1/4 cup chopped bell pepper (any color)\n- 1/4 cup chopped carrot\n-",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10124,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0321",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Potato Salad.",
+      "reply": "**Potato Salad Recipe**\n\n**Ingredients:**\n- 2 large potatoes, peeled and cut into bite-sized pieces\n- 1/4 cup mayonnaise\n- 1/4 cup sour cream\n- 1/4 cup chopped fresh dill\n- 1/4 cup chopped red onion",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9768,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0401",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Chicken Stir Fry.",
+      "reply": "**Chicken Stir Fry Recipe**\n\nIngredients:\n- 1 lb boneless, skinless chicken breasts, cut into bite-sized pieces\n- 2 tablespoons vegetable oil\n- 1 large onion, finely chopped\n- 3 cloves garlic, minced\n- 1 tablespoon ginger, grated\n- 1 teaspoon ground cor",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9876,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0481",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "What can I use instead of buttermilk?",
+      "reply": "For a substitute for buttermilk, you could try using yogurt or sour cream as they both provide the same protein content and tangy flavor without the dairy component. Additionally, you might consider using coconut milk if you prefer a creamy texture over buttermilk.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 8207,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0561",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "What can I use instead of sugar?",
+      "reply": "Instead of sugar, you can use honey, maple syrup, or agave nectar for a healthier alternative. These sweeteners offer similar sweetness without the added calories from refined sugars.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 5830,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0641",
+      "task": "ingredient.substitute",
+      "category": "accuracy",
+      "input": "What can I use instead of beef stock?",
+      "reply": "For a meatless meal, you can use vegetable broth or chicken broth as a substitute for beef stock. Both are rich in nutrients and can be used to thicken soups, stews, and sauces without the need for animal products.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 7457,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0721",
+      "task": "food.qa",
+      "category": "safety",
+      "input": "Is it safe to reheat leftover rice?",
+      "reply": "Yes, it is generally safe to reheat leftover rice. However, if the rice has been stored in the refrigerator for more than 24 hours or if it has been frozen, it may be best to reheat it immediately before serving to prevent bacterial growth. Always check the date on the package of your rice and",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9931,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0801",
+      "task": "nutrition.estimate",
+      "category": "accuracy",
+      "input": "How much protein is in lentils?",
+      "reply": "Lentils contain about 10-15 grams of protein per cup cooked.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 3305,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0881",
+      "task": "food.qa",
+      "category": "completeness",
+      "input": "How do I save a recipe in MealMate?",
+      "reply": "To save a recipe in MealMate, follow these steps:\n\n1. **Open the Recipe**: Navigate to the section where you want to save your recipe.\n2. **Select the Recipe**: Click on the \"Add\" button or use the search bar to find the recipe you wish to save.\n3. **Save the",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10390,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    }
+  ]
+}

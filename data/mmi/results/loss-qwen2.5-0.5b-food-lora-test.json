@@ -1,0 +1,9 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+  "split": "test",
+  "examples": 24,
+  "meanLoss": 1.9196,
+  "perplexity": 6.818,
+  "hardware": "local CPU, no GPU"
+}

@@ -1,0 +1,7 @@
+# CPU training/evaluation for the zero-budget MMI experiment.
+# Install PyTorch from the CPU wheel index first:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+torch>=2.5
+transformers>=4.45
+peft>=0.13
+llama-cpp-python>=0.3

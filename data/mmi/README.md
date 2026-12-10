@@ -35,6 +35,40 @@ python scripts/mmi/run_local_benchmark.py \
 
 Results in `results/` are real runs. The committed CPU run is a 12-case smoke benchmark, not a production benchmark.
 
+## Raw, validated and training data
+
+```bash
+python scripts/mmi/fetch_wikibooks_recipes.py --limit 100
+python scripts/mmi/build_wikibooks_dataset.py
+node scripts/mmi/build_manifest.mjs
+```
+
+| Stage | Path | Contents |
+|---|---|---|
+| Raw | `raw/wikibooks-cookbook.jsonl` | Wikibooks extract + source URL, revision and checksum |
+| Validated | `validated/wikibooks-recipes.jsonl` | Parsed ingredients/steps, split, machine-checked |
+| Training | `training/sft.jsonl` | Chat-format SFT examples with source and split |
+| Training manifest | `training/manifest.json` | Counts, splits, rejections and licence |
+| Admin manifest | `manifest.json` | Readiness snapshot used by the admin tab |
+
+The corpus is small and **not human-verified**. Its text is CC BY-SA 4.0; the adapter is
+an experiment, not a commercially cleared model.
+
+## CPU LoRA experiment
+
+```bash
+python scripts/mmi/train_lora.py \
+  --model /path/to/Qwen2.5-0.5B-Instruct \
+  --data data/mmi/training/sft.jsonl \
+  --output data/mmi/models/qwen2.5-0.5b-food-lora \
+  --max-steps 40 --max-length 384 --grad-accum 2
+```
+
+Measured on 24 held-out test examples: base loss 2.1737 / perplexity 8.79, adapter loss
+1.9196 / perplexity 6.82. At 140 generated tokens both base and adapter pass 12/12
+candidate smoke cases; at 48 tokens the base passes 12/12 with p95 7.7s, while the
+adapter passes 11/12 because one answer is truncated.
+
 ## Hosted baseline
 
 ```bash

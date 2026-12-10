@@ -1,27 +1,39 @@
 import { Cpu, Database, FlaskConical, ShieldCheck } from "lucide-react";
-import { MMI_MODELS, MMI_TASK_ROUTES, approvedModels } from "@/lib/mmi/registry";
+import { MMI_MODELS, MMI_TASK_ROUTES } from "@/lib/mmi/registry";
 import { DEFAULT_PROMOTION_THRESHOLDS } from "@/lib/mmi/evaluation";
+import manifest from "../../../data/mmi/manifest.json";
+
+const latest = (needle: string) =>
+  manifest.benchmarks.find((benchmark) => benchmark.file.includes(needle));
+
+const base48 = latest("0.5b-base-48tok");
+const lora48 = latest("0.5b-food-lora-48tok");
+const loraFull = latest("0.5b-food-lora-cpu");
+const lossBase = manifest.lossEvaluations.find((entry) => entry.file.includes("base-test"));
+const lossLora = manifest.lossEvaluations.find((entry) => entry.file.includes("food-lora-test"));
+const training = manifest.trainingRuns[0];
+const dataset = manifest.datasets;
 
 const READINESS = {
-  candidateEvaluationCases: 1_000,
-  verifiedEvaluationCases: 0,
-  localSmokePassed: 12,
-  localSmokeTotal: 12,
-  localSmokeP95Ms: 52_729,
+  candidateEvaluationCases: manifest.candidateEvaluationCases,
+  verifiedEvaluationCases: manifest.verifiedEvaluationCases,
+  localSmokePassed: base48?.passed ?? 0,
+  localSmokeTotal: base48?.totalCases ?? 0,
+  localSmokeP95Ms: base48?.p95LatencyMs ?? 0,
   hostedBenchmark: "not run",
-  productionRoutes: 0,
-  approvedModels: approvedModels().length,
+  productionRoutes: manifest.productionRoutes,
+  approvedModels: manifest.approvedModels,
 };
 
 export function MmiTab() {
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-950">
-        <p className="font-semibold">Phase 1 — external provider still active</p>
+        <p className="font-semibold">Phase 3 — local experiments, production still external</p>
         <p className="mt-1 text-amber-900">
-          No MMI model has been trained, evaluated or promoted. Mia and recipe generation continue
-          to use the existing Gemini/Lovable/Vercel Gateway path until a candidate passes the
-          promotion gate.
+          A real 0.5B LoRA adapter was trained on CPU and measured against held-out data. It is not
+          promoted: the evaluation set has no human-verified cases yet. Mia and recipe generation
+          continue to use the existing Gemini/Lovable/Vercel Gateway path.
         </p>
       </div>
 
@@ -41,15 +53,26 @@ export function MmiTab() {
           },
           {
             icon: Database,
-            label: "Local Qwen smoke",
+            label: "Local 0.5B @ 48 tok",
             value: `${READINESS.localSmokePassed} / ${READINESS.localSmokeTotal}`,
             hint: `p95 ${(READINESS.localSmokeP95Ms / 1000).toFixed(1)}s on CPU`,
           },
           {
             icon: ShieldCheck,
-            label: "Hosted baseline",
-            value: READINESS.hostedBenchmark,
-            hint: "Blocked by keys/quota",
+            label: "Held-out SFT loss",
+            value:
+              lossBase?.meanLoss && lossLora?.meanLoss
+                ? `${lossBase.meanLoss.toFixed(2)} → ${lossLora.meanLoss.toFixed(2)}`
+                : "not run",
+            hint: "Base → LoRA, 24 test examples",
+          },
+          {
+            icon: FlaskConical,
+            label: "LoRA training",
+            value: training ? `${training.steps} steps` : "not run",
+            hint: training
+              ? `${training.trainExamples} examples · final loss ${training.finalLoss}`
+              : "No local run",
           },
         ].map((card) => (
           <div key={card.label} className="rounded-xl border border-border bg-card p-4">
@@ -60,6 +83,112 @@ export function MmiTab() {
           </div>
         ))}
       </div>
+
+      <section className="rounded-xl border border-border bg-card p-4">
+        <h3 className="font-display text-lg">Local evidence</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Every row is generated from a real local run in <code>data/mmi/results</code>. Candidate
+          cases are not human-verified; the 48-token cap is a latency experiment, not a production
+          setting.
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>
+                <th className="pb-2 pr-3 font-medium">Run</th>
+                <th className="pb-2 pr-3 font-medium">Model</th>
+                <th className="pb-2 pr-3 font-medium">Cases</th>
+                <th className="pb-2 pr-3 font-medium">Pass</th>
+                <th className="pb-2 pr-3 font-medium">p95</th>
+                <th className="pb-2 pr-3 font-medium">Mean</th>
+                <th className="pb-2 font-medium">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {manifest.benchmarks.map((benchmark) => (
+                <tr key={benchmark.file} className="border-b border-border/60 last:border-0">
+                  <td className="py-2 pr-3">
+                    <span className="font-medium">
+                      {benchmark.file.split("/").pop()?.replace(".json", "")}
+                    </span>
+                    {benchmark.adapter ? (
+                      <span className="block text-[11px] text-muted-foreground">LoRA adapter</span>
+                    ) : null}
+                  </td>
+                  <td className="py-2 pr-3">{benchmark.model}</td>
+                  <td className="py-2 pr-3 tabular-nums">{benchmark.totalCases}</td>
+                  <td className="py-2 pr-3 tabular-nums">
+                    {benchmark.passed}/{benchmark.totalCases}
+                  </td>
+                  <td className="py-2 pr-3 tabular-nums">
+                    {(benchmark.p95LatencyMs / 1000).toFixed(1)}s
+                  </td>
+                  <td className="py-2 pr-3 tabular-nums">
+                    {(benchmark.meanLatencyMs / 1000).toFixed(1)}s
+                  </td>
+                  <td className="py-2 tabular-nums">${benchmark.costUsd.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-border bg-card p-4">
+        <h3 className="font-display text-lg">Training and data provenance</h3>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <div className="rounded-lg bg-muted/40 p-3 text-xs">
+            <p className="font-medium">SFT dataset</p>
+            {dataset ? (
+              <ul className="mt-2 space-y-1 text-muted-foreground">
+                <li>{dataset.validatedRecords} validated recipes · {dataset.rejectedRecords} rejected</li>
+                <li>
+                  Splits: {dataset.splits.train} train / {dataset.splits.validation} validation /{" "}
+                  {dataset.splits.test} test
+                </li>
+                <li>{dataset.sftExamples.train} train examples · {dataset.sftExamples.test} test examples</li>
+                <li>
+                  Source: {dataset.source.name} ({dataset.source.license.toUpperCase()})
+                </li>
+                <li>{dataset.note}</li>
+              </ul>
+            ) : (
+              <p className="mt-2 text-muted-foreground">No dataset manifest found.</p>
+            )}
+          </div>
+          <div className="rounded-lg bg-muted/40 p-3 text-xs">
+            <p className="font-medium">Latest training run</p>
+            {training ? (
+              <ul className="mt-2 space-y-1 text-muted-foreground">
+                <li>{training.model} + LoRA</li>
+                <li>
+                  {training.steps} steps · {training.trainExamples} examples · final loss{" "}
+                  {training.finalLoss}
+                </li>
+                <li>
+                  {training.elapsedSeconds}s · {training.hardware}
+                </li>
+                <li>{training.licenseNote}</li>
+              </ul>
+            ) : (
+              <p className="mt-2 text-muted-foreground">No training run recorded.</p>
+            )}
+          </div>
+        </div>
+        {lossBase && lossLora ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Held-out test loss: base {lossBase.meanLoss} (perplexity {lossBase.perplexity}) → LoRA{" "}
+            {lossLora.meanLoss} (perplexity {lossLora.perplexity}). Quality benchmark at 140 tokens:{" "}
+            {loraFull?.passed}/{loraFull?.totalCases} for the adapter.
+          </p>
+        ) : null}
+        {lora48 ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            48-token adapter run: {lora48.passed}/{lora48.totalCases}; p95{" "}
+            {(lora48.p95LatencyMs / 1000).toFixed(1)}s.
+          </p>
+        ) : null}
+      </section>
 
       <section className="rounded-xl border border-border bg-card p-4">
         <h3 className="font-display text-lg">Open-weight candidate registry</h3>
@@ -163,6 +292,15 @@ export function MmiTab() {
         <p className="mt-3">
           Architecture and roadmap: <code>docs/mmi/architecture.md</code>
         </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
+        <h3 className="font-display text-lg text-foreground">Known limitations</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          {manifest.limitations.map((limitation) => (
+            <li key={limitation}>{limitation}</li>
+          ))}
+        </ul>
       </section>
     </div>
   );

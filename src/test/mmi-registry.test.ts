@@ -12,7 +12,9 @@ import {
 describe("MMI model registry", () => {
   it("keeps every candidate unapproved until evaluation passes", () => {
     expect(approvedModels()).toHaveLength(0);
-    expect(MMI_MODELS.every((model) => model.status === "candidate")).toBe(true);
+    expect(
+      MMI_MODELS.every((model) => model.status === "candidate" || model.status === "evaluating"),
+    ).toBe(true);
   });
 
   it("routes nutrition and expiry work to deterministic engines", () => {

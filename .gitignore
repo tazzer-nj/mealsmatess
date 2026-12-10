@@ -45,3 +45,7 @@ public/mia/*.tar.gz.json
 # Development-only QA telemetry report (not committed to production)
 .qa-report/
 
+
+# Python
+__pycache__/
+*.pyc

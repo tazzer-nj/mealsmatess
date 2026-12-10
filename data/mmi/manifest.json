@@ -1,0 +1,299 @@
+{
+  "generatedAt": "2026-12-10T18:07:43.119Z",
+  "candidateEvaluationCases": 1000,
+  "verifiedEvaluationCases": 0,
+  "pendingEvaluationCases": 1000,
+  "approvedModels": 0,
+  "productionRoutes": 0,
+  "datasets": {
+    "validatedRecords": 76,
+    "rejectedRecords": 24,
+    "splits": {
+      "train": 61,
+      "test": 12,
+      "validation": 3
+    },
+    "sftExamples": {
+      "train": 122,
+      "test": 24,
+      "validation": 6
+    },
+    "source": {
+      "name": "Wikibooks Cookbook",
+      "license": "cc-by-sa",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "note": "Machine-checked only. Not human-verified for production training."
+  },
+  "trainingRuns": [
+    {
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+      "trainExamples": 122,
+      "steps": 40,
+      "maxLength": 384,
+      "batchSize": 1,
+      "gradAccum": 2,
+      "learningRate": 0.0002,
+      "threads": 4,
+      "hardware": "local CPU, no GPU",
+      "elapsedSeconds": 432.2,
+      "finalLoss": 0.9845,
+      "history": [
+        {
+          "step": 1,
+          "loss": 0.9103,
+          "elapsedSeconds": 15.2
+        },
+        {
+          "step": 5,
+          "loss": 1.122,
+          "elapsedSeconds": 53
+        },
+        {
+          "step": 10,
+          "loss": 1.0328,
+          "elapsedSeconds": 110.8
+        },
+        {
+          "step": 15,
+          "loss": 1.0483,
+          "elapsedSeconds": 153
+        },
+        {
+          "step": 20,
+          "loss": 1.0445,
+          "elapsedSeconds": 205.7
+        },
+        {
+          "step": 25,
+          "loss": 1.0285,
+          "elapsedSeconds": 251.4
+        },
+        {
+          "step": 30,
+          "loss": 1.0126,
+          "elapsedSeconds": 310.2
+        },
+        {
+          "step": 35,
+          "loss": 1.0006,
+          "elapsedSeconds": 367.4
+        },
+        {
+          "step": 40,
+          "loss": 0.9845,
+          "elapsedSeconds": 432
+        }
+      ],
+      "licenseNote": "Training text is Wikibooks CC BY-SA 4.0; legal review is required before commercial deployment.",
+      "status": "experimental"
+    }
+  ],
+  "benchmarks": [
+    {
+      "file": "data/mmi/results/local-qwen2.5-0.5b-base-48tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "generatedAt": "2026-12-10T18:05:26Z",
+      "loadMs": 873,
+      "totalCases": 12,
+      "passed": 12,
+      "failed": 0,
+      "passRate": 1,
+      "p95LatencyMs": 7741,
+      "meanLatencyMs": 6986.9,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "c0d4896cdc97384388ed3fa3c8f955cb6d784cd2f6df96cede84d7d2226cb935"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-0.5b-base-64tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "generatedAt": "2026-12-10T18:03:52Z",
+      "loadMs": 827,
+      "totalCases": 12,
+      "passed": 12,
+      "failed": 0,
+      "passRate": 1,
+      "p95LatencyMs": 10390,
+      "meanLatencyMs": 8720.7,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "7a9288b3f69a0246ef47176171efb641c3120907ceed386d6199e60841e61ba0"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-0.5b-base-80tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "generatedAt": "2026-12-10T18:01:57Z",
+      "loadMs": 857,
+      "totalCases": 12,
+      "passed": 12,
+      "failed": 0,
+      "passRate": 1,
+      "p95LatencyMs": 12383,
+      "meanLatencyMs": 10104.7,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "d515e33bac49ab29dedf44e09e1e8cbc9c939393749e070193b24bc098cfc02c"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-0.5b-base-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "generatedAt": "2026-12-10T17:56:09Z",
+      "loadMs": 1018,
+      "totalCases": 12,
+      "passed": 12,
+      "failed": 0,
+      "passRate": 1,
+      "p95LatencyMs": 24284,
+      "meanLatencyMs": 15782.9,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "23f462527729b1ae573bccf6539a2bc1ae5732a2d5050e93881fb12677ede7a6"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-0.5b-food-lora-48tok-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+      "generatedAt": "2026-12-10T18:07:02Z",
+      "loadMs": 944,
+      "totalCases": 12,
+      "passed": 11,
+      "failed": 1,
+      "passRate": 0.9166666666666666,
+      "p95LatencyMs": 8333,
+      "meanLatencyMs": 7178.1,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "9d2e92e90be7847e1898c337d04493500caaa8403ff72518db9e93b9a1227994"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-0.5b-food-lora-cpu.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+      "generatedAt": "2026-12-10T17:59:45Z",
+      "loadMs": 922,
+      "totalCases": 12,
+      "passed": 12,
+      "failed": 0,
+      "passRate": 1,
+      "p95LatencyMs": 23387,
+      "meanLatencyMs": 17548.7,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "0b92ed0b4063277da71f8ca5b95dd8477398bcb6d42bbfa544b0bb0ea52c7273"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-7b-q4-smoke-2.json",
+      "model": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "generatedAt": "2026-12-10T15:33:52Z",
+      "loadMs": 3768,
+      "totalCases": 8,
+      "passed": 7,
+      "failed": 1,
+      "passRate": 0.875,
+      "p95LatencyMs": 38481,
+      "meanLatencyMs": 30295.9,
+      "totalCompletionTokens": 683,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "Local CPU benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "0fe53b14e3c3fe3b745de4d0c4be10cc0a90e83ab07c85ceafe560252c9a0222"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-7b-q4-smoke-3.json",
+      "model": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "generatedAt": "2026-12-10T15:42:14Z",
+      "loadMs": 3739,
+      "totalCases": 12,
+      "passed": 12,
+      "failed": 0,
+      "passRate": 1,
+      "p95LatencyMs": 52729,
+      "meanLatencyMs": 40135.3,
+      "totalCompletionTokens": 1381,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "Local CPU benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "dd841fb3c5065c1c121f9f574836db04ce50f65c8847e17c7c2071a368c78327"
+    },
+    {
+      "file": "data/mmi/results/local-qwen2.5-7b-q4-smoke.json",
+      "model": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+      "generatedAt": "2026-12-10T15:29:31Z",
+      "loadMs": 3756,
+      "totalCases": 12,
+      "passed": 11,
+      "failed": 1,
+      "passRate": 0.9166666666666666,
+      "p95LatencyMs": 52266,
+      "meanLatencyMs": 40250.9,
+      "totalCompletionTokens": 1381,
+      "hardware": "local CPU, no GPU",
+      "costUsd": 0,
+      "note": "Local CPU benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+      "checksumSha256": "ab0e1ce8d29bcf08cb0c45ea91cdcaddc05c606834fa21efb34251b49990b63a"
+    }
+  ],
+  "lossEvaluations": [
+    {
+      "file": "data/mmi/results/loss-qwen2.5-0.5b-base-test.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": null,
+      "split": "test",
+      "examples": 24,
+      "meanLoss": 2.1737,
+      "perplexity": 8.7904,
+      "hardware": "local CPU, no GPU"
+    },
+    {
+      "file": "data/mmi/results/loss-qwen2.5-0.5b-food-lora-test.json",
+      "model": "qwen2.5-0.5b-instruct",
+      "adapter": "data/mmi/models/qwen2.5-0.5b-food-lora",
+      "split": "test",
+      "examples": 24,
+      "meanLoss": 1.9196,
+      "perplexity": 6.818,
+      "hardware": "local CPU, no GPU"
+    }
+  ],
+  "models": [
+    {
+      "id": "qwen2.5-7b-instruct-q4_k_m",
+      "version": "7B-Instruct Q4_K_M",
+      "license": "Apache-2.0",
+      "status": "experimental",
+      "note": "Historical CPU GGUF benchmark only; no adapter."
+    },
+    {
+      "id": "qwen2.5-0.5b-instruct",
+      "version": "0.5B-Instruct",
+      "license": "Apache-2.0",
+      "status": "experimental",
+      "note": "CPU base-model latency and quality baseline."
+    },
+    {
+      "id": "qwen2.5-0.5b-food-lora",
+      "version": "0.5B-Instruct + LoRA r=8",
+      "license": "Apache-2.0 adapter; CC BY-SA training text",
+      "status": "experimental",
+      "note": "40-step CPU LoRA experiment. Not eligible for promotion."
+    }
+  ],
+  "limitations": [
+    "No evaluation case is human-verified yet.",
+    "No hosted Mia baseline has been run.",
+    "The 0.5B adapter is an experiment, not a production model.",
+    "Wikibooks training text is CC BY-SA; commercial deployment needs legal review."
+  ]
+}
