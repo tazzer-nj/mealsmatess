@@ -81,6 +81,9 @@ const UserInsightsTab = lazy(() =>
 const DigitalQaTab = lazy(() =>
   import("@/components/admin/digital-qa-tab").then((m) => ({ default: m.DigitalQaTab })),
 );
+const MmiTab = lazy(() =>
+  import("@/components/admin/mmi-tab").then((m) => ({ default: m.MmiTab })),
+);
 
 // Charts pull in the charting library — load them only when a chart renders.
 const AreaTrend = lazy(() =>
@@ -353,6 +356,7 @@ function AdminPage() {
           <TabsTrigger value="announce">Announce</TabsTrigger>
           <TabsTrigger value="feedback">Feedback</TabsTrigger>
           <TabsTrigger value="audit">Audit</TabsTrigger>
+          <TabsTrigger value="mmi">MMI</TabsTrigger>
           <TabsTrigger value="qa" className="font-semibold text-emerald-600 dark:text-emerald-400">
             Digital QA
           </TabsTrigger>
@@ -457,6 +461,17 @@ function AdminPage() {
         </TabsContent>
         <TabsContent value="audit" className="mt-4">
           <AuditTab />
+        </TabsContent>
+        <TabsContent value="mmi" className="mt-4">
+          <Suspense
+            fallback={
+              <div className="flex h-48 items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            }
+          >
+            <MmiTab />
+          </Suspense>
         </TabsContent>
         <TabsContent value="qa" className="mt-4">
           <Suspense

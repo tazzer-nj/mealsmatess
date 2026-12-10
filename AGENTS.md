@@ -29,3 +29,6 @@
 
 - Offline support uses `src/sw.ts` (injectManifest) plus `src/lib/query-persistence.ts`; keep `/sw.js` registration in `src/client.tsx` and run `scripts/fix-nitro-sw-manifest.mjs` after builds because Nitro fingerprints public assets before VitePWA writes the final worker.
 - Offline writes are intentionally blocked with clear toasts; never claim a save succeeded without a server response. Cached reads exclude auth/entitlement data; account-owned queries are only restored for the matching signed-in user and are cleared on sign-out or account switch.
+
+- MealMate Intelligence (MMI) is the owned-AI programme in `src/lib/mmi` and `docs/mmi/architecture.md`. Every candidate model starts as `candidate`; never mark a route `productionReady` without 1,000 human-verified eval cases, zero safety failures and a passing benchmark. Keep the current Gemini/Lovable/Vercel Gateway path as the temporary fallback until then.
+- Dataset records need source URL, approved licence, SHA-256 checksum and human verification before training. Never promote unverified AI output into training data; nutrition must come from a sourced composition database, not an LLM.
