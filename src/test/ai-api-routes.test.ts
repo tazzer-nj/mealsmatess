@@ -123,6 +123,30 @@ describe("Mia API", () => {
     expect(response.status).toBe(502);
     expect(JSON.stringify(await response.json())).not.toContain("private provider");
   });
+
+  it("adds intent-specific guidance to the LLM instructions", async () => {
+    const response = await miaPost(request({ message: "What can I substitute for buttermilk?" }));
+    expect(response.status).toBe(200);
+    const instructions = mocks.text.mock.calls[0]?.[0].instructions;
+    expect(instructions).toContain("Intent: ingredient substitution");
+    expect(instructions).toContain("ratio");
+    expect(instructions).toContain("CRITICAL ALLERGY RULE");
+  });
+
+  it("returns a bounded error instead of hanging when the credit lookup stalls", async () => {
+    vi.useFakeTimers();
+    mocks.credit.mockImplementation(() => new Promise(() => undefined));
+    try {
+      const pending = miaPost(request({ message: "Help with dinner" }));
+      await vi.advanceTimersByTimeAsync(8_000);
+      const response = await pending;
+      expect(response.status).toBe(429);
+      expect(await response.json()).toMatchObject({ code: "rate_limited" });
+      expect(mocks.text).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("recipe image API", () => {
