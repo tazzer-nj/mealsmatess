@@ -20,7 +20,6 @@ const READINESS = {
   localSmokePassed: base48?.passed ?? 0,
   localSmokeTotal: base48?.totalCases ?? 0,
   localSmokeP95Ms: base48?.p95LatencyMs ?? 0,
-  hostedBenchmark: "not run",
   productionRoutes: manifest.productionRoutes,
   approvedModels: manifest.approvedModels,
 };
