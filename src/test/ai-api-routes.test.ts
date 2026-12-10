@@ -70,6 +70,27 @@ describe("Mia API", () => {
     );
   });
 
+  it("answers high-confidence retrieval without consuming an AI credit", async () => {
+    const response = await miaPost(
+      request({ message: "What ingredients do I need for South African Beef Bobotie?" }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { reply: string; mmi: { task: string } };
+    expect(body.reply).toContain("South African Beef Bobotie");
+    expect(body.mmi.task).toBe("recipe.search");
+    expect(mocks.credit).not.toHaveBeenCalled();
+    expect(mocks.text).not.toHaveBeenCalled();
+  });
+
+  it("falls through to the AI provider for unsupported nutrition questions", async () => {
+    const response = await miaPost(
+      request({ message: "How many calories are in South African Beef Bobotie?" }),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.credit).toHaveBeenCalledOnce();
+    expect(mocks.text).toHaveBeenCalledOnce();
+  });
+
   it("returns a clear bounded error when Firestore quota is exhausted", async () => {
     mocks.credit.mockRejectedValue(
       new Error("Could not check your Mia AI allowance: 8 RESOURCE_EXHAUSTED: Quota exceeded."),

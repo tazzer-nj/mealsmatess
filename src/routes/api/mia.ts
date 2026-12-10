@@ -14,7 +14,8 @@ import { authenticateApiRequest } from "@/server/authenticated-api";
 import { withTimeout } from "@/lib/async-timeout";
 import { detectMiaIntent, miaIntentGuidance } from "@/lib/mia/intent";
 import { runMiaShadow } from "@/lib/mmi/shadow.server";
-import { answerMmiRetrieval, isMmiRetrievalEnabled } from "@/lib/mmi/retrieval.server";
+import { isMmiRetrievalEnabled } from "@/lib/mmi/retrieval.server";
+import { routeMmiRequest } from "@/lib/mmi/router.server";
 
 // Firestore can queue requests for a long time when the project is over quota.
 // Keep Mia's preflight bounded so the chat never sits on "Mia is thinking…" forever.
@@ -186,15 +187,6 @@ export const Route = createFileRoute("/api/mia")({
         try {
           const deviceFingerprint =
             request.headers.get("x-device-fingerprint")?.trim() || undefined;
-          const credit = await withTimeout(
-            requireAiCredit(authUser.userId, {
-              allowFreeTier: authUser.isPremium === false,
-              deviceFingerprint,
-              email: authUser.email ?? null,
-            }),
-            MIA_PREFLIGHT_TIMEOUT_MS,
-            "MealMate AI is busy right now. Please try again shortly.",
-          );
           try {
             await withTimeout(
               enforceAiRateLimit("ai_chat", authUser.userId, 20),
@@ -207,19 +199,6 @@ export const Route = createFileRoute("/api/mia")({
             }
             throw error;
           }
-          const freeQuota =
-            credit &&
-            credit.premium === false &&
-            typeof credit.used === "number" &&
-            typeof credit.limit === "number"
-              ? {
-                  isPremium: false,
-                  trialActive: false,
-                  freeUsed: credit.used,
-                  freeLimit: credit.limit,
-                  freeRemaining: Math.max(0, credit.remaining ?? credit.limit - credit.used),
-                }
-              : undefined;
           const messages =
             input.messages ??
             (input.message ? [{ role: "user" as const, content: input.message }] : []);
@@ -283,21 +262,30 @@ export const Route = createFileRoute("/api/mia")({
           const lastUserMessage =
             [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 
-          // Deterministic shortcut for high-confidence, source-backed recipe
-          // questions. Set MMI_RETRIEVAL_ENABLED=false to disable; otherwise
-          // the existing model route handles everything it cannot answer.
+          // Deterministic MMI routes answer before AI credits are consumed.
+          // Anything they cannot answer falls through to Mia's existing model.
           if (isMmiRetrievalEnabled()) {
-            const mmiAnswer = answerMmiRetrieval(lastUserMessage);
-            if (mmiAnswer) {
+            const mmi = routeMmiRequest(lastUserMessage, {
+              preferences: profile?.preferences ?? null,
+              pantry: pantryList.map((item: { name?: unknown }) =>
+                String(item.name ?? "").slice(0, 120),
+              ),
+            });
+            if (mmi.intercept && mmi.reply) {
               void runMiaShadow({ messages, instructions: lastUserMessage });
               const payload = {
-                reply: mmiAnswer.reply,
+                reply: mmi.reply,
                 mmi: {
-                  engine: "retrieval",
-                  intent: mmiAnswer.intent,
-                  recipeIds: mmiAnswer.recipeIds,
+                  engine: mmi.engine,
+                  task: mmi.task,
+                  status: mmi.status,
+                  confidence: mmi.confidence,
+                  recipeIds: mmi.recipeIds,
+                  warnings: mmi.warnings,
+                  citations: mmi.citations,
+                  safety: mmi.safety,
+                  latencyMs: mmi.latencyMs,
                 },
-                ...(freeQuota ? { quota: freeQuota } : {}),
               };
               if (input.stream) {
                 return new Response(`data: ${JSON.stringify({ done: true, ...payload })}\n\n`, {
@@ -311,6 +299,29 @@ export const Route = createFileRoute("/api/mia")({
               return Response.json(payload);
             }
           }
+
+          const credit = await withTimeout(
+            requireAiCredit(authUser.userId, {
+              allowFreeTier: authUser.isPremium === false,
+              deviceFingerprint,
+              email: authUser.email ?? null,
+            }),
+            MIA_PREFLIGHT_TIMEOUT_MS,
+            "MealMate AI is busy right now. Please try again shortly.",
+          );
+          const freeQuota =
+            credit &&
+            credit.premium === false &&
+            typeof credit.used === "number" &&
+            typeof credit.limit === "number"
+              ? {
+                  isPremium: false,
+                  trialActive: false,
+                  freeUsed: credit.used,
+                  freeLimit: credit.limit,
+                  freeRemaining: Math.max(0, credit.remaining ?? credit.limit - credit.used),
+                }
+              : undefined;
 
           const instructions = [
             MIA_INSTRUCTIONS,

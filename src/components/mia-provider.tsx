@@ -309,7 +309,10 @@ export function MiaProvider({ children }: { children: ReactNode }) {
         messages.splice(0, 2);
 
       let quotaReceivedFromServer = false;
-      const { reply } = await postAuthenticatedAi<{ reply: string }>(
+      const { reply, mmi } = await postAuthenticatedAi<{
+        reply: string;
+        mmi?: { engine?: string; task?: string };
+      }>(
         "/api/mia",
         {
           messages,
@@ -327,7 +330,9 @@ export function MiaProvider({ children }: { children: ReactNode }) {
         },
       );
       if (!reply?.trim()) throw new Error("Mia returned an empty response. Please try again.");
-      if (!isPremiumRef.current && !quotaReceivedFromServer) {
+      // Deterministic MMI answers are not AI inference and must not consume the
+      // free AI allowance locally either.
+      if (!isPremiumRef.current && !quotaReceivedFromServer && !mmi) {
         setQuota((prev: MiaQuotaSnapshot | null) => {
           const prevUsed = prev?.freeUsed ?? 0;
           const freeLimit = prev?.freeLimit ?? FREE_MIA_SEARCH_LIMIT;

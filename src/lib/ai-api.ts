@@ -106,6 +106,7 @@ export async function postAuthenticatedAi<T>(
     const decoder = new TextDecoder();
     let buffer = "";
     let accumulated = "";
+    let mmi: unknown;
 
     while (true) {
       const { value, done } = await reader.read();
@@ -126,6 +127,7 @@ export async function postAuthenticatedAi<T>(
             done?: boolean;
             error?: string;
             quota?: MiaQuotaSnapshot;
+            mmi?: unknown;
           };
           if (evt.error) throw new Error(evt.error);
           if (evt.delta) {
@@ -135,6 +137,7 @@ export async function postAuthenticatedAi<T>(
           if (evt.quota) {
             onQuota?.(evt.quota);
           }
+          if (evt.mmi) mmi = evt.mmi;
           if (evt.done && typeof evt.reply === "string" && evt.reply.length >= accumulated.length) {
             accumulated = evt.reply;
           }
@@ -144,7 +147,7 @@ export async function postAuthenticatedAi<T>(
       }
     }
 
-    return { reply: accumulated } as T;
+    return { reply: accumulated, ...(mmi ? { mmi } : {}) } as T;
   }
 
   const data = (await response.json().catch(() => null)) as ApiResponse | null;

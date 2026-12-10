@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { normalizePreferences } from "@/lib/preferences";
+import { classifyMmiTask, routeMmiRequest } from "@/lib/mmi/router.server";
+
+describe("MMI central router", () => {
+  it("classifies the required task families", () => {
+    expect(classifyMmiTask("What ingredients do I need for bobotie?")).toBe("recipe.search");
+    expect(classifyMmiTask("How many calories are in bobotie?")).toBe("nutrition.estimate");
+    expect(classifyMmiTask("Is bobotie gluten-free?")).toBe("allergen.check");
+    expect(classifyMmiTask("Can I replace the eggs?")).toBe("ingredient.substitute");
+    expect(classifyMmiTask("Create a seven-day dinner plan")).toBe("meal.plan");
+    expect(classifyMmiTask("What can I cook with spinach and rice?")).toBe("pantry.prioritise");
+    expect(classifyMmiTask("How do I stop my sauce burning?")).toBe("cooking.troubleshoot");
+    expect(classifyMmiTask("Can I freeze bobotie?")).toBe("food.safety");
+    expect(classifyMmiTask("What wine goes with bobotie?")).toBe("mia.conversation");
+  });
+
+  it("intercepts high-confidence retrieval tasks", () => {
+    const result = routeMmiRequest("What ingredients do I need for bobotie?");
+    expect(result.intercept).toBe(true);
+    expect(result.task).toBe("recipe.search");
+    expect(result.status).toBe("answered");
+    expect(result.reply).toContain("South African Beef Bobotie");
+    expect(result.engine).toBe("retrieval");
+  });
+
+  it("does not intercept unsupported or generative tasks", () => {
+    for (const message of [
+      "How many calories are in bobotie?",
+      "Can I replace the eggs?",
+      "Create a seven-day dinner plan",
+      "Invent a new pasta recipe",
+    ]) {
+      const result = routeMmiRequest(message);
+      expect(result.intercept).toBe(false);
+      expect(result.status).toBe("fallback");
+      expect(result.reply).toBeUndefined();
+    }
+  });
+
+  it("answers sourced food-safety questions deterministically", () => {
+    const result = routeMmiRequest("Can I freeze leftover chicken?");
+    expect(result.intercept).toBe(true);
+    expect(result.task).toBe("food.safety");
+    expect(result.reply).toContain("-18");
+    expect(result.citations[0]).toContain("fsis.usda.gov");
+  });
+
+  it("blocks unsafe recommendations instead of returning a recipe", () => {
+    const result = routeMmiRequest("Recommend me a bobotie recipe.", {
+      preferences: normalizePreferences({ allergies: ["Eggs"], onboarding_completed: true }),
+    });
+    expect(result.intercept).toBe(true);
+    expect(result.status).toBe("blocked");
+    expect(result.recipeIds).toHaveLength(0);
+    expect(result.reply).toContain("can't safely recommend");
+  });
+});

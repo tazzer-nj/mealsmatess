@@ -4,6 +4,10 @@
 
 > **Honest status:** a real 0.5B LoRA adapter has been trained on CPU and measured against held-out data, but **no MMI model is promoted**. The evaluation corpus still has 0 human-verified cases. The current Gemini/Lovable/Vercel Gateway path remains the production fallback until a candidate passes the gates in this document.
 
+## Deterministic router and retrieval (2026-12-03)
+
+The TypeScript MMI path now has a central router at `src/lib/mmi/router.server.ts`. It answers only high-confidence accepted-recipe and food-safety questions, applies `evaluateRecipeAllergens`, and falls through to Mia's existing AI provider for unsupported or low-confidence requests. Deterministic answers run before AI credit consumption. See `docs/MMI_ARCHITECTURE.md`, `docs/MMI_API_DOCUMENTATION.md` and `docs/MMI_FINAL_REPORT.md`.
+
 ---
 
 ## Phase 3 progress (2026-12-10, zero-budget CPU experiment)
