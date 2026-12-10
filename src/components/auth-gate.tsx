@@ -74,15 +74,29 @@ export function AuthGate({
   if (!needsAccount) return <>{children}</>;
 
   if (!user) {
-    if (loading) {
-      return <>{children}</>;
-    }
+    // The server cannot know the Firebase session, so render the same neutral
+    // shell the client uses until auth resolves. Rendering protected children
+    // here caused hydration mismatches on deep links.
+    if (loading) return <AuthLoading />;
     return <RedirectToAuth />;
   }
 
   // Email verification is encouraged in Settings but must not block the
   // authentication -> onboarding -> paywall -> free-tier entry flow.
   return <>{children}</>;
+}
+
+function AuthLoading() {
+  return (
+    <main
+      role="status"
+      aria-live="polite"
+      className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-3 px-6 text-center"
+    >
+      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+      <p className="text-sm font-medium text-muted-foreground">Loading your kitchen…</p>
+    </main>
+  );
 }
 
 function RedirectToAuth() {
