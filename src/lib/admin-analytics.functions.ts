@@ -136,7 +136,10 @@ export const getAdminAnalytics = createServerFn({ method: "POST" })
         .select("id,name,slug,category,cuisine,image_url,created_at")
         .order("created_at", { ascending: false })
         .limit(500),
-      firebaseAdmin.from("favorites").select("recipe_id"),
+      // Firestore cannot group favourites by recipe. Keep this admin-only
+      // aggregation bounded so a large favourites collection cannot exhaust
+      // the project quota during an analytics refresh.
+      firebaseAdmin.from("favorites").select("recipe_id").limit(5_000),
       firebaseAdmin
         .from("grocery_items")
         .select("*", { count: "exact", head: true })
