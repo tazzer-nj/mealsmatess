@@ -92,7 +92,7 @@ Status: **Tested**.
 - Quarantined records excluded.
 - Filters: name, ingredients, cuisine, category, dietary, allergens, cook time, difficulty, pantry, budget when available.
 - Pagination supported.
-- Phase 2 evaluation: 143/143 deterministic cases, p95 1.38 ms.
+- Phase 2 evaluation: 143/143 deterministic cases, p95 1.31 ms.
 - 12-case retrieval benchmark: 11/12, p95 1.14 ms.
 
 Status: **Implemented and Tested**.

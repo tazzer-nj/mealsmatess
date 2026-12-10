@@ -61,7 +61,7 @@ The Phase 3 500-record run wrote **2,500** reviewer rows (5 × 500). Severe safe
 
 - `data/mmi/evaluation/phase2-cases.jsonl`: **143** machine-curated deterministic cases.
 - Categories include South African and international search, pantry, dietary, allergens, food safety, substitution, nutrition, generation, cuisine and Mia-style questions.
-- `data/mmi/evaluation/phase2-results.json`: **143/143 passed**, 0 safety failures, mean 0.65 ms, p95 1.38 ms.
+- `data/mmi/evaluation/phase2-results.json`: **143/143 passed**, 0 safety failures, mean 0.65 ms, p95 1.31 ms.
 - The evaluator is deterministic code only; no LLM judge.
 - These cases are **not human-verified**.
 
