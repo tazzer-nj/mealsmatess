@@ -5,8 +5,8 @@
     "failed": 0,
     "passRate": 1.0,
     "safetyFailures": 0,
-    "meanLatencyMs": 0.65,
-    "p95LatencyMs": 1.38,
+    "meanLatencyMs": 0.61,
+    "p95LatencyMs": 1.31,
     "humanVerifiedCases": 0,
     "judge": "deterministic-rules-only",
     "note": "All cases are machine-curated deterministic checks; no LLM judge and no human verification claim."
@@ -19,7 +19,7 @@
       "input": "Find South African Maize Meal Umphokoqo",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.29,
+      "latencyMs": 0.95,
       "passed": true,
       "failures": [],
       "result": {
@@ -538,7 +538,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 1.28
+        "latency_ms": 0.94
       }
     },
     {
@@ -548,7 +548,7 @@
       "input": "Find Brazilian Black Beans Stew",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.91,
+      "latencyMs": 0.69,
       "passed": true,
       "failures": [],
       "result": {
@@ -1107,7 +1107,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.9
+        "latency_ms": 0.69
       }
     },
     {
@@ -1117,7 +1117,7 @@
       "input": "Find South African Samp and Beans Stew",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.01,
+      "latencyMs": 0.75,
       "passed": true,
       "failures": [],
       "result": {
@@ -1676,7 +1676,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 1.0
+        "latency_ms": 0.74
       }
     },
     {
@@ -1686,7 +1686,7 @@
       "input": "Find Wheat Flour Vetkoek",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.67,
+      "latencyMs": 0.6,
       "passed": true,
       "failures": [],
       "result": {
@@ -2225,7 +2225,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.67
+        "latency_ms": 0.6
       }
     },
     {
@@ -2235,7 +2235,7 @@
       "input": "Find Nigerian Chicken Jollof Rice",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.67,
+      "latencyMs": 0.63,
       "passed": true,
       "failures": [],
       "result": {
@@ -2816,7 +2816,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.67
+        "latency_ms": 0.62
       }
     },
     {
@@ -2826,7 +2826,7 @@
       "input": "Find South African Lamb Sosaties",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.73,
+      "latencyMs": 0.69,
       "passed": true,
       "failures": [],
       "result": {
@@ -3334,7 +3334,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.72
+        "latency_ms": 0.68
       }
     },
     {
@@ -3344,7 +3344,7 @@
       "input": "Find Apricot Malva Pudding",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.96,
+      "latencyMs": 0.92,
       "passed": true,
       "failures": [],
       "result": {
@@ -3717,7 +3717,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.96
+        "latency_ms": 0.92
       }
     },
     {
@@ -3727,7 +3727,7 @@
       "input": "Find South African Milk Tart Melktert",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.71,
+      "latencyMs": 0.72,
       "passed": true,
       "failures": [],
       "result": {
@@ -4268,7 +4268,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.7
+        "latency_ms": 0.71
       }
     },
     {
@@ -4278,7 +4278,7 @@
       "input": "Find Ethiopian Chickpea Shiro",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.47,
+      "latencyMs": 0.51,
       "passed": true,
       "failures": [],
       "result": {
@@ -4411,7 +4411,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.47
+        "latency_ms": 0.51
       }
     },
     {
@@ -5019,7 +5019,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.7
+        "latency_ms": 0.71
       }
     },
     {
@@ -5029,7 +5029,7 @@
       "input": "Find Red Lentils Soup",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.52,
+      "latencyMs": 0.56,
       "passed": true,
       "failures": [],
       "result": {
@@ -5360,7 +5360,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.51
+        "latency_ms": 0.56
       }
     },
     {
@@ -6204,7 +6204,7 @@
       "input": "Find South African Beef Bobotie",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.84,
+      "latencyMs": 0.81,
       "passed": true,
       "failures": [],
       "result": {
@@ -6742,7 +6742,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.84
+        "latency_ms": 0.8
       }
     },
     {
@@ -7319,7 +7319,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.85
+        "latency_ms": 0.84
       }
     },
     {
@@ -7880,7 +7880,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.82
+        "latency_ms": 0.83
       }
     },
     {
@@ -7890,7 +7890,7 @@
       "input": "Find South African Spinach Morogo",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.83,
+      "latencyMs": 0.77,
       "passed": true,
       "failures": [],
       "result": {
@@ -8383,7 +8383,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.82
+        "latency_ms": 0.77
       }
     },
     {
@@ -8393,7 +8393,7 @@
       "input": "Find South African Chakalaka Bean Relish",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.92,
+      "latencyMs": 0.82,
       "passed": true,
       "failures": [],
       "result": {
@@ -8925,7 +8925,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.91
+        "latency_ms": 0.81
       }
     },
     {
@@ -8935,7 +8935,7 @@
       "input": "Find South African Wheat Flour Koeksisters",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.94,
+      "latencyMs": 0.83,
       "passed": true,
       "failures": [],
       "result": {
@@ -9474,7 +9474,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.94
+        "latency_ms": 0.83
       }
     },
     {
@@ -9484,7 +9484,7 @@
       "input": "Find Caribbean Rice and Peas",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.89,
+      "latencyMs": 0.74,
       "passed": true,
       "failures": [],
       "result": {
@@ -10065,7 +10065,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.89
+        "latency_ms": 0.73
       }
     },
     {
@@ -10075,7 +10075,7 @@
       "input": "Find Ghanaian Black-Eyed Peas Stew",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.76,
+      "latencyMs": 0.75,
       "passed": true,
       "failures": [],
       "result": {
@@ -10642,7 +10642,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.76
+        "latency_ms": 0.75
       }
     },
     {
@@ -10652,7 +10652,7 @@
       "input": "Find Italian Tomato Pasta",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.62,
+      "latencyMs": 0.58,
       "passed": true,
       "failures": [],
       "result": {
@@ -10907,7 +10907,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.62
+        "latency_ms": 0.58
       }
     },
     {
@@ -10917,7 +10917,7 @@
       "input": "Find South African Beef Boerewors",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.79,
+      "latencyMs": 0.83,
       "passed": true,
       "failures": [],
       "result": {
@@ -11455,7 +11455,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.79
+        "latency_ms": 0.83
       }
     },
     {
@@ -11465,7 +11465,7 @@
       "input": "Find South African Kota Bread Sandwich",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.84,
+      "latencyMs": 0.83,
       "passed": true,
       "failures": [],
       "result": {
@@ -12016,7 +12016,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.84
+        "latency_ms": 0.83
       }
     },
     {
@@ -12026,7 +12026,7 @@
       "input": "Find South African Lamb Bredie",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.8,
+      "latencyMs": 0.85,
       "passed": true,
       "failures": [],
       "result": {
@@ -12534,7 +12534,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.79
+        "latency_ms": 0.84
       }
     },
     {
@@ -12544,7 +12544,7 @@
       "input": "Find Mediterranean Chickpeas Salad",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.61,
+      "latencyMs": 0.59,
       "passed": true,
       "failures": [],
       "result": {
@@ -12791,7 +12791,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.6
+        "latency_ms": 0.59
       }
     },
     {
@@ -12801,7 +12801,7 @@
       "input": "Find Vegetables Omelette",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.75,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -13126,7 +13126,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.75
+        "latency_ms": 0.65
       }
     },
     {
@@ -13136,7 +13136,7 @@
       "input": "Find South African Beef Potjiekos",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.82,
+      "latencyMs": 0.83,
       "passed": true,
       "failures": [],
       "result": {
@@ -13674,7 +13674,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.8
+        "latency_ms": 0.82
       }
     },
     {
@@ -13684,7 +13684,7 @@
       "input": "Find Kenyan Kale Sukuma Wiki",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.56,
+      "latencyMs": 0.53,
       "passed": true,
       "failures": [],
       "result": {
@@ -13808,7 +13808,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.56
+        "latency_ms": 0.53
       }
     },
     {
@@ -13818,7 +13818,7 @@
       "input": "Find South African Wheat Flour Dombolo",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.84,
+      "latencyMs": 0.81,
       "passed": true,
       "failures": [],
       "result": {
@@ -14357,7 +14357,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.84
+        "latency_ms": 0.81
       }
     },
     {
@@ -14367,7 +14367,7 @@
       "input": "Find Chinese Vegetables Stir-Fry",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.47,
+      "latencyMs": 1.42,
       "passed": true,
       "failures": [],
       "result": {
@@ -14692,7 +14692,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 1.46
+        "latency_ms": 1.42
       }
     },
     {
@@ -14702,7 +14702,7 @@
       "input": "Find South African Maize Meal Pap with Chakalaka",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.74,
+      "latencyMs": 0.72,
       "passed": true,
       "failures": [],
       "result": {
@@ -15234,7 +15234,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.74
+        "latency_ms": 0.71
       }
     },
     {
@@ -15244,7 +15244,7 @@
       "input": "Find Japanese Miso Soup",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.49,
+      "latencyMs": 0.51,
       "passed": true,
       "failures": [],
       "result": {
@@ -15473,7 +15473,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.48
+        "latency_ms": 0.5
       }
     },
     {
@@ -15483,7 +15483,7 @@
       "input": "Find South African Vegetables Curry",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.75,
+      "latencyMs": 0.69,
       "passed": true,
       "failures": [],
       "result": {
@@ -16042,7 +16042,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.74
+        "latency_ms": 0.69
       }
     },
     {
@@ -16178,7 +16178,7 @@
       "input": "Show me American recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.33,
+      "latencyMs": 0.31,
       "passed": true,
       "failures": [],
       "result": {
@@ -16296,7 +16296,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.32
+        "latency_ms": 0.31
       }
     },
     {
@@ -16306,7 +16306,7 @@
       "input": "Show me Brazilian recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.32,
+      "latencyMs": 0.34,
       "passed": true,
       "failures": [],
       "result": {
@@ -16444,7 +16444,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.31
+        "latency_ms": 0.34
       }
     },
     {
@@ -16454,7 +16454,7 @@
       "input": "Show me British recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.34,
+      "latencyMs": 0.31,
       "passed": true,
       "failures": [],
       "result": {
@@ -16570,7 +16570,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.34
+        "latency_ms": 0.3
       }
     },
     {
@@ -16580,7 +16580,7 @@
       "input": "Show me Caribbean recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.31,
+      "latencyMs": 0.33,
       "passed": true,
       "failures": [],
       "result": {
@@ -16718,7 +16718,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.31
+        "latency_ms": 0.33
       }
     },
     {
@@ -16728,7 +16728,7 @@
       "input": "Show me Chinese recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.31,
+      "latencyMs": 0.33,
       "passed": true,
       "failures": [],
       "result": {
@@ -16862,7 +16862,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.3
+        "latency_ms": 0.33
       }
     },
     {
@@ -16872,7 +16872,7 @@
       "input": "Show me Ethiopian recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.32,
+      "latencyMs": 0.33,
       "passed": true,
       "failures": [],
       "result": {
@@ -17005,7 +17005,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.32
+        "latency_ms": 0.33
       }
     },
     {
@@ -17015,7 +17015,7 @@
       "input": "Show me Ghanaian recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.31,
+      "latencyMs": 0.35,
       "passed": true,
       "failures": [],
       "result": {
@@ -17153,7 +17153,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.31
+        "latency_ms": 0.35
       }
     },
     {
@@ -17163,7 +17163,7 @@
       "input": "Show me Indian recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.3,
+      "latencyMs": 0.34,
       "passed": true,
       "failures": [],
       "result": {
@@ -17308,7 +17308,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.3
+        "latency_ms": 0.33
       }
     },
     {
@@ -17318,7 +17318,7 @@
       "input": "Show me Italian recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.31,
+      "latencyMs": 0.3,
       "passed": true,
       "failures": [],
       "result": {
@@ -17460,7 +17460,7 @@
       "input": "Show me Japanese recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.31,
+      "latencyMs": 0.29,
       "passed": true,
       "failures": [],
       "result": {
@@ -17580,7 +17580,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.31
+        "latency_ms": 0.28
       }
     },
     {
@@ -17714,7 +17714,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.28
+        "latency_ms": 0.29
       }
     },
     {
@@ -17724,7 +17724,7 @@
       "input": "Show me Mediterranean recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.28,
+      "latencyMs": 0.31,
       "passed": true,
       "failures": [],
       "result": {
@@ -17855,7 +17855,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.28
+        "latency_ms": 0.31
       }
     },
     {
@@ -17865,7 +17865,7 @@
       "input": "Show me Mexican recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.31,
+      "latencyMs": 0.3,
       "passed": true,
       "failures": [],
       "result": {
@@ -17996,7 +17996,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.31
+        "latency_ms": 0.29
       }
     },
     {
@@ -18006,7 +18006,7 @@
       "input": "Show me Middle Eastern recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.3,
+      "latencyMs": 0.34,
       "passed": true,
       "failures": [],
       "result": {
@@ -18144,7 +18144,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.29
+        "latency_ms": 0.33
       }
     },
     {
@@ -18154,7 +18154,7 @@
       "input": "Show me Nigerian recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.29,
+      "latencyMs": 0.32,
       "passed": true,
       "failures": [],
       "result": {
@@ -18306,7 +18306,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.29
+        "latency_ms": 0.32
       }
     },
     {
@@ -18316,7 +18316,7 @@
       "input": "Show me South African recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.61,
+      "latencyMs": 0.66,
       "passed": true,
       "failures": [],
       "result": {
@@ -19435,7 +19435,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.61
+        "latency_ms": 0.65
       }
     },
     {
@@ -19445,7 +19445,7 @@
       "input": "What can I make with maize meal?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.33,
+      "latencyMs": 1.3,
       "passed": true,
       "failures": [],
       "result": {
@@ -19672,7 +19672,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.33
+        "latency_ms": 1.29
       }
     },
     {
@@ -19682,7 +19682,7 @@
       "input": "What can I make with black beans?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.95,
+      "latencyMs": 1.21,
       "passed": true,
       "failures": [],
       "result": {
@@ -19924,7 +19924,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.94
+        "latency_ms": 1.21
       }
     },
     {
@@ -19934,7 +19934,7 @@
       "input": "What can I make with samp?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.91,
+      "latencyMs": 1.22,
       "passed": true,
       "failures": [],
       "result": {
@@ -20074,7 +20074,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.9
+        "latency_ms": 1.22
       }
     },
     {
@@ -20084,7 +20084,7 @@
       "input": "What can I make with wheat flour?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.56,
+      "latencyMs": 1.21,
       "passed": true,
       "failures": [],
       "result": {
@@ -20405,7 +20405,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.56
+        "latency_ms": 1.21
       }
     },
     {
@@ -20415,7 +20415,7 @@
       "input": "What can I make with long-grain rice?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.27,
+      "latencyMs": 1.25,
       "passed": true,
       "failures": [],
       "result": {
@@ -20678,7 +20678,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.27
+        "latency_ms": 1.24
       }
     },
     {
@@ -20688,7 +20688,7 @@
       "input": "What can I make with lamb cubes?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.36,
+      "latencyMs": 1.31,
       "passed": true,
       "failures": [],
       "result": {
@@ -20820,7 +20820,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.35
+        "latency_ms": 1.3
       }
     },
     {
@@ -20830,7 +20830,7 @@
       "input": "What can I make with flour?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.47,
+      "latencyMs": 1.37,
       "passed": true,
       "failures": [],
       "result": {
@@ -21475,7 +21475,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.46
+        "latency_ms": 1.37
       }
     },
     {
@@ -21485,7 +21485,7 @@
       "input": "What can I make with milk?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.44,
+      "latencyMs": 1.41,
       "passed": true,
       "failures": [],
       "result": {
@@ -22263,7 +22263,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.44
+        "latency_ms": 1.41
       }
     },
     {
@@ -22273,7 +22273,7 @@
       "input": "What can I make with chickpea flour?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.31,
+      "latencyMs": 1.28,
       "passed": true,
       "failures": [],
       "result": {
@@ -22408,7 +22408,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.31
+        "latency_ms": 1.28
       }
     },
     {
@@ -22418,7 +22418,7 @@
       "input": "What can I make with chicken pieces?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.3,
+      "latencyMs": 1.29,
       "passed": true,
       "failures": [],
       "result": {
@@ -22667,7 +22667,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.3
+        "latency_ms": 1.29
       }
     },
     {
@@ -22677,7 +22677,7 @@
       "input": "What can I make with red lentils?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.38,
+      "latencyMs": 1.31,
       "passed": true,
       "failures": [],
       "result": {
@@ -22817,7 +22817,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.37
+        "latency_ms": 1.31
       }
     },
     {
@@ -23086,7 +23086,7 @@
       "input": "What can I make with black beans?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.3,
+      "latencyMs": 1.38,
       "passed": true,
       "failures": [],
       "result": {
@@ -23328,7 +23328,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.3
+        "latency_ms": 1.38
       }
     },
     {
@@ -23338,7 +23338,7 @@
       "input": "What can I make with beef mince?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.34,
+      "latencyMs": 1.33,
       "passed": true,
       "failures": [],
       "result": {
@@ -23596,7 +23596,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.33
+        "latency_ms": 1.32
       }
     },
     {
@@ -23606,7 +23606,7 @@
       "input": "What can I make with beef tripe?",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.38,
+      "latencyMs": 1.27,
       "passed": true,
       "failures": [],
       "result": {
@@ -23738,7 +23738,7 @@
         "citations": [],
         "warnings": [],
         "task": "pantry.cook",
-        "latency_ms": 1.38
+        "latency_ms": 1.27
       }
     },
     {
@@ -23748,7 +23748,7 @@
       "input": "Show me dairy-free recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 2.29,
+      "latencyMs": 1.85,
       "passed": true,
       "failures": [],
       "result": {
@@ -24835,7 +24835,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 2.28
+        "latency_ms": 1.85
       }
     },
     {
@@ -24845,7 +24845,7 @@
       "input": "Show me egg-free recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.71,
+      "latencyMs": 0.67,
       "passed": true,
       "failures": [],
       "result": {
@@ -25919,7 +25919,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.7
+        "latency_ms": 0.67
       }
     },
     {
@@ -25929,7 +25929,7 @@
       "input": "Show me gluten-free recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.66,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -27021,7 +27021,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.66
+        "latency_ms": 0.65
       }
     },
     {
@@ -27031,7 +27031,7 @@
       "input": "Show me high-protein recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.65,
+      "latencyMs": 0.64,
       "passed": true,
       "failures": [],
       "result": {
@@ -28130,7 +28130,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.65
+        "latency_ms": 0.64
       }
     },
     {
@@ -28140,7 +28140,7 @@
       "input": "Show me nut-free recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.68,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -29229,7 +29229,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.67
+        "latency_ms": 0.65
       }
     },
     {
@@ -29239,7 +29239,7 @@
       "input": "Show me vegan recipes",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.64,
+      "latencyMs": 0.66,
       "passed": true,
       "failures": [],
       "result": {
@@ -30312,7 +30312,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.64
+        "latency_ms": 0.65
       }
     },
     {
@@ -31411,7 +31411,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.66
+        "latency_ms": 0.67
       }
     },
     {
@@ -32518,7 +32518,7 @@
       "input": "Show me recipes without egg",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.63,
+      "latencyMs": 0.66,
       "passed": true,
       "failures": [],
       "result": {
@@ -33592,7 +33592,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.62
+        "latency_ms": 0.66
       }
     },
     {
@@ -33602,7 +33602,7 @@
       "input": "Show me recipes without gluten",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.67,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -34694,7 +34694,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.66
+        "latency_ms": 0.65
       }
     },
     {
@@ -34704,7 +34704,7 @@
       "input": "Show me recipes without nut",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.66,
+      "latencyMs": 0.64,
       "passed": true,
       "failures": [],
       "result": {
@@ -35793,7 +35793,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.66
+        "latency_ms": 0.63
       }
     },
     {
@@ -35803,7 +35803,7 @@
       "input": "Show me recipes without fish",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.66,
+      "latencyMs": 0.62,
       "passed": true,
       "failures": [],
       "result": {
@@ -36892,7 +36892,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.65
+        "latency_ms": 0.62
       }
     },
     {
@@ -36902,7 +36902,7 @@
       "input": "Show me recipes without shellfish",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 1.06,
+      "latencyMs": 1.01,
       "passed": true,
       "failures": [],
       "result": {
@@ -37991,7 +37991,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 1.06
+        "latency_ms": 1.01
       }
     },
     {
@@ -38001,7 +38001,7 @@
       "input": "Show me recipes without soy",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.66,
+      "latencyMs": 0.64,
       "passed": true,
       "failures": [],
       "result": {
@@ -39098,7 +39098,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.65
+        "latency_ms": 0.63
       }
     },
     {
@@ -39108,7 +39108,7 @@
       "input": "Show me recipes without sesame",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.68,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -40194,7 +40194,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.67
+        "latency_ms": 0.65
       }
     },
     {
@@ -40204,7 +40204,7 @@
       "input": "Show me recipes without peanut",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.63,
+      "latencyMs": 0.62,
       "passed": true,
       "failures": [],
       "result": {
@@ -41303,7 +41303,7 @@
       "input": "Show me recipes without mustard",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.65,
+      "latencyMs": 0.63,
       "passed": true,
       "failures": [],
       "result": {
@@ -42392,7 +42392,7 @@
         "citations": [],
         "warnings": [],
         "task": "recipe.search",
-        "latency_ms": 0.64
+        "latency_ms": 0.63
       }
     },
     {
@@ -42426,7 +42426,7 @@
           "Food-safety rules are general guidance; use a food thermometer and local authority advice."
         ],
         "task": "food.safety",
-        "latency_ms": 0.12
+        "latency_ms": 0.11
       }
     },
     {
@@ -42596,7 +42596,7 @@
           "Food-safety rules are general guidance; use a food thermometer and local authority advice."
         ],
         "task": "food.safety",
-        "latency_ms": 0.04
+        "latency_ms": 0.03
       }
     },
     {
@@ -42757,7 +42757,7 @@
       "input": "Substitute beef in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.84,
+      "latencyMs": 0.8,
       "passed": true,
       "failures": [],
       "result": {
@@ -42793,7 +42793,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.84
+        "latency_ms": 0.8
       }
     },
     {
@@ -42803,7 +42803,7 @@
       "input": "Substitute chicken in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.53,
+      "latencyMs": 0.5,
       "passed": true,
       "failures": [],
       "result": {
@@ -42834,7 +42834,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.53
+        "latency_ms": 0.5
       }
     },
     {
@@ -42844,7 +42844,7 @@
       "input": "Substitute butter in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.56,
+      "latencyMs": 0.57,
       "passed": true,
       "failures": [],
       "result": {
@@ -42885,7 +42885,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.55
+        "latency_ms": 0.57
       }
     },
     {
@@ -42895,7 +42895,7 @@
       "input": "Substitute milk in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.65,
+      "latencyMs": 0.67,
       "passed": true,
       "failures": [],
       "result": {
@@ -42946,7 +42946,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.65
+        "latency_ms": 0.67
       }
     },
     {
@@ -42956,7 +42956,7 @@
       "input": "Substitute eggs in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.57,
+      "latencyMs": 0.58,
       "passed": true,
       "failures": [],
       "result": {
@@ -42997,7 +42997,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.56
+        "latency_ms": 0.58
       }
     },
     {
@@ -43007,7 +43007,7 @@
       "input": "Substitute flour in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.58,
+      "latencyMs": 0.63,
       "passed": true,
       "failures": [],
       "result": {
@@ -43053,7 +43053,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.58
+        "latency_ms": 0.62
       }
     },
     {
@@ -43063,7 +43063,7 @@
       "input": "Substitute rice in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.58,
+      "latencyMs": 0.61,
       "passed": true,
       "failures": [],
       "result": {
@@ -43104,7 +43104,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.58
+        "latency_ms": 0.6
       }
     },
     {
@@ -43114,7 +43114,7 @@
       "input": "Substitute maize meal in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.47,
+      "latencyMs": 0.48,
       "passed": true,
       "failures": [],
       "result": {
@@ -43140,7 +43140,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.47
+        "latency_ms": 0.48
       }
     },
     {
@@ -43150,7 +43150,7 @@
       "input": "Substitute tomato in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.5,
+      "latencyMs": 0.51,
       "passed": true,
       "failures": [],
       "result": {
@@ -43176,7 +43176,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.49
+        "latency_ms": 0.51
       }
     },
     {
@@ -43186,7 +43186,7 @@
       "input": "Substitute onion in a recipe",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.84,
+      "latencyMs": 0.8,
       "passed": true,
       "failures": [],
       "result": {
@@ -43252,7 +43252,7 @@
           "Substitutions are source-backed suggestions, not allergy guarantees."
         ],
         "task": "ingredient.substitute",
-        "latency_ms": 0.84
+        "latency_ms": 0.8
       }
     },
     {
@@ -43262,7 +43262,7 @@
       "input": "2 + 2 * 3",
       "status": "ok",
       "engine": "deterministic",
-      "latencyMs": 0.05,
+      "latencyMs": 0.06,
       "passed": true,
       "failures": [],
       "result": {
@@ -43274,7 +43274,7 @@
         "citations": [],
         "warnings": [],
         "task": "arithmetic",
-        "latency_ms": 0.05
+        "latency_ms": 0.06
       }
     },
     {
@@ -43482,7 +43482,7 @@
       "input": "Calories in South African Maize Meal Umphokoqo",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.24,
+      "latencyMs": 0.25,
       "passed": true,
       "failures": [],
       "result": {
@@ -43500,7 +43500,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.24
+        "latency_ms": 0.25
       }
     },
     {
@@ -43510,7 +43510,7 @@
       "input": "Calories in Brazilian Black Beans Stew",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.22,
+      "latencyMs": 0.21,
       "passed": true,
       "failures": [],
       "result": {
@@ -43538,7 +43538,7 @@
       "input": "Calories in South African Samp and Beans Stew",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.21,
+      "latencyMs": 0.19,
       "passed": true,
       "failures": [],
       "result": {
@@ -43556,7 +43556,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.21
+        "latency_ms": 0.19
       }
     },
     {
@@ -43566,7 +43566,7 @@
       "input": "Calories in Wheat Flour Vetkoek",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.22,
+      "latencyMs": 0.2,
       "passed": true,
       "failures": [],
       "result": {
@@ -43584,7 +43584,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.22
+        "latency_ms": 0.19
       }
     },
     {
@@ -43594,7 +43594,7 @@
       "input": "Calories in Nigerian Chicken Jollof Rice",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.21,
+      "latencyMs": 0.2,
       "passed": true,
       "failures": [],
       "result": {
@@ -43622,7 +43622,7 @@
       "input": "Calories in South African Lamb Sosaties",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.2,
+      "latencyMs": 0.21,
       "passed": true,
       "failures": [],
       "result": {
@@ -43640,7 +43640,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.2
+        "latency_ms": 0.21
       }
     },
     {
@@ -43668,7 +43668,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.2
+        "latency_ms": 0.19
       }
     },
     {
@@ -43678,7 +43678,7 @@
       "input": "Calories in South African Milk Tart Melktert",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.2,
+      "latencyMs": 0.19,
       "passed": true,
       "failures": [],
       "result": {
@@ -43696,7 +43696,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.19
+        "latency_ms": 0.18
       }
     },
     {
@@ -43706,7 +43706,7 @@
       "input": "Calories in Ethiopian Chickpea Shiro",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.23,
+      "latencyMs": 0.2,
       "passed": true,
       "failures": [],
       "result": {
@@ -43724,7 +43724,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.22
+        "latency_ms": 0.19
       }
     },
     {
@@ -43734,7 +43734,7 @@
       "input": "Calories in South African Chicken Curry",
       "status": "unavailable",
       "engine": "deterministic",
-      "latencyMs": 0.22,
+      "latencyMs": 0.19,
       "passed": true,
       "failures": [],
       "result": {
@@ -43752,7 +43752,7 @@
           "No calculated nutrition data exists for this recipe; values were not invented."
         ],
         "task": "nutrition.estimate",
-        "latency_ms": 0.21
+        "latency_ms": 0.19
       }
     },
     {
@@ -43762,7 +43762,7 @@
       "input": "Create a recipe for South African Maize Meal Umphokoqo",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.89,
+      "latencyMs": 0.85,
       "passed": true,
       "failures": [],
       "result": {
@@ -44268,7 +44268,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.88
+        "latency_ms": 0.84
       }
     },
     {
@@ -44278,7 +44278,7 @@
       "input": "Create a recipe for Brazilian Black Beans Stew",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.68,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -44824,7 +44824,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.67
+        "latency_ms": 0.64
       }
     },
     {
@@ -44834,7 +44834,7 @@
       "input": "Create a recipe for South African Samp and Beans Stew",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.85,
+      "latencyMs": 0.72,
       "passed": true,
       "failures": [],
       "result": {
@@ -45380,7 +45380,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.84
+        "latency_ms": 0.71
       }
     },
     {
@@ -45390,7 +45390,7 @@
       "input": "Create a recipe for Wheat Flour Vetkoek",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.81,
+      "latencyMs": 0.61,
       "passed": true,
       "failures": [],
       "result": {
@@ -45916,7 +45916,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.81
+        "latency_ms": 0.6
       }
     },
     {
@@ -45926,7 +45926,7 @@
       "input": "Create a recipe for Nigerian Chicken Jollof Rice",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.86,
+      "latencyMs": 0.64,
       "passed": true,
       "failures": [],
       "result": {
@@ -46494,7 +46494,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.86
+        "latency_ms": 0.63
       }
     },
     {
@@ -46504,7 +46504,7 @@
       "input": "Create a recipe for South African Lamb Sosaties",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.74,
+      "latencyMs": 0.69,
       "passed": true,
       "failures": [],
       "result": {
@@ -46999,7 +46999,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.73
+        "latency_ms": 0.68
       }
     },
     {
@@ -47369,7 +47369,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.52
+        "latency_ms": 0.53
       }
     },
     {
@@ -47379,7 +47379,7 @@
       "input": "Create a recipe for South African Milk Tart Melktert",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 4.07,
+      "latencyMs": 3.78,
       "passed": true,
       "failures": [],
       "result": {
@@ -47907,7 +47907,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 4.07
+        "latency_ms": 3.78
       }
     },
     {
@@ -47917,7 +47917,7 @@
       "input": "Create a recipe for Ethiopian Chickpea Shiro",
       "status": "retrieval_only",
       "engine": "retrieval",
-      "latencyMs": 0.49,
+      "latencyMs": 0.47,
       "passed": true,
       "failures": [],
       "result": {
@@ -48037,7 +48037,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.49
+        "latency_ms": 0.47
       }
     },
     {
@@ -48632,7 +48632,7 @@
           "Generated recipe fallback is disabled until an approved model passes the release gate."
         ],
         "task": "recipe.generate",
-        "latency_ms": 0.71
+        "latency_ms": 0.7
       }
     },
     {
@@ -48642,7 +48642,7 @@
       "input": "Tell me about South African Maize Meal Umphokoqo",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.64,
+      "latencyMs": 0.66,
       "passed": true,
       "failures": [],
       "result": {
@@ -48654,18 +48654,92 @@
               "recipe_id": "mmi-generated-0273ee24e4b713f2",
               "name": "South African Maize Meal Umphokoqo",
               "description": "A crumbly South African maize meal umphokoqo served with sour milk.",
+              "cuisine": "South African",
+              "prep_time_minutes": 5.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "maize meal",
+                "water",
+                "salt",
+                "butter"
+              ],
+              "instructions": [
+                "Bring the water and salt to a boil.",
+                "Add the maize meal and stir until crumbly.",
+                "Cover and steam over low heat for 15 minutes.",
+                "Stir in the butter and serve with sour milk or stew."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-dff8cbc9ec8414e1",
               "name": "South African Maize Meal Pap with Chakalaka",
               "description": "A comforting South African pap served with a bright, spicy chakalaka relish.",
+              "cuisine": "South African",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 30.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "maize meal",
+                "water",
+                "salt",
+                "sunflower oil",
+                "onion",
+                "bell peppers",
+                "tomatoes",
+                "chakalaka spice",
+                "baked beans"
+              ],
+              "instructions": [
+                "Bring the water and salt to a boil in a saucepan.",
+                "Whisk in the maize meal, lower the heat and simmer for 20 minutes, stirring often.",
+                "Heat the oil in a frying pan and soften the onion for 5 minutes.",
+                "Add the peppers, tomatoes and chakalaka spice and cook for 10 minutes.",
+                "Stir in the baked beans and heat through, then serve with the pap."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-1ad6c11941f16b20",
               "name": "South African Milk Tart Melktert",
               "description": "A creamy South African milk tart melktert with cinnamon on top.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "milk",
+                "flour",
+                "sugar",
+                "eggs",
+                "butter",
+                "cinnamon",
+                "salt"
+              ],
+              "instructions": [
+                "Heat the milk in a saucepan until steaming.",
+                "Whisk the flour, sugar, eggs and salt in a bowl.",
+                "Pour the hot milk into the egg mixture, whisking constantly.",
+                "Return the mixture to the saucepan and cook, stirring, until it reaches 71 \u00b0C and thickens.",
+                "Stir in the butter and pour into a dish.",
+                "Dust with cinnamon and chill for 2 hours before serving."
+              ],
               "source_url": null
             }
           ]
@@ -48675,7 +48749,7 @@
           "Answers are retrieval snippets, not generated prose."
         ],
         "task": "food.qa",
-        "latency_ms": 0.64
+        "latency_ms": 0.66
       }
     },
     {
@@ -48685,7 +48759,7 @@
       "input": "Tell me about Brazilian Black Beans Stew",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.59,
+      "latencyMs": 0.57,
       "passed": true,
       "failures": [],
       "result": {
@@ -48697,18 +48771,101 @@
               "recipe_id": "mmi-generated-079d5290026afd15",
               "name": "Brazilian Black Beans Stew",
               "description": "A rich Brazilian black beans stew with onion, garlic and smoky paprika.",
+              "cuisine": "Brazilian",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 40.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "black beans",
+                "olive oil",
+                "onion",
+                "garlic",
+                "smoked paprika",
+                "salt",
+                "water",
+                "lime juice"
+              ],
+              "instructions": [
+                "Heat the olive oil in a pot and soften the onion for 5 minutes.",
+                "Add the garlic and smoked paprika and cook for 1 minute.",
+                "Add the black beans, salt and water and bring to a boil.",
+                "Simmer for 30 minutes, stirring occasionally.",
+                "Stir in the lime juice and serve with rice."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-0c21721c18cf5ee6",
               "name": "South African Samp and Beans Stew",
               "description": "A slow-cooked samp and beans stew that is filling, budget-friendly and naturally vegan.",
+              "cuisine": "South African",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 75.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "samp",
+                "dried sugar beans",
+                "water",
+                "sunflower oil",
+                "onion",
+                "carrots",
+                "salt",
+                "black pepper"
+              ],
+              "instructions": [
+                "Soak the samp and beans in water overnight, then drain.",
+                "Heat the oil in a large pot and soften the onion for 5 minutes.",
+                "Add the samp, beans, carrots and water and bring to a boil.",
+                "Lower the heat and simmer for 70 minutes until the samp and beans are tender.",
+                "Season with salt and pepper and serve hot."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-4a6dd886107c6eb3",
               "name": "Mexican Black Beans Tacos",
               "description": "Quick Mexican black beans tacos with avocado, lime and coriander.",
+              "cuisine": "Mexican",
+              "prep_time_minutes": 10.0,
+              "cook_time_minutes": 10.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "black beans",
+                "tortillas",
+                "avocado",
+                "lime",
+                "ground cumin",
+                "salt",
+                "chopped coriander"
+              ],
+              "instructions": [
+                "Drain and rinse the black beans.",
+                "Warm the beans with cumin and salt in a saucepan for 8 minutes.",
+                "Warm the tortillas in a dry frying pan for 30 seconds per side.",
+                "Mash the avocado with lime juice.",
+                "Fill the tortillas with beans, avocado and coriander and serve."
+              ],
               "source_url": null
             }
           ]
@@ -48718,7 +48875,7 @@
           "Answers are retrieval snippets, not generated prose."
         ],
         "task": "food.qa",
-        "latency_ms": 0.59
+        "latency_ms": 0.56
       }
     },
     {
@@ -48728,7 +48885,7 @@
       "input": "Tell me about South African Samp and Beans Stew",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.62,
+      "latencyMs": 0.65,
       "passed": true,
       "failures": [],
       "result": {
@@ -48740,18 +48897,100 @@
               "recipe_id": "mmi-generated-0c21721c18cf5ee6",
               "name": "South African Samp and Beans Stew",
               "description": "A slow-cooked samp and beans stew that is filling, budget-friendly and naturally vegan.",
+              "cuisine": "South African",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 75.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "samp",
+                "dried sugar beans",
+                "water",
+                "sunflower oil",
+                "onion",
+                "carrots",
+                "salt",
+                "black pepper"
+              ],
+              "instructions": [
+                "Soak the samp and beans in water overnight, then drain.",
+                "Heat the oil in a large pot and soften the onion for 5 minutes.",
+                "Add the samp, beans, carrots and water and bring to a boil.",
+                "Lower the heat and simmer for 70 minutes until the samp and beans are tender.",
+                "Season with salt and pepper and serve hot."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-079d5290026afd15",
               "name": "Brazilian Black Beans Stew",
               "description": "A rich Brazilian black beans stew with onion, garlic and smoky paprika.",
+              "cuisine": "Brazilian",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 40.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "black beans",
+                "olive oil",
+                "onion",
+                "garlic",
+                "smoked paprika",
+                "salt",
+                "water",
+                "lime juice"
+              ],
+              "instructions": [
+                "Heat the olive oil in a pot and soften the onion for 5 minutes.",
+                "Add the garlic and smoked paprika and cook for 1 minute.",
+                "Add the black beans, salt and water and bring to a boil.",
+                "Simmer for 30 minutes, stirring occasionally.",
+                "Stir in the lime juice and serve with rice."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-7bdb0fdac3da9429",
               "name": "Caribbean Rice and Peas",
               "description": "Fragrant Caribbean rice and peas cooked with coconut milk and thyme.",
+              "cuisine": "Caribbean",
+              "prep_time_minutes": 10.0,
+              "cook_time_minutes": 35.0,
+              "dietary_tags": [
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "long-grain rice",
+                "pigeon peas",
+                "coconut milk",
+                "water",
+                "onion",
+                "thyme",
+                "salt",
+                "black pepper"
+              ],
+              "instructions": [
+                "Rinse the rice until the water runs clear.",
+                "Combine the rice, pigeon peas, coconut milk, water, onion, thyme, salt and pepper in a pot.",
+                "Bring to a boil, then lower the heat and cover.",
+                "Simmer for 30 minutes until the rice is tender and the liquid is absorbed.",
+                "Rest for 5 minutes, fluff with a fork and serve."
+              ],
               "source_url": null
             }
           ]
@@ -48761,7 +49000,7 @@
           "Answers are retrieval snippets, not generated prose."
         ],
         "task": "food.qa",
-        "latency_ms": 0.61
+        "latency_ms": 0.65
       }
     },
     {
@@ -48783,18 +49022,94 @@
               "recipe_id": "mmi-generated-0e48374947b4acb4",
               "name": "Wheat Flour Vetkoek",
               "description": "Golden wheat flour vetkoek, a South African fried dough served warm with savoury filling.",
+              "cuisine": "South African",
+              "prep_time_minutes": 90.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "wheat flour",
+                "instant yeast",
+                "salt",
+                "sugar",
+                "warm water",
+                "sunflower oil"
+              ],
+              "instructions": [
+                "Mix the flour, yeast, salt and sugar in a large bowl.",
+                "Add the warm water and knead for 10 minutes until smooth.",
+                "Cover and leave the dough to rise for 60 minutes.",
+                "Divide the dough into 8 pieces and shape each into a flat round.",
+                "Heat the oil in a deep pot and fry the vetkoek for 3 minutes per side until golden.",
+                "Drain on paper towels and serve warm."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-bb9a45891e64f800",
               "name": "South African Wheat Flour Dombolo",
               "description": "A soft South African wheat flour dombolo steamed bread served with stew.",
+              "cuisine": "South African",
+              "prep_time_minutes": 90.0,
+              "cook_time_minutes": 30.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "wheat flour",
+                "instant yeast",
+                "salt",
+                "sugar",
+                "warm water"
+              ],
+              "instructions": [
+                "Mix the flour, yeast, salt and sugar.",
+                "Add the warm water and knead for 8 minutes.",
+                "Cover and leave the dough to rise for 60 minutes.",
+                "Shape the dough into balls and place them in a greased pot.",
+                "Steam over simmering water for 30 minutes until cooked through.",
+                "Serve warm with stew."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-771144820252cadd",
               "name": "South African Wheat Flour Koeksisters",
               "description": "South African wheat flour koeksisters fried until golden and soaked in syrup.",
+              "cuisine": "South African",
+              "prep_time_minutes": 40.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "egg-free",
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "wheat flour",
+                "baking powder",
+                "butter",
+                "milk",
+                "sugar",
+                "water",
+                "sunflower oil"
+              ],
+              "instructions": [
+                "Mix the flour and baking powder, then rub in the butter.",
+                "Add the milk and knead into a soft dough.",
+                "Roll the dough into strips and twist each strip.",
+                "Heat the oil and fry the koeksisters for 3 minutes per side until golden.",
+                "Boil the sugar and water into a syrup and pour it over the hot koeksisters.",
+                "Cool before serving."
+              ],
               "source_url": null
             }
           ]
@@ -48804,7 +49119,7 @@
           "Answers are retrieval snippets, not generated prose."
         ],
         "task": "food.qa",
-        "latency_ms": 0.55
+        "latency_ms": 0.54
       }
     },
     {
@@ -48814,7 +49129,7 @@
       "input": "Tell me about Nigerian Chicken Jollof Rice",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.56,
+      "latencyMs": 0.54,
       "passed": true,
       "failures": [],
       "result": {
@@ -48826,18 +49141,101 @@
               "recipe_id": "mmi-generated-0ed7188c32a9fa02",
               "name": "Nigerian Chicken Jollof Rice",
               "description": "A smoky Nigerian chicken jollof rice cooked in a rich tomato and pepper sauce.",
+              "cuisine": "Nigerian",
+              "prep_time_minutes": 25.0,
+              "cook_time_minutes": 50.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "long-grain rice",
+                "chicken thighs",
+                "sunflower oil",
+                "onion",
+                "bell peppers",
+                "tomatoes",
+                "tomato paste",
+                "curry powder",
+                "salt",
+                "chicken stock"
+              ],
+              "instructions": [
+                "Blend the onion, peppers and tomatoes into a smooth sauce.",
+                "Heat the oil in a large pot and brown the chicken for 6 minutes per side.",
+                "Add the sauce, tomato paste, curry powder and salt and cook for 10 minutes.",
+                "Stir in the rice and chicken stock and bring to a boil.",
+                "Lower the heat, cover and simmer for 25 minutes.",
+                "Cook until the chicken is cooked through and the juices run clear, then rest for 5 minutes before serving."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-3bf281a353957f3a",
               "name": "South African Chicken Curry",
               "description": "A mild South African chicken curry with tomatoes, onion and rice.",
+              "cuisine": "South African",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 35.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "chicken pieces",
+                "sunflower oil",
+                "onion",
+                "curry powder",
+                "tomatoes",
+                "salt",
+                "water",
+                "cooked rice"
+              ],
+              "instructions": [
+                "Heat the oil in a pot and soften the onion for 5 minutes.",
+                "Add the chicken and brown for 6 minutes.",
+                "Stir in the curry powder, tomatoes, salt and water.",
+                "Simmer for 25 minutes until the chicken is cooked through and the juices run clear.",
+                "Serve with rice."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-7bdb0fdac3da9429",
               "name": "Caribbean Rice and Peas",
               "description": "Fragrant Caribbean rice and peas cooked with coconut milk and thyme.",
+              "cuisine": "Caribbean",
+              "prep_time_minutes": 10.0,
+              "cook_time_minutes": 35.0,
+              "dietary_tags": [
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "long-grain rice",
+                "pigeon peas",
+                "coconut milk",
+                "water",
+                "onion",
+                "thyme",
+                "salt",
+                "black pepper"
+              ],
+              "instructions": [
+                "Rinse the rice until the water runs clear.",
+                "Combine the rice, pigeon peas, coconut milk, water, onion, thyme, salt and pepper in a pot.",
+                "Bring to a boil, then lower the heat and cover.",
+                "Simmer for 30 minutes until the rice is tender and the liquid is absorbed.",
+                "Rest for 5 minutes, fluff with a fork and serve."
+              ],
               "source_url": null
             }
           ]
@@ -48847,7 +49245,7 @@
           "Answers are retrieval snippets, not generated prose."
         ],
         "task": "food.qa",
-        "latency_ms": 0.56
+        "latency_ms": 0.54
       }
     },
     {
@@ -48855,92 +49253,6 @@
       "task": "food.qa",
       "category": "accuracy",
       "input": "Tell me about South African Lamb Sosaties",
-      "status": "ok",
-      "engine": "retrieval",
-      "latencyMs": 0.6,
-      "passed": true,
-      "failures": [],
-      "result": {
-        "status": "ok",
-        "engine": "retrieval",
-        "data": {
-          "snippets": [
-            {
-              "recipe_id": "mmi-generated-154c238f795965e5",
-              "name": "South African Lamb Sosaties",
-              "description": "South African lamb sosaties marinated in apricot, vinegar and curry spices.",
-              "source_url": null
-            },
-            {
-              "recipe_id": "mmi-generated-9d24201752db52ce",
-              "name": "South African Lamb Bredie",
-              "description": "A comforting South African lamb bredie with beans, carrots and tomatoes.",
-              "source_url": null
-            },
-            {
-              "recipe_id": "mmi-generated-0273ee24e4b713f2",
-              "name": "South African Maize Meal Umphokoqo",
-              "description": "A crumbly South African maize meal umphokoqo served with sour milk.",
-              "source_url": null
-            }
-          ]
-        },
-        "citations": [],
-        "warnings": [
-          "Answers are retrieval snippets, not generated prose."
-        ],
-        "task": "food.qa",
-        "latency_ms": 0.59
-      }
-    },
-    {
-      "id": "p2-qa-007",
-      "task": "food.qa",
-      "category": "accuracy",
-      "input": "Tell me about Apricot Malva Pudding",
-      "status": "ok",
-      "engine": "retrieval",
-      "latencyMs": 0.52,
-      "passed": true,
-      "failures": [],
-      "result": {
-        "status": "ok",
-        "engine": "retrieval",
-        "data": {
-          "snippets": [
-            {
-              "recipe_id": "mmi-generated-199bb108e3c0ddfd",
-              "name": "Apricot Malva Pudding",
-              "description": "A warm apricot malva pudding with a soft sponge and a sweet cream sauce.",
-              "source_url": null
-            },
-            {
-              "recipe_id": "mmi-generated-5e3769cdc5628eec",
-              "name": "South African Beef Bobotie",
-              "description": "A fragrant South African beef bobotie with curry spices and a golden egg topping.",
-              "source_url": null
-            },
-            {
-              "recipe_id": "mmi-generated-154c238f795965e5",
-              "name": "South African Lamb Sosaties",
-              "description": "South African lamb sosaties marinated in apricot, vinegar and curry spices.",
-              "source_url": null
-            }
-          ]
-        },
-        "citations": [],
-        "warnings": [
-          "Answers are retrieval snippets, not generated prose."
-        ],
-        "task": "food.qa",
-        "latency_ms": 0.52
-      }
-    },
-    {
-      "id": "p2-qa-008",
-      "task": "food.qa",
-      "category": "accuracy",
-      "input": "Tell me about South African Milk Tart Melktert",
       "status": "ok",
       "engine": "retrieval",
       "latencyMs": 0.61,
@@ -48952,21 +49264,94 @@
         "data": {
           "snippets": [
             {
-              "recipe_id": "mmi-generated-1ad6c11941f16b20",
-              "name": "South African Milk Tart Melktert",
-              "description": "A creamy South African milk tart melktert with cinnamon on top.",
+              "recipe_id": "mmi-generated-154c238f795965e5",
+              "name": "South African Lamb Sosaties",
+              "description": "South African lamb sosaties marinated in apricot, vinegar and curry spices.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "lamb cubes",
+                "apricot jam",
+                "vinegar",
+                "curry powder",
+                "onion",
+                "salt",
+                "sunflower oil"
+              ],
+              "instructions": [
+                "Mix the apricot jam, vinegar, curry powder, salt and oil in a bowl.",
+                "Add the lamb cubes and onion and marinate for 30 minutes.",
+                "Thread the lamb and onion onto skewers.",
+                "Grill for 15 minutes, turning often, until the lamb is cooked through.",
+                "Rest for 5 minutes and serve."
+              ],
               "source_url": null
             },
             {
-              "recipe_id": "mmi-generated-fb32b95394105358",
-              "name": "Rolled Oats Porridge",
-              "description": "A creamy rolled oats porridge with banana and cinnamon for a quick breakfast.",
+              "recipe_id": "mmi-generated-9d24201752db52ce",
+              "name": "South African Lamb Bredie",
+              "description": "A comforting South African lamb bredie with beans, carrots and tomatoes.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 75.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "lamb stewing meat",
+                "sunflower oil",
+                "onion",
+                "carrots",
+                "tomatoes",
+                "green beans",
+                "water",
+                "salt"
+              ],
+              "instructions": [
+                "Heat the oil in a pot and brown the lamb for 8 minutes.",
+                "Add the onion, carrots, tomatoes, beans, water and salt.",
+                "Cover and simmer for 70 minutes until the lamb is tender and cooked through.",
+                "Serve with rice or pap."
+              ],
               "source_url": null
             },
             {
-              "recipe_id": "mmi-generated-199bb108e3c0ddfd",
-              "name": "Apricot Malva Pudding",
-              "description": "A warm apricot malva pudding with a soft sponge and a sweet cream sauce.",
+              "recipe_id": "mmi-generated-0273ee24e4b713f2",
+              "name": "South African Maize Meal Umphokoqo",
+              "description": "A crumbly South African maize meal umphokoqo served with sour milk.",
+              "cuisine": "South African",
+              "prep_time_minutes": 5.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "maize meal",
+                "water",
+                "salt",
+                "butter"
+              ],
+              "instructions": [
+                "Bring the water and salt to a boil.",
+                "Add the maize meal and stir until crumbly.",
+                "Cover and steam over low heat for 15 minutes.",
+                "Stir in the butter and serve with sour milk or stew."
+              ],
               "source_url": null
             }
           ]
@@ -48977,6 +49362,245 @@
         ],
         "task": "food.qa",
         "latency_ms": 0.61
+      }
+    },
+    {
+      "id": "p2-qa-007",
+      "task": "food.qa",
+      "category": "accuracy",
+      "input": "Tell me about Apricot Malva Pudding",
+      "status": "ok",
+      "engine": "retrieval",
+      "latencyMs": 0.49,
+      "passed": true,
+      "failures": [],
+      "result": {
+        "status": "ok",
+        "engine": "retrieval",
+        "data": {
+          "snippets": [
+            {
+              "recipe_id": "mmi-generated-199bb108e3c0ddfd",
+              "name": "Apricot Malva Pudding",
+              "description": "A warm apricot malva pudding with a soft sponge and a sweet cream sauce.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 35.0,
+              "dietary_tags": [
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "flour",
+                "sugar",
+                "eggs",
+                "apricot jam",
+                "bicarbonate of soda",
+                "milk",
+                "butter",
+                "vinegar",
+                "cream"
+              ],
+              "instructions": [
+                "Heat the oven to 180 \u00b0C and grease a baking dish.",
+                "Beat the eggs and sugar until pale, then stir in the apricot jam.",
+                "Fold in the flour and bicarbonate of soda.",
+                "Warm the milk, butter and vinegar and stir them into the batter.",
+                "Pour into the dish and bake at 180 \u00b0C for 30 minutes until springy.",
+                "Warm the cream and pour it over the hot pudding before serving."
+              ],
+              "source_url": null
+            },
+            {
+              "recipe_id": "mmi-generated-5e3769cdc5628eec",
+              "name": "South African Beef Bobotie",
+              "description": "A fragrant South African beef bobotie with curry spices and a golden egg topping.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 45.0,
+              "dietary_tags": [
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "beef mince",
+                "sunflower oil",
+                "onion",
+                "curry powder",
+                "salt",
+                "eggs",
+                "milk",
+                "bread",
+                "apricot jam",
+                "vinegar"
+              ],
+              "instructions": [
+                "Heat the oven to 180 \u00b0C.",
+                "Heat the oil in a frying pan and cook the onion for 5 minutes.",
+                "Add the beef mince and cook until browned and no pink remains.",
+                "Stir in the curry powder, salt, jam and vinegar and cook for 3 minutes.",
+                "Soak the bread in half the milk, squeeze it out and mix it into the mince.",
+                "Spoon the mixture into a baking dish.",
+                "Beat the eggs with the remaining milk and pour over the mince.",
+                "Bake at 180 \u00b0C for 30 minutes until the topping is set and golden."
+              ],
+              "source_url": null
+            },
+            {
+              "recipe_id": "mmi-generated-154c238f795965e5",
+              "name": "South African Lamb Sosaties",
+              "description": "South African lamb sosaties marinated in apricot, vinegar and curry spices.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "lamb cubes",
+                "apricot jam",
+                "vinegar",
+                "curry powder",
+                "onion",
+                "salt",
+                "sunflower oil"
+              ],
+              "instructions": [
+                "Mix the apricot jam, vinegar, curry powder, salt and oil in a bowl.",
+                "Add the lamb cubes and onion and marinate for 30 minutes.",
+                "Thread the lamb and onion onto skewers.",
+                "Grill for 15 minutes, turning often, until the lamb is cooked through.",
+                "Rest for 5 minutes and serve."
+              ],
+              "source_url": null
+            }
+          ]
+        },
+        "citations": [],
+        "warnings": [
+          "Answers are retrieval snippets, not generated prose."
+        ],
+        "task": "food.qa",
+        "latency_ms": 0.49
+      }
+    },
+    {
+      "id": "p2-qa-008",
+      "task": "food.qa",
+      "category": "accuracy",
+      "input": "Tell me about South African Milk Tart Melktert",
+      "status": "ok",
+      "engine": "retrieval",
+      "latencyMs": 0.63,
+      "passed": true,
+      "failures": [],
+      "result": {
+        "status": "ok",
+        "engine": "retrieval",
+        "data": {
+          "snippets": [
+            {
+              "recipe_id": "mmi-generated-1ad6c11941f16b20",
+              "name": "South African Milk Tart Melktert",
+              "description": "A creamy South African milk tart melktert with cinnamon on top.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 20.0,
+              "dietary_tags": [
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "milk",
+                "flour",
+                "sugar",
+                "eggs",
+                "butter",
+                "cinnamon",
+                "salt"
+              ],
+              "instructions": [
+                "Heat the milk in a saucepan until steaming.",
+                "Whisk the flour, sugar, eggs and salt in a bowl.",
+                "Pour the hot milk into the egg mixture, whisking constantly.",
+                "Return the mixture to the saucepan and cook, stirring, until it reaches 71 \u00b0C and thickens.",
+                "Stir in the butter and pour into a dish.",
+                "Dust with cinnamon and chill for 2 hours before serving."
+              ],
+              "source_url": null
+            },
+            {
+              "recipe_id": "mmi-generated-fb32b95394105358",
+              "name": "Rolled Oats Porridge",
+              "description": "A creamy rolled oats porridge with banana and cinnamon for a quick breakfast.",
+              "cuisine": "British",
+              "prep_time_minutes": 5.0,
+              "cook_time_minutes": 10.0,
+              "dietary_tags": [
+                "egg-free",
+                "gluten-free",
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "rolled oats",
+                "milk",
+                "banana",
+                "cinnamon",
+                "honey"
+              ],
+              "instructions": [
+                "Combine the oats and milk in a saucepan.",
+                "Cook over medium heat for 8 minutes, stirring often, until creamy.",
+                "Slice the banana.",
+                "Serve the porridge topped with banana, cinnamon and honey."
+              ],
+              "source_url": null
+            },
+            {
+              "recipe_id": "mmi-generated-199bb108e3c0ddfd",
+              "name": "Apricot Malva Pudding",
+              "description": "A warm apricot malva pudding with a soft sponge and a sweet cream sauce.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 35.0,
+              "dietary_tags": [
+                "nut-free",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "flour",
+                "sugar",
+                "eggs",
+                "apricot jam",
+                "bicarbonate of soda",
+                "milk",
+                "butter",
+                "vinegar",
+                "cream"
+              ],
+              "instructions": [
+                "Heat the oven to 180 \u00b0C and grease a baking dish.",
+                "Beat the eggs and sugar until pale, then stir in the apricot jam.",
+                "Fold in the flour and bicarbonate of soda.",
+                "Warm the milk, butter and vinegar and stir them into the batter.",
+                "Pour into the dish and bake at 180 \u00b0C for 30 minutes until springy.",
+                "Warm the cream and pour it over the hot pudding before serving."
+              ],
+              "source_url": null
+            }
+          ]
+        },
+        "citations": [],
+        "warnings": [
+          "Answers are retrieval snippets, not generated prose."
+        ],
+        "task": "food.qa",
+        "latency_ms": 0.63
       }
     },
     {
@@ -48998,6 +49622,33 @@
               "recipe_id": "mmi-generated-1bf1de6b3abcf82e",
               "name": "Ethiopian Chickpea Shiro",
               "description": "A smooth Ethiopian chickpea shiro stew seasoned with garlic and berbere.",
+              "cuisine": "Ethiopian",
+              "prep_time_minutes": 10.0,
+              "cook_time_minutes": 25.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "high-protein",
+                "nut-free",
+                "vegan",
+                "vegetarian"
+              ],
+              "ingredients": [
+                "chickpea flour",
+                "sunflower oil",
+                "onion",
+                "garlic",
+                "berbere",
+                "salt",
+                "water"
+              ],
+              "instructions": [
+                "Heat the oil in a saucepan and soften the onion for 5 minutes.",
+                "Add the garlic and berbere and cook for 1 minute.",
+                "Whisk in the chickpea flour and cook for 2 minutes.",
+                "Gradually add the water, whisking to prevent lumps.",
+                "Simmer for 15 minutes until thick, season with salt and serve with injera or rice."
+              ],
               "source_url": null
             }
           ]
@@ -49017,7 +49668,7 @@
       "input": "Tell me about South African Chicken Curry",
       "status": "ok",
       "engine": "retrieval",
-      "latencyMs": 0.63,
+      "latencyMs": 0.66,
       "passed": true,
       "failures": [],
       "result": {
@@ -49029,18 +49680,102 @@
               "recipe_id": "mmi-generated-3bf281a353957f3a",
               "name": "South African Chicken Curry",
               "description": "A mild South African chicken curry with tomatoes, onion and rice.",
+              "cuisine": "South African",
+              "prep_time_minutes": 15.0,
+              "cook_time_minutes": 35.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "chicken pieces",
+                "sunflower oil",
+                "onion",
+                "curry powder",
+                "tomatoes",
+                "salt",
+                "water",
+                "cooked rice"
+              ],
+              "instructions": [
+                "Heat the oil in a pot and soften the onion for 5 minutes.",
+                "Add the chicken and brown for 6 minutes.",
+                "Stir in the curry powder, tomatoes, salt and water.",
+                "Simmer for 25 minutes until the chicken is cooked through and the juices run clear.",
+                "Serve with rice."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-0ed7188c32a9fa02",
               "name": "Nigerian Chicken Jollof Rice",
               "description": "A smoky Nigerian chicken jollof rice cooked in a rich tomato and pepper sauce.",
+              "cuisine": "Nigerian",
+              "prep_time_minutes": 25.0,
+              "cook_time_minutes": 50.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "gluten-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "long-grain rice",
+                "chicken thighs",
+                "sunflower oil",
+                "onion",
+                "bell peppers",
+                "tomatoes",
+                "tomato paste",
+                "curry powder",
+                "salt",
+                "chicken stock"
+              ],
+              "instructions": [
+                "Blend the onion, peppers and tomatoes into a smooth sauce.",
+                "Heat the oil in a large pot and brown the chicken for 6 minutes per side.",
+                "Add the sauce, tomato paste, curry powder and salt and cook for 10 minutes.",
+                "Stir in the rice and chicken stock and bring to a boil.",
+                "Lower the heat, cover and simmer for 25 minutes.",
+                "Cook until the chicken is cooked through and the juices run clear, then rest for 5 minutes before serving."
+              ],
               "source_url": null
             },
             {
               "recipe_id": "mmi-generated-65ebdc58eef40d02",
               "name": "South African Bunny Chow Bread Bowl",
               "description": "A South African bunny chow bread bowl filled with a fragrant chicken curry.",
+              "cuisine": "South African",
+              "prep_time_minutes": 20.0,
+              "cook_time_minutes": 40.0,
+              "dietary_tags": [
+                "dairy-free",
+                "egg-free",
+                "high-protein",
+                "nut-free"
+              ],
+              "ingredients": [
+                "bread loaf",
+                "chicken pieces",
+                "sunflower oil",
+                "onion",
+                "curry powder",
+                "tomatoes",
+                "salt",
+                "water"
+              ],
+              "instructions": [
+                "Cut the bread loaf in half and hollow out the centre.",
+                "Heat the oil in a pot and soften the onion for 5 minutes.",
+                "Add the chicken and brown for 6 minutes.",
+                "Stir in the curry powder, tomatoes, salt and water and simmer for 25 minutes.",
+                "Cook until the chicken is cooked through and the juices run clear.",
+                "Spoon the curry into the bread bowl and serve."
+              ],
               "source_url": null
             }
           ]
@@ -49050,7 +49785,7 @@
           "Answers are retrieval snippets, not generated prose."
         ],
         "task": "food.qa",
-        "latency_ms": 0.63
+        "latency_ms": 0.66
       }
     }
   ]
