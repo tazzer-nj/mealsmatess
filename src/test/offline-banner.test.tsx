@@ -25,4 +25,12 @@ describe("OfflineBanner", () => {
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+
+  it("treats a navigator without onLine as online during server rendering", () => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: undefined });
+
+    render(<OfflineBanner />);
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
 });
