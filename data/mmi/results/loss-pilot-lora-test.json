@@ -1,0 +1,9 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "adapter": "data/mmi/models/qwen2.5-0.5b-pilot-lora",
+  "split": "test",
+  "examples": 1,
+  "meanLoss": 0.8316,
+  "perplexity": 2.297,
+  "hardware": "local CPU, no GPU"
+}

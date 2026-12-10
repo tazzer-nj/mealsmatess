@@ -85,6 +85,11 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument(
+        "--license-note",
+        default="Training text provenance must be reviewed before commercial deployment.",
+    )
+    parser.add_argument("--status", default="experimental")
     args = parser.parse_args()
 
     torch.set_num_threads(args.threads)
@@ -178,8 +183,10 @@ def main() -> None:
         "elapsedSeconds": round(time.perf_counter() - started, 1),
         "finalLoss": history[-1]["loss"] if history else None,
         "history": history,
-        "licenseNote": "Training text is Wikibooks CC BY-SA 4.0; legal review is required before commercial deployment.",
-        "status": "experimental",
+        "licenseNote": args.license_note,
+        "humanVerified": False,
+        "trainingEligible": False,
+        "status": args.status,
     }
     (output / "training-run.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))

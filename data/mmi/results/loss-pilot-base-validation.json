@@ -1,0 +1,9 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "adapter": null,
+  "split": "validation",
+  "examples": 3,
+  "meanLoss": 1.2682,
+  "perplexity": 3.5546,
+  "hardware": "local CPU, no GPU"
+}

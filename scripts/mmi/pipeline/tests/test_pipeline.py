@@ -222,6 +222,43 @@ class DedupeAndLedgerTests(unittest.TestCase):
             self.assertTrue(all(review_key(recipe, reviewer) in loaded for reviewer in REVIEWER_IDS))
 
 
+class TrainingArtifactTests(unittest.TestCase):
+    def test_pilot_sft_is_explicitly_experimental(self):
+        manifest_path = ROOT / "data/mmi/training/pilot-100-manifest.json"
+        if not manifest_path.exists():
+            self.skipTest("training set has not been built")
+        manifest = json.loads(manifest_path.read_text())
+        self.assertEqual(manifest["examples"], 35)
+        self.assertEqual(sum(manifest["splits"].values()), 35)
+        self.assertFalse(manifest["trainingEligible"])
+        self.assertTrue(manifest["experimentalOnly"])
+        self.assertFalse(manifest["humanVerified"])
+        examples = [json.loads(line) for line in (ROOT / "data/mmi/training/pilot-100-sft.jsonl").read_text().splitlines() if line.strip()]
+        self.assertTrue(all(item["experimental_only"] for item in examples))
+        self.assertTrue(all(not item["training_eligible"] for item in examples))
+        self.assertTrue(all(not item["human_verified"] for item in examples))
+
+    def test_training_run_is_not_promoted(self):
+        path = ROOT / "data/mmi/models/qwen2.5-0.5b-pilot-lora/training-run.json"
+        if not path.exists():
+            self.skipTest("training run has not been executed")
+        run = json.loads(path.read_text())
+        self.assertEqual(run["steps"], 30)
+        self.assertEqual(run["finalLoss"], 0.4272)
+        self.assertFalse(run["humanVerified"])
+        self.assertFalse(run["trainingEligible"])
+        self.assertNotEqual(run["status"], "approved")
+
+    def test_benchmark_does_not_claim_an_improvement(self):
+        path = ROOT / "data/mmi/results/pilot-lora-64tok-cpu.json"
+        if not path.exists():
+            self.skipTest("benchmark has not been run")
+        result = json.loads(path.read_text())
+        self.assertEqual(result["summary"]["passed"], 9)
+        self.assertEqual(result["summary"]["totalCases"], 12)
+        self.assertEqual(result["summary"]["costUsd"], 0)
+
+
 class PilotArtifactTests(unittest.TestCase):
     def test_generated_pilot_has_20_south_african_recipes(self):
         generated = generate()

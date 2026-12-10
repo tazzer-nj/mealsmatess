@@ -1,0 +1,55 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "adapter": "data/mmi/models/qwen2.5-0.5b-pilot-lora",
+  "trainExamples": 31,
+  "steps": 30,
+  "maxLength": 384,
+  "batchSize": 1,
+  "gradAccum": 2,
+  "learningRate": 0.0002,
+  "threads": 4,
+  "hardware": "local CPU, no GPU",
+  "elapsedSeconds": 272.3,
+  "finalLoss": 0.4272,
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.6795,
+      "elapsedSeconds": 9.1
+    },
+    {
+      "step": 5,
+      "loss": 0.5733,
+      "elapsedSeconds": 44.9
+    },
+    {
+      "step": 10,
+      "loss": 0.5344,
+      "elapsedSeconds": 91.0
+    },
+    {
+      "step": 15,
+      "loss": 0.4927,
+      "elapsedSeconds": 134.2
+    },
+    {
+      "step": 20,
+      "loss": 0.4665,
+      "elapsedSeconds": 179.9
+    },
+    {
+      "step": 25,
+      "loss": 0.4437,
+      "elapsedSeconds": 224.5
+    },
+    {
+      "step": 30,
+      "loss": 0.4272,
+      "elapsedSeconds": 272.1
+    }
+  ],
+  "licenseNote": "Training data: 35 original generated recipes, machine-reviewed only; no human verification. Experimental, not production-approved.",
+  "humanVerified": false,
+  "trainingEligible": false,
+  "status": "experimental-machine-reviewed"
+}

@@ -1,0 +1,19 @@
+{
+  "version": "pilot-100-v1-experimental",
+  "source": "data/mmi/validated/pilot-100-accepted.jsonl",
+  "records": 35,
+  "examples": 35,
+  "splits": {
+    "train": 31,
+    "test": 1,
+    "validation": 3
+  },
+  "license": "original",
+  "licenseStatus": "original",
+  "trainingEligible": false,
+  "experimentalOnly": true,
+  "humanVerified": false,
+  "machineReviewed": true,
+  "note": "Experimental CPU training only. No human-verification gate has passed.",
+  "output": "data/mmi/training/pilot-100-sft.jsonl"
+}

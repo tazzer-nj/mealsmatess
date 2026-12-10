@@ -76,6 +76,10 @@
 - Added a cited USDA FSIS food-safety reference table.
 - The historical 152-example adapter was not retrained in Phase 1.
 
+## Experimental training run (after user approval)
+
+A 30-step CPU LoRA was trained on the 35 machine-reviewed accepted pilot recipes (31 train / 3 validation / 1 test). Validation loss fell from 1.2682 to 0.9313; test loss fell from 1.3784 to 0.8316. On a 12-case non-human-verified benchmark, both base and LoRA passed 9/12 (75%). The LoRA did not improve pass rate and produced a factually wrong Cape Malay Bobotie example. It is **not promoted** and the production fallback remains unchanged. See `docs/mmi/training-report.md`.
+
 ## Next action
 
 Inspect the pilot results, resolve reviewer false positives, and wait for approval before scaling beyond 100 recipes or starting training/infrastructure work.

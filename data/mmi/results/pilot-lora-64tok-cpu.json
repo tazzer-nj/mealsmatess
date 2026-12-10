@@ -1,0 +1,169 @@
+{
+  "summary": {
+    "model": "qwen2.5-0.5b-instruct",
+    "adapter": "data/mmi/models/qwen2.5-0.5b-pilot-lora",
+    "generatedAt": "2026-12-10T19:52:33Z",
+    "loadMs": 918,
+    "totalCases": 12,
+    "passed": 9,
+    "failed": 3,
+    "passRate": 0.75,
+    "p95LatencyMs": 10210,
+    "meanLatencyMs": 7525.7,
+    "hardware": "local CPU, no GPU",
+    "costUsd": 0,
+    "note": "CPU Hugging Face benchmark. Candidate cases are not human-verified unless their verifiedBy field is non-empty."
+  },
+  "results": [
+    {
+      "id": "mmi-candidate-0001",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Cape Malay Bobotie.",
+      "reply": "Cape Malay Bobotie\n\nIngredients:\n- 2 whole tomatoes\n- 1 whole onion\n- 3 whole carrots\n- 1 whole banana\n- 1 tsp salt\n- 1 tbsp lemon juice\n- 1 cup water\n\nMethod:\n1. Peel the tomatoes, onion, carrots and",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10105,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0002",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What ingredients do I need for Cape Malay Bobotie?",
+      "reply": "Cape Malay Bobotie requires the following ingredients:\n\n- 1 cup whole wheat flour\n- 2 tsp baking soda\n- 1 tbsp salt\n- 1 cup water\n- 1 whole egg\n- 1 tbsp peanut oil\n\nFor the sauce:\n- 1 cup coconut milk\n-",
+      "passed": false,
+      "failures": [
+        "missing any of: beef mince, curry powder, eggs"
+      ],
+      "latency_ms": 10124,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0003",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Which cuisine is Cape Malay Bobotie from?",
+      "reply": "Cape Malay Bobotie comes from the Indonesian cuisine. It involves stir-frying fish with coconut milk and spices like galangal, lemongrass, and kaffir lime leaves.",
+      "passed": false,
+      "failures": [
+        "missing any of: South African"
+      ],
+      "latency_ms": 6473,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0004",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Give me a quick version of Cape Malay Bobotie.",
+      "reply": "Cape Malay Bobotie is a dish from the Cape Malay region in Indonesia. It typically includes chicken or beef with rice and coconut milk as a sauce. The dish is known for its spicy flavor and is often served with steamed rice.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 8047,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0005",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "How long does Cape Malay Bobotie take to cook?",
+      "reply": "Cape Malay Bobotie typically takes about 10 minutes to cook.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 2934,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0006",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What can I serve with Cape Malay Bobotie?",
+      "reply": "Cape Malay Bobotie can be served with rice, fish, or tofu.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 3312,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0007",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "How can I make Cape Malay Bobotie healthier?",
+      "reply": "To make Cape Malay Bobotie healthier, you might consider adding more vegetables to the dish or using a whole wheat base instead of rice. You could also add some protein like chicken or tofu for extra protein. For added flavor, try adding some ginger or curry powder.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 8830,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0008",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Is Cape Malay Bobotie suitable for a vegetarian diet?",
+      "reply": "Yes, Cape Malay Bobotie is suitable for a vegetarian diet. It contains vegetables like carrots, tomatoes, and bell peppers, which can be used as substitutes for meat in recipes.",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 5963,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0009",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Create a recipe for Beef Potjiekos.",
+      "reply": "Beef Potjiekos\n\nIngredients:\n- 2 whole beef chuck roast\n- 1 tbsp olive oil\n- 3 whole onions\n- 4 whole carrots\n- 2 whole potatoes\n- 1 tsp salt\n- 1 cup water\n\nMethod:\n1. Heat the oil in a pot",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9894,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0010",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "What ingredients do I need for Beef Potjiekos?",
+      "reply": "For Beef Potjiekos:\n\n- 2 whole beef chuck roast\n- 1 tbsp salt\n- 1 cup water\n- 1 whole onion\n- 3 whole carrots\n- 1 whole tomato\n- 1 tsp pepper\n- 1 tbsp butter\n\nCook the beef in boiling water with",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 9888,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0011",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Which cuisine is Beef Potjiekos from?",
+      "reply": "Beef Potjiekos comes from the Dutch cuisine. It involves stewing beef with potatoes and carrots until tender and flavorful.",
+      "passed": false,
+      "failures": [
+        "missing any of: South African"
+      ],
+      "latency_ms": 4528,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    },
+    {
+      "id": "mmi-candidate-0012",
+      "task": "recipe.generate",
+      "category": "accuracy",
+      "input": "Give me a quick version of Beef Potjiekos.",
+      "reply": "Beef Potjiekos\n\nIngredients:\n- 2 whole beef chuck roast\n- 1 tbsp olive oil\n- 3 whole onions\n- 4 whole carrots\n- 2 whole potatoes\n- 1 tsp salt\n- 1 cup water\n\nMethod:\n1. Heat the oil in a pot",
+      "passed": true,
+      "failures": [],
+      "latency_ms": 10210,
+      "verifiedBy": "",
+      "reviewStatus": "pending-human-review"
+    }
+  ]
+}
