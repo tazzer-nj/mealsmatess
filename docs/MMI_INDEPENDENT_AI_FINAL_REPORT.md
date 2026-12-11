@@ -1,0 +1,307 @@
+# MMI independent AI final report
+
+**Date:** 2026-12-03
+**Branch:** `feat/mmi-independent-ai`
+**Commit:** `4e0e13c` (this report adds one documentation commit after it)
+**Production URL:** https://mealsmates.site
+**Status:** Independent provider path implemented; production GPU inference and model promotion are **not** complete.
+
+---
+
+## 1. Starting repository state
+
+The workspace started on `fix/mmi-theme-foodiesfeed-qa` with tested production fixes for theme persistence and empty-pantry answers. The MMI program reference commit `bc4a904` is an ancestor of the branch. Existing MMI work already included:
+
+- deterministic router and retrieval;
+- food-safety rules;
+- parent orchestrator and fallback;
+- teacher pipeline and model registry;
+- Qwen2.5-0.5B CPU LoRA experiments;
+- 1,100 candidate evaluation cases;
+- 35 validated pilot recipes.
+
+The application already used Firebase, Firestore, RevenueCat, Whop, Vercel and the Lovable/Vercel/Gemini provider chain. No Convex or new database was added.
+
+---
+
+## 2. Problems discovered
+
+### Critical
+
+1. **No independent production inference endpoint.** The code could select an open-source provider, but no endpoint was configured or provisioned.
+2. **Structured output did not use the open-source provider.** `generateAiObject` fell through to the Gemini branch for the `open-source` provider.
+3. **Open-source streaming was not real streaming.** It generated the full answer and yielded it as one chunk.
+4. **Firestore free-tier read quota is exhausted.** Authenticated QA flows fail with `RESOURCE_EXHAUSTED` before the chat screen loads.
+5. **No human-verified evaluation cases.** `verifiedEvaluationCases` is 0 of 1,100.
+6. **No commercially cleared training corpus.** The historical adapter uses CC BY-SA 4.0 text.
+7. **No GPU.** CPU latency is far above the product target for a 7B model.
+
+### High
+
+8. The parent provider status reported an open-source endpoint as `none`.
+9. The 0.5B adapters do not beat the baseline on held-out pass rate.
+10. No real Instagram in-app browser or Android device was available for device-lab verification.
+11. Deployment of this branch was not authorised and was not attempted.
+
+### Medium
+
+12. The existing docs mixed current runtime facts with historical plans.
+13. Several required MMI documents (cloud GPU infrastructure, model benchmark, tool calling, retrieval, cost) were missing or incomplete.
+14. The dataset is a pilot, not the 100,000-example target.
+
+---
+
+## 3. Root causes
+
+| Problem                               | Root cause                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| No independent endpoint               | GPU budget, provider and credentials were not approved                      |
+| Structured output skipped open-source | Missing `open-source` branch in `generateAiObject`                          |
+| Streaming was buffered                | `streamAiText` only streamed for Gemini, not the OpenAI-compatible endpoint |
+| Status showed `none`                  | `providerId()` had no open-source mapping                                   |
+| Firestore failures                    | Free daily read quota exhausted; billing not enabled                        |
+| No model promotion                    | 0 human-verified cases, unresolved licence, no GPU baseline                 |
+| CPU latency                           | No GPU available; 7B CPU p95 was 52.7 s in the historical run               |
+| Device gaps                           | No Instagram browser or Android device/emulator in this environment         |
+
+---
+
+## 4. Files changed
+
+| File                                            | Change                                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `src/lib/ai-engine.server.ts`                   | Real SSE streaming and structured output for the open-source endpoint            |
+| `src/lib/mmi/parent/lovable-provider.server.ts` | Report `open-source` provider and `openSourceConfigured` without leaking secrets |
+| `src/lib/mmi/capabilities.ts`                   | Allow `open-source` in capability output schema                                  |
+| `src/test/ai-open-source.test.ts`               | Tests for structured output and SSE streaming                                    |
+| `src/test/mmi-local-provider.test.ts`           | Test for independent provider status                                             |
+| `src/test/mmi-manifest.test.tsx`                | Updated parent status fixture                                                    |
+| `scripts/mmi/check_mmi_endpoint.mjs`            | Health, models and chat verification for a real endpoint                         |
+| `scripts/mmi/run_endpoint_benchmark.mjs`        | Candidate corpus benchmark for any OpenAI-compatible endpoint                    |
+| `deploy/mmi/docker-compose.yml`                 | vLLM service definition with auth and health check                               |
+| `deploy/mmi/env.example`                        | GPU host environment template                                                    |
+| `deploy/mmi/README.md`                          | Hardware, security, operations and rollback guidance                             |
+| `docs/MMI_INDEPENDENT_AI_AUDIT.md`              | Verified audit and gap analysis                                                  |
+| `docs/MMI_INDEPENDENT_AI_FINAL_REPORT.md`       | This report                                                                      |
+
+No RevenueCat, Whop, Firebase, Supabase or existing recipe-generation code was removed. No secret was committed.
+
+---
+
+## 5. Fixes implemented
+
+### Independent provider path
+
+- `OPEN_SOURCE_AI_BASE_URL`, `OPEN_SOURCE_AI_MODEL` and `OPEN_SOURCE_AI_API_KEY` now drive text, structured output and streaming.
+- SSE chunks are parsed incrementally; the service falls back to the normal text path if the stream fails before the first token.
+- Structured output asks the endpoint for JSON matching the schema and parses it.
+- The parent status reports `open-source` and never exposes the endpoint or key.
+
+### Verification and benchmarking
+
+- `check_mmi_endpoint.mjs` checks `/health`, `/v1/models` and a real chat completion.
+- `run_endpoint_benchmark.mjs` runs the candidate corpus, scores deterministic expectations, and records pass rate, p50/p95 latency, token throughput and verification status.
+- Both scripts were tested against local mocks. They have not been run against a real GPU endpoint.
+
+### Deployment preparation
+
+- vLLM compose for Qwen2.5-7B-Instruct on a 24 GB GPU.
+- API-key authentication, bounded context, bounded concurrency and health check.
+- Rollback instructions that return the app to the existing provider chain.
+
+---
+
+## 6. Tests passed
+
+| Check                                         | Result                          |
+| --------------------------------------------- | ------------------------------- |
+| `npx tsc --noEmit`                            | Pass                            |
+| `npx vitest run`                              | **100 files, 606 tests passed** |
+| `npm run build`                               | Pass                            |
+| `npx eslint` on changed TypeScript files      | Pass                            |
+| `npx prettier --check` on changed source/docs | Pass after formatting           |
+| Endpoint check against local mock             | Pass                            |
+| Endpoint benchmark against local mock         | Pass, 2/2 cases                 |
+
+---
+
+## 7. Tests failed or blocked
+
+| Check                                            | Status                                        |
+| ------------------------------------------------ | --------------------------------------------- |
+| Real cloud endpoint health                       | Not run; no endpoint provisioned              |
+| Real endpoint benchmark                          | Not run; no endpoint provisioned              |
+| End-to-end Mia chat through independent endpoint | Blocked by Firestore quota at the access gate |
+| Real Instagram in-app browser                    | Not run; no Instagram browser                 |
+| Real Android camera/permissions                  | Not run; no device/emulator                   |
+| Live RevenueCat/Whop purchase                    | Not run; no live purchase credentials         |
+| Vercel deployment                                | Not attempted; no explicit authorisation      |
+
+The Firestore failure is reproduced with the exact error:
+
+```text
+RESOURCE_EXHAUSTED: Quota limit exceeded.
+Quota exceeded for quota metric 'Free daily read units per project (free tier database)'.
+```
+
+This is an infrastructure/billing blocker. It is not caused by the MMI provider changes.
+
+---
+
+## 8. Model candidates benchmarked
+
+No new GPU benchmark was run. The repository contains historical CPU evidence only:
+
+| Candidate               | Licence                                     | Historical evidence                                              |
+| ----------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
+| Qwen2.5-0.5B-Instruct   | Apache-2.0                                  | 12-case CPU smoke: 12/12 at 48 tokens; p95 7.7 s                 |
+| Qwen2.5-0.5B food LoRA  | Apache-2.0 base; CC BY-SA training text     | 6/12 or 9/12 depending on adapter; not approved                  |
+| Qwen2.5-0.5B pilot LoRA | Apache-2.0 base; original generated records | 9/12; no pass-rate gain; not approved                            |
+| Qwen2.5-7B-Instruct     | Apache-2.0                                  | 7B Q4 CPU p95 52.7 s; not suitable for production latency on CPU |
+| Gemma 2 9B IT           | Gemma Terms of Use                          | Not benchmarked                                                  |
+| Llama 3.1 8B Instruct   | Llama 3.1 Community Licence                 | Not benchmarked                                                  |
+
+---
+
+## 9. Selected parent model
+
+**Recommended baseline candidate:** Qwen2.5-7B-Instruct (Apache-2.0) on a 24 GB GPU.
+
+This is a recommendation for benchmarking, **not** an approved production model. It must beat the existing provider on the 1,100-case corpus and pass the human-review gate before promotion.
+
+---
+
+## 10. Exact model licence
+
+Qwen2.5-7B-Instruct is published under **Apache-2.0**. The base model licence is permissive for commercial use. The training data licence is a separate issue and remains unresolved for the historical adapter.
+
+---
+
+## 11. Cloud provider and GPU
+
+No provider or GPU was provisioned. The deployment artifact targets one NVIDIA GPU with at least 24 GB VRAM for Qwen2.5-7B-Instruct. Candidate providers must be checked for current availability and price before provisioning.
+
+---
+
+## 12. Estimated and actual infrastructure cost
+
+**Actual cost:** 0. No paid resource was created.
+
+**Estimated cost:** not quoted here because provider prices and availability change. Use the approval record in `deploy/mmi/README.md` and confirm the live hourly price before starting an instance.
+
+---
+
+## 13. Inference endpoint
+
+**None provisioned.** The application supports any OpenAI-compatible endpoint through `OPEN_SOURCE_AI_BASE_URL`.
+
+---
+
+## 14. Dataset sources and licences
+
+| Source                           | Licence                    | Status                                             |
+| -------------------------------- | -------------------------- | -------------------------------------------------- |
+| Wikibooks Cookbook               | CC BY-SA 4.0               | 76 validated records; commercial review unresolved |
+| Original generated pilot records | Project-generated          | 35 accepted; not human-verified                    |
+| USDA FSIS food-safety reference  | Public government guidance | Used for deterministic safety answers              |
+
+Current counts:
+
+- Validated Wikibooks recipes: 76.
+- Pilot accepted recipes: 35.
+- SFT examples: 152 in `data/mmi/training/sft.jsonl`.
+- Evaluation candidates: 1,100.
+- Human-verified evaluation cases: 0.
+- Quarantined pilot records: 0.
+
+---
+
+## 15. Training and evaluation results
+
+Historical CPU results only:
+
+- Qwen2.5-0.5B food LoRA: 40 steps, final loss 0.9845, held-out loss 2.1737 → 1.9196.
+- Pilot LoRA: validation loss 1.2682 → 0.9313; test loss 1.3784 → 0.8316; no pass-rate gain.
+- 7B Q4 CPU: p95 52.7 s.
+
+No GPU training run was completed. No model is approved.
+
+---
+
+## 16. Tool-calling accuracy
+
+**Not measured.** The safe specialist handlers exist for scaling, shopping lists and ingredient parsing. A broad model-driven tool registry and tool-call benchmark are not complete.
+
+---
+
+## 17. Food safety and nutrition results
+
+- Food-safety answers use the existing USDA FSIS reference table.
+- Allergen filtering is deterministic and covered by tests.
+- Nutrition answers remain provider-backed and must be labelled as estimates.
+- No nutrition accuracy benchmark was run against a verified food database.
+
+---
+
+## 18. MealMate integration
+
+Mia already uses the MMI router and parent orchestrator. The independent endpoint is configurable and server-only. The existing provider chain remains the fallback. The app still enforces authentication, rate limits and subscription checks.
+
+The end-to-end independent endpoint test could not reach the chat screen because Firestore quota blocked account verification. This is a real production blocker.
+
+---
+
+## 19. Security results
+
+- Provider keys remain server-side.
+- Status responses do not include URLs or keys.
+- User-scoped API access is preserved.
+- Prompt-injection text is treated as data.
+- No secret was added to source.
+- Training-data provenance and human review remain the largest unresolved security risks.
+
+---
+
+## 20. Performance
+
+- The independent endpoint path now streams tokens instead of buffering the full answer.
+- Context length and concurrency are bounded in the deployment artifact.
+- No real GPU latency measurement exists.
+- Firestore quota is the dominant current performance/reliability failure.
+
+---
+
+## 21. Deployment status
+
+**Not deployed.** The production build passes locally. Vercel deployment requires explicit authorisation, working Firestore quota and a real MMI endpoint if independent inference is to be enabled.
+
+---
+
+## 22. Blockers
+
+1. Firestore free-tier quota exhausted.
+2. No approved GPU provider, GPU type or budget.
+3. No real independent endpoint.
+4. 0 human-verified evaluation cases.
+5. CC BY-SA training-text licence review unresolved.
+6. No real Instagram/Android device evidence.
+7. No deployment authorisation.
+
+---
+
+## 23. Exact Git commit
+
+`4e0e13c` on `feat/mmi-independent-ai`.
+
+---
+
+## 24. Required approval before the next phase
+
+To continue with real independent inference, approve:
+
+- Cloud provider and region.
+- GPU type and count (24 GB minimum for Qwen2.5-7B-Instruct).
+- Hourly price and maximum run duration.
+- Whether the GPU may stay running for benchmarking.
+
+Once approved, the next steps are: provision the endpoint, run `check_mmi_endpoint.mjs`, run the 1,100-case benchmark, compare with the existing provider, and only then decide whether to keep the independent endpoint enabled.
