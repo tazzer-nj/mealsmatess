@@ -50,6 +50,8 @@ function makeRecipe(overrides: Partial<CatalogRecipe> = {}): CatalogRecipe {
       "Season the chicken and sear for 12 minutes.",
       "Rest for 5 minutes and slice over greens.",
     ],
+    ingredient_count: overrides.ingredient_count ?? 3,
+    step_count: overrides.step_count ?? 2,
     fun_fact: null,
     tips: [],
     created_by: null,

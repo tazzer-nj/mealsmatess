@@ -16,7 +16,7 @@ import {
   Check,
   Expand,
 } from "lucide-react";
-import { scanKitchen, scanDish, type ScannedDish, generateRecipe } from "@/lib/ai.functions";
+import { scanKitchen, scanDish, generateRecipe, type ScannedDish } from "@/lib/ai.functions";
 import { useSession } from "@/hooks/use-session";
 import { usePremium } from "@/hooks/use-premium";
 import { authRedirectSearch } from "@/lib/auth-redirect";
@@ -39,7 +39,11 @@ import {
 } from "@/components/ui/dialog";
 import { pantryRecipeQuery } from "@/lib/pantry-recipe";
 import { withTimeout } from "@/lib/async-timeout";
-import { toastRecipeGenerationError } from "@/lib/recipe-search";
+import {
+  searchOrGenerateRecipe,
+  searchResultDestination,
+  toastRecipeGenerationError,
+} from "@/lib/recipe-search";
 import { PremiumFeatureLock } from "@/components/premium-feature-lock";
 import { toUserFacingError } from "@/lib/user-facing-errors";
 
@@ -382,14 +386,38 @@ function ScanPage() {
     setGeneratingRecipe(true);
     try {
       const promptQuery = pantryRecipeQuery(ingredientNames);
-      const { slug } = await withTimeout(
-        generateRecipe({ data: { query: promptQuery } }),
-        45_000,
-        "Recipe generation is taking too long. Please try again.",
-      );
-      toast.success("Recipe generated!");
-      await navigate({ to: "/recipe/$slug", params: { slug } });
+      const searchQuery = ingredientNames.slice(0, 3).join(" ");
+      const result = await searchOrGenerateRecipe({
+        query: searchQuery,
+        queryClient,
+        generateFn: () => generateRecipe({ data: { query: promptQuery } }),
+      });
+      const destination = searchResultDestination(result, searchQuery);
+      if (destination.kind === "recipe") {
+        toast.success(
+          result.kind === "generated" ? "Recipe generated!" : "Found a recipe for your pantry",
+        );
+        await navigate({ to: "/recipe/$slug", params: { slug: destination.slug } });
+        return;
+      }
+      await navigate({
+        to: "/recipes",
+        search: { q: ingredientNames.slice(0, 3).join(" ") },
+      });
     } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      if (
+        /no available credits|temporarily unavailable|busy right now|not configured/i.test(message)
+      ) {
+        toast.message("Mia's custom chef is busy", {
+          description: "Showing catalog recipes that use your scanned ingredients.",
+        });
+        await navigate({
+          to: "/recipes",
+          search: { q: ingredientNames.slice(0, 3).join(" ") },
+        });
+        return;
+      }
       toastRecipeGenerationError(err);
     } finally {
       setGeneratingRecipe(false);

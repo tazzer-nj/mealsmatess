@@ -12,6 +12,8 @@
 <!-- LOVABLE:END -->
 
 - Recipe photos come from src/lib/recipe-images.server.ts (official image APIs + AI relevance check), stored on the recipe row and cached; never pick unverified images client-side. Why: accuracy and API cost control.
+- FoodiesFeed photos are matched in `scripts/neon/foodiesfeed-match.ts` and written by `scripts/neon/refresh-foodiesfeed-images.ts`; the R2 host is allowlisted in `src/lib/recipe-image.ts`. Keep matching server-side and never let the client choose unverified images. Why: one image source of truth and no browse-driven API cost.
+- MMI answers from the bundled deterministic set first, then `src/server/neon-mmi.server.ts` queries the Neon `recipes` table when the static set cannot answer. Keep the Neon path behind `MMI_NEON_RETRIEVAL` and preserve allergen/preference scoring. Why: the full catalog is in Neon, but the curated pilot set is the safer default.
 
 - Pantry management lives on /pantry and shares myPantryQuery with generation controls; this keeps ingredient edits and cooking prompts consistent.
 - Reuse CookingInput for home and AI chef, with visualViewport shell metrics for keyboard clearance; this prevents duplicated camera/pantry navigation and covered inputs.
@@ -37,7 +39,14 @@
 - Mia shadow traffic is opt-in only (`MMI_SHADOW_ENABLED=true` plus `MMI_SHADOW_ENDPOINT`). It runs after the production reply, has a short timeout and logs metadata only; never make it block or replace the user-facing answer.
 
 - Parent AI runs through `src/lib/mmi/parent/` and the existing Lovable/Vercel/Gemini provider chain; never add a parallel backend or expose provider keys. `/api/mia` must stay deterministic-first, then parent, with response review, bounded retries and safe fallback. Deterministic answers must not consume AI credits.
+- Neon is an optional server-only read-through recipe store (`DATABASE_URL`, `NEON_DATABASE_URL` or `POSTGRES_URL`). Firebase remains primary; a missing or failing Neon database must never block the recipe catalog. Apply `db/neon/schema.sql`, seed with `npm run neon:seed`, and never expose the connection string to Vite or client code. The seed writes curated recipes plus the 35 MMI retrieval recipes; curated photos live at stable `/recipe-images/<slug>.webp` paths, and MMI recipes only reuse a photo when the dish matches exactly.
 - Parent output is untrusted. Teacher candidates from `npm run mmi:teacher` are pending human review; `exportTrainingJsonl()` must keep `requireHumanReview: true` and never treat automated validation as human verification.
 - Admin MMI status comes from `getMmiStatus()` and must remain admin-only, aggregate-only and free of message text, user IDs, keys or raw provider errors. Update `data/mmi/manifest.json` after data changes so the admin tab stays honest.
 
 - MMI parent can use an opt-in localhost Qwen2.5-0.5B provider (`MMI_LOCAL_ENDPOINT`, `npm run mmi:local`). Keep it localhost-only, never in Vercel, and keep deterministic food-safety/scaling/shopping routes ahead of it. Why: the hosted key has no credits, but the local model is experimental and must not be presented as production-approved.
+- The text provider chain also accepts any OpenAI-compatible open-source endpoint through `OPEN_SOURCE_AI_BASE_URL`, `OPEN_SOURCE_AI_API_KEY` (optional for local Ollama) and `OPEN_SOURCE_AI_MODEL`. It is tried first when configured, then Lovable/Vercel/Gemini. Keep these server-only; never expose them to Vite.
+- `src/lib/mmi/faq.ts` is the fast deterministic question bank (100+ kitchen, safety, storage, substitution and South African food answers). Add new answers there with a source citation and a focused regex; do not let a broad pattern steal recipe or pantry queries.
+- `scripts/neon/generate-recipe-candidates.ts` writes original generated recipes to `recipe_candidates` with `status='pending_review'`. Never insert generated candidates directly into `recipes`; publish only after human review. FoodiesFeed images are assigned in the script and attribution is stored on each row.
+
+- Local model dev mode: `MMI_LOCAL_UNMETERED=true` may skip Firebase quota only when `MMI_LOCAL_ENDPOINT` is also set and Admin is unavailable. It is a localhost/self-hosted escape hatch; never set it on Vercel. Production still enforces credits through Firebase Admin.
+- Neon meal requests (`dinner`, `breakfast`, `lunch`, `snack`, `dessert`) prefer `meal_type`/`category` rows before keyword fallback, then apply the normal allergen, pantry and dietary ranking. Keep meal-type matching in scoring so generic "what should I cook" requests return recipes instead of falling through to the parent model.

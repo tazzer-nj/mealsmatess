@@ -19,6 +19,7 @@ import { detectMiaIntent, miaIntentGuidance } from "@/lib/mia/intent";
 import { runMiaShadow } from "@/lib/mmi/shadow.server";
 import { isMmiRetrievalEnabled } from "@/lib/mmi/retrieval.server";
 import { routeMmiRequest } from "@/lib/mmi/router.server";
+import { answerMmiFromNeon, isNeonMmiEnabled } from "@/server/neon-mmi.server";
 
 // Firestore can queue requests for a long time when the project is over quota.
 // Keep Mia's preflight bounded so the chat never sits on "Mia is thinking…" forever.
@@ -112,6 +113,9 @@ function errorResponse(error: unknown) {
   console.error("[Mia API] Request failed", {
     name: error instanceof Error ? error.name : "UnknownError",
     status,
+    ...(process.env["MIA_DEBUG_ERRORS"] === "true" && error instanceof Error
+      ? { message: error.message }
+      : {}),
   });
 
   if (/Firebase Admin is not configured/i.test(rawMessage)) {
@@ -270,7 +274,7 @@ export const Route = createFileRoute("/api/mia")({
           // Deterministic MMI routes answer before AI credits are consumed.
           // Anything they cannot answer falls through to Mia's existing model.
           if (isMmiRetrievalEnabled()) {
-            const mmi = routeMmiRequest(lastUserMessage, {
+            const mmiContext = {
               preferences: profile?.preferences ?? null,
               pantry: pantryList.map((item: { name?: unknown }) =>
                 String(item.name ?? "").slice(0, 120),
@@ -282,7 +286,52 @@ export const Route = createFileRoute("/api/mia")({
                     ingredients: input.recipe.ingredients,
                   }
                 : null,
-            });
+            };
+            let mmi = routeMmiRequest(lastUserMessage, mmiContext);
+            const retrievalTasks = new Set([
+              "recipe.search",
+              "cooking.instructions",
+              "cuisine.identify",
+              "cooking.time",
+              "allergen.check",
+              "dietary.compatibility",
+              "pantry.prioritise",
+              "expiry.recommend",
+            ]);
+            const preferNeon = mmi.task !== "pantry.prioritise" && mmi.task !== "expiry.recommend";
+            const deterministicAnswer = mmi.intercept && mmi.engine === "deterministic";
+            if (
+              retrievalTasks.has(mmi.task) &&
+              isNeonMmiEnabled() &&
+              !deterministicAnswer &&
+              (preferNeon || !mmi.intercept)
+            ) {
+              try {
+                const neonAnswer = await withTimeout(
+                  answerMmiFromNeon(lastUserMessage, mmiContext),
+                  2_500,
+                  "Neon MMI retrieval timed out.",
+                );
+                if (neonAnswer) {
+                  mmi = {
+                    ...mmi,
+                    status: neonAnswer.safety.safe ? "answered" : "blocked",
+                    intercept: true,
+                    reply: neonAnswer.reply,
+                    recipeIds: neonAnswer.recipeIds,
+                    confidence: neonAnswer.confidence,
+                    safety: neonAnswer.safety,
+                    warnings: neonAnswer.warnings,
+                    citations: neonAnswer.citations,
+                    engine: "retrieval",
+                  };
+                }
+              } catch (error) {
+                console.warn("[Mia API] Neon MMI lookup unavailable", {
+                  name: error instanceof Error ? error.name : "UnknownError",
+                });
+              }
+            }
             if (mmi.intercept && mmi.reply) {
               void runMiaShadow({ messages, instructions: lastUserMessage });
               const payload = {

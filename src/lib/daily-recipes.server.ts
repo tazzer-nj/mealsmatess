@@ -1,4 +1,4 @@
-import { generateRecipeObject, toDbRecipe } from "@/lib/ai.functions";
+import { generateRecipeObject, toDbRecipe } from "@/lib/recipe-generation.server";
 import { ensureCreatedRecipeImage } from "@/lib/recipe-creation-service.server";
 import { invalidateRecipeCatalogCache } from "@/lib/recipe-catalog.functions";
 import { loadFirebaseAdmin } from "@/lib/firebase-admin-access";

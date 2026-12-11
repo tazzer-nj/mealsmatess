@@ -17,6 +17,8 @@ import { resetParentTelemetryForTests } from "@/lib/mmi/parent/parent-telemetry.
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Keep unit tests deterministic even when a developer has a local MMI model configured.
+  vi.stubEnv("MMI_LOCAL_ENDPOINT", "");
   resetParentTelemetryForTests();
   mocks.config.mockReturnValue({
     configured: true,

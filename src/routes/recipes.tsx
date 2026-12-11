@@ -85,6 +85,32 @@ type StoredRecipeFilters = {
   usePantry: boolean;
 };
 
+function isAiUnavailable(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : "";
+  return /no available credits|temporarily unavailable|busy right now|not configured|took too long/i.test(
+    message,
+  );
+}
+
+function pickCatalogFallback(query: string, recipes: CatalogRecipe[]): CatalogRecipe | null {
+  if (recipes.length === 0) return null;
+  const terms = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((term) => term.length > 2);
+  if (terms.length === 0) return recipes[Math.floor(Math.random() * recipes.length)];
+  let best: { recipe: CatalogRecipe; score: number } | null = null;
+  for (const recipe of recipes) {
+    const text =
+      `${recipe.name} ${recipe.cuisine ?? ""} ${recipe.category ?? ""} ${recipe.ingredients
+        .map((item) => item.name)
+        .join(" ")}`.toLowerCase();
+    const score = terms.filter((term) => text.includes(term)).length;
+    if (score > 0 && (!best || score > best.score)) best = { recipe, score };
+  }
+  return best?.recipe ?? recipes[Math.floor(Math.random() * recipes.length)];
+}
+
 function readStoredFilters(): StoredRecipeFilters {
   if (typeof window === "undefined") {
     return { maxTime: "any", difficulty: "any", respectPrefs: true, usePantry: false };
@@ -413,6 +439,14 @@ function RecipesPage() {
         .catch(() => undefined);
       navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
+      const fallback = isAiUnavailable(err) ? pickCatalogFallback(query.trim(), recipes) : null;
+      if (fallback) {
+        toast.message("Mia's custom chef is busy", {
+          description: "Here's a matching recipe from the MealMate kitchen instead.",
+        });
+        await navigate({ to: "/recipe/$slug", params: { slug: fallback.slug } });
+        return;
+      }
       toastRecipeGenerationError(err);
     } finally {
       setBusy(false);
@@ -433,6 +467,14 @@ function RecipesPage() {
         .catch(() => undefined);
       navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
+      const fallback = isAiUnavailable(err) ? pickCatalogFallback("", recipes) : null;
+      if (fallback) {
+        toast.message("Mia's custom chef is busy", {
+          description: "Here's a hand-picked recipe from the MealMate kitchen instead.",
+        });
+        await navigate({ to: "/recipe/$slug", params: { slug: fallback.slug } });
+        return;
+      }
       toastRecipeGenerationError(err);
     } finally {
       setBusy(false);

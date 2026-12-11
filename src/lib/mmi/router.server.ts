@@ -1,4 +1,5 @@
 import { answerFoodSafety } from "./food-safety";
+import { answerMmiFaq, type MmiFaqAnswer } from "./faq";
 import { runSpecialistCapability } from "./specialists.server";
 import {
   answerMmiRetrieval,
@@ -63,7 +64,11 @@ export function classifyMmiTask(message: string): MmiRouterTask {
   }
   if (/\b(shopping list|grocery|groceries)\b/.test(lower)) return "shopping.list";
   if (/\b(expir|use up|before .* goes off|waste)\b/.test(lower)) return "expiry.recommend";
-  if (/\b(pantry|fridge|i have|using what i have|what can i cook)\b/.test(lower)) {
+  if (
+    /\b(pantry|fridge|i have|using what i have|what can i (cook|make)|what should i (cook|make))\b/.test(
+      lower,
+    )
+  ) {
     return "pantry.prioritise";
   }
   if (
@@ -128,6 +133,21 @@ function retrievalResult(
   };
 }
 
+function faqResult(task: MmiRouterTask, faq: MmiFaqAnswer, started: number): MmiRouterResult {
+  return {
+    task,
+    status: "answered",
+    intercept: true,
+    reply: faq.reply,
+    recipeIds: [],
+    confidence: faq.confidence,
+    warnings: ["General kitchen guidance; check labels and local food-safety advice."],
+    citations: faq.citations,
+    engine: "deterministic",
+    latencyMs: Date.now() - started,
+  };
+}
+
 function fallbackResult(task: MmiRouterTask, started: number, warning: string): MmiRouterResult {
   return {
     task,
@@ -153,19 +173,35 @@ export function routeMmiRequest(
 ): MmiRouterResult {
   const started = Date.now();
   const task = classifyMmiTask(message);
+  const faq = answerMmiFaq(message);
+  const faqFirst = new Set<MmiRouterTask>([
+    "mia.conversation",
+    "cooking.troubleshoot",
+    "nutrition.estimate",
+    "ingredient.substitute",
+    "cooking.time",
+    "pantry.prioritise",
+    "expiry.recommend",
+  ]);
   try {
+    if (faq && faqFirst.has(task)) return faqResult(task, faq, started);
     switch (task) {
       case "recipe.search":
       case "cooking.instructions":
       case "cuisine.identify":
       case "cooking.time":
       case "allergen.check":
-      case "dietary.compatibility":
-        return retrievalResult(task, answerMmiRetrieval(message, context), started);
+      case "dietary.compatibility": {
+        const answer = answerMmiRetrieval(message, context);
+        if (answer) return retrievalResult(task, answer, started);
+        if (faq) return faqResult(task, faq, started);
+        return retrievalResult(task, null, started);
+      }
 
       case "food.safety": {
         const answer = answerFoodSafety(message);
         if (!answer) {
+          if (faq) return faqResult(task, faq, started);
           return fallbackResult(
             task,
             started,
@@ -270,11 +306,13 @@ export function routeMmiRequest(
       case "food.image.understand":
       case "recipe.image.relevance":
       case "mia.conversation":
-        return fallbackResult(
-          task,
-          started,
-          "No deterministic MMI capability; Mia's AI provider will answer.",
-        );
+        return faq
+          ? faqResult(task, faq, started)
+          : fallbackResult(
+              task,
+              started,
+              "No deterministic MMI capability; Mia's AI provider will answer.",
+            );
       default:
         return fallbackResult(
           task,

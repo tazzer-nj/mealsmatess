@@ -127,7 +127,8 @@ async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise
         temperature: 0,
         ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
       }),
-      signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+      // Small local models can take longer than the hosted-provider timeout on CPU.
+      signal: AbortSignal.timeout(Math.max(options.timeoutMs ?? 60_000, 120_000)),
     });
   } catch (error) {
     throw new Error(

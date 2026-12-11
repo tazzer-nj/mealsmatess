@@ -126,9 +126,11 @@ export const southAfricanFavoritesQuery = () =>
 
 export const recipesByCategoryQuery = (category: string | undefined, search = "") =>
   queryOptions({
-    queryKey: ["recipes", "category", category ?? "all", search.trim().toLowerCase()],
+    queryKey: ["recipes", "category", "v3", category ?? "all", search.trim().toLowerCase()],
     queryFn: async () => {
-      const rows = await listRecipeCatalog({ data: { category, search } });
+      const rows = await listRecipeCatalog({
+        data: { category, search, limit: 5000, summary: true },
+      });
       return Array.isArray(rows) ? rows : [];
     },
     ...defaultSWROptions,
@@ -136,7 +138,7 @@ export const recipesByCategoryQuery = (category: string | undefined, search = ""
 
 export const recipeBySlugQuery = (slug: string) =>
   queryOptions({
-    queryKey: ["recipe", slug],
+    queryKey: ["recipe", "v2", slug],
     queryFn: () => getRecipeCatalogEntry({ data: { slug } }),
     ...defaultSWROptions,
   });

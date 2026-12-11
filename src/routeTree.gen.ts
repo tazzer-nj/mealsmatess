@@ -62,6 +62,7 @@ import { Route as ApiDevQaReportRouteImport } from './routes/api/dev/qa-report'
 import { Route as ApiPublicAnnouncementsCronRouteImport } from './routes/api/public/announcements-cron'
 import { Route as ApiPublicFirebaseMessagingConfigRouteImport } from './routes/api/public/firebase-messaging-config'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as ApiPublicNeonHealthRouteImport } from './routes/api/public/neon-health'
 import { Route as ApiPublicRecipesCronRouteImport } from './routes/api/public/recipes-cron'
 import { Route as ApiWebhooksContactRouteImport } from './routes/api/webhooks.contact'
 import { Route as ApiWebhooksWhopRouteImport } from './routes/api/webhooks.whop'
@@ -338,6 +339,11 @@ const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNeonHealthRoute = ApiPublicNeonHealthRouteImport.update({
+  id: '/api/public/neon-health',
+  path: '/api/public/neon-health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRecipesCronRoute = ApiPublicRecipesCronRouteImport.update({
   id: '/api/public/recipes-cron',
   path: '/api/public/recipes-cron',
@@ -435,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/neon-health': typeof ApiPublicNeonHealthRoute
   '/api/public/recipes-cron': typeof ApiPublicRecipesCronRoute
   '/api/webhooks/contact': typeof ApiWebhooksContactRoute
   '/api/webhooks/whop': typeof ApiWebhooksWhopRoute
@@ -498,6 +505,7 @@ export interface FileRoutesByTo {
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/neon-health': typeof ApiPublicNeonHealthRoute
   '/api/public/recipes-cron': typeof ApiPublicRecipesCronRoute
   '/api/webhooks/contact': typeof ApiWebhooksContactRoute
   '/api/webhooks/whop': typeof ApiWebhooksWhopRoute
@@ -562,6 +570,7 @@ export interface FileRoutesById {
   '/api/public/announcements-cron': typeof ApiPublicAnnouncementsCronRoute
   '/api/public/firebase-messaging-config': typeof ApiPublicFirebaseMessagingConfigRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/neon-health': typeof ApiPublicNeonHealthRoute
   '/api/public/recipes-cron': typeof ApiPublicRecipesCronRoute
   '/api/webhooks/contact': typeof ApiWebhooksContactRoute
   '/api/webhooks/whop': typeof ApiWebhooksWhopRoute
@@ -627,6 +636,7 @@ export interface FileRouteTypes {
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
     | '/api/public/health'
+    | '/api/public/neon-health'
     | '/api/public/recipes-cron'
     | '/api/webhooks/contact'
     | '/api/webhooks/whop'
@@ -690,6 +700,7 @@ export interface FileRouteTypes {
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
     | '/api/public/health'
+    | '/api/public/neon-health'
     | '/api/public/recipes-cron'
     | '/api/webhooks/contact'
     | '/api/webhooks/whop'
@@ -753,6 +764,7 @@ export interface FileRouteTypes {
     | '/api/public/announcements-cron'
     | '/api/public/firebase-messaging-config'
     | '/api/public/health'
+    | '/api/public/neon-health'
     | '/api/public/recipes-cron'
     | '/api/webhooks/contact'
     | '/api/webhooks/whop'
@@ -813,6 +825,7 @@ export interface RootRouteChildren {
   ApiPublicAnnouncementsCronRoute: typeof ApiPublicAnnouncementsCronRoute
   ApiPublicFirebaseMessagingConfigRoute: typeof ApiPublicFirebaseMessagingConfigRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  ApiPublicNeonHealthRoute: typeof ApiPublicNeonHealthRoute
   ApiPublicRecipesCronRoute: typeof ApiPublicRecipesCronRoute
   ApiWebhooksContactRoute: typeof ApiWebhooksContactRoute
   ApiWebhooksWhopRoute: typeof ApiWebhooksWhopRoute
@@ -1196,6 +1209,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/neon-health': {
+      id: '/api/public/neon-health'
+      path: '/api/public/neon-health'
+      fullPath: '/api/public/neon-health'
+      preLoaderRoute: typeof ApiPublicNeonHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/recipes-cron': {
       id: '/api/public/recipes-cron'
       path: '/api/public/recipes-cron'
@@ -1339,6 +1359,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAnnouncementsCronRoute: ApiPublicAnnouncementsCronRoute,
   ApiPublicFirebaseMessagingConfigRoute: ApiPublicFirebaseMessagingConfigRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
+  ApiPublicNeonHealthRoute: ApiPublicNeonHealthRoute,
   ApiPublicRecipesCronRoute: ApiPublicRecipesCronRoute,
   ApiWebhooksContactRoute: ApiWebhooksContactRoute,
   ApiWebhooksWhopRoute: ApiWebhooksWhopRoute,
