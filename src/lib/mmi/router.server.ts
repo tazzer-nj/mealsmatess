@@ -224,6 +224,25 @@ export function routeMmiRequest(
 
       case "pantry.prioritise":
       case "expiry.recommend": {
+        const refersToSavedPantry = /\b(pantry|fridge)\b/i.test(message);
+        if (refersToSavedPantry && !context.pantry?.length) {
+          const reply =
+            task === "expiry.recommend"
+              ? "I can't see any pantry items yet. Add what you have on the Pantry page and I'll tell you what to use first."
+              : "I can't see any pantry items yet. Open Pantry to add what you have, or tell me a few ingredients and I'll find a recipe.";
+          return {
+            task,
+            status: "answered",
+            intercept: true,
+            reply,
+            recipeIds: [],
+            confidence: 0.9,
+            warnings: [],
+            citations: [],
+            engine: "deterministic",
+            latencyMs: Date.now() - started,
+          };
+        }
         const answer = answerMmiRetrieval(message, context);
         if (answer) return retrievalResult(task, answer, started);
         const matches = retrieveMmiRecipesScored(message, 5, context);

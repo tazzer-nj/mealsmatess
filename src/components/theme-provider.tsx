@@ -83,7 +83,11 @@ function isAdminUnconfiguredError(err: unknown): boolean {
 
 function isThemeSyncUnavailableError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
-  return isAdminUnconfiguredError(err) || /database.*does not exist/i.test(msg);
+  return (
+    isAdminUnconfiguredError(err) ||
+    /database.*does not exist/i.test(msg) ||
+    /Subscription verification is temporarily unavailable/i.test(msg)
+  );
 }
 
 function systemPref(): "light" | "dark" {

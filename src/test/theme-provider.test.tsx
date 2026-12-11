@@ -426,6 +426,35 @@ describe("Theme registry & global ThemeProvider", () => {
     expect(screen.getByTestId("save-error").textContent).toMatch(/Premium account/i);
   });
 
+  it("keeps a free theme on this device when subscription verification is unavailable", async () => {
+    mockUseSession.mockReturnValue({
+      user: { id: "user-77", email: "sam@mealmate.app", displayName: "Sam" },
+      loading: false,
+      firebaseUser: null,
+    });
+    mockGetMyTheme.mockResolvedValue({ themeId: "classic-light", updatedAt: null });
+    mockSaveMyTheme.mockRejectedValueOnce(
+      new Error("Subscription verification is temporarily unavailable. Please try again."),
+    );
+
+    render(
+      <ThemeProvider>
+        <Harness />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(mockGetMyTheme).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Apply Black" }));
+    });
+
+    await waitFor(() => expect(screen.getByTestId("save-status")).toHaveTextContent("saved"));
+    expect(screen.getByTestId("active-id")).toHaveTextContent("midnight-black");
+    expect(document.documentElement.dataset["appTheme"]).toBe("midnight-black");
+    expect(localStorage.getItem(THEME_V2_STORAGE_KEY)).toBe("midnight-black");
+  });
+
   it("reverts display to previous saved theme, surfaces error, and allows retry when account save fails", async () => {
     mockUseSession.mockReturnValue({
       user: { id: "user-9", email: "alex@example.com", displayName: "Alex" },
