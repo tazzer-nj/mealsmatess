@@ -501,6 +501,109 @@ function openSourceText(value: unknown): string {
     .join("\n");
 }
 
+async function* streamOpenSourceChat(
+  options: AiRequestOptions,
+): AsyncGenerator<string, void, unknown> {
+  const baseUrl = readOpenSourceBaseUrl();
+  if (!baseUrl) throw new AiProviderError("configuration_missing");
+  const key = readOpenSourceKey();
+  const messages: { role: string; content: string }[] = [];
+  if (options.instructions) messages.push({ role: "system", content: options.instructions });
+  if (options.messages) {
+    for (const message of options.messages) {
+      messages.push({ role: message.role, content: openSourceText(message.content) });
+    }
+  } else {
+    messages.push({ role: "user", content: options.prompt });
+  }
+  const url = /\/chat\/completions$/.test(baseUrl)
+    ? baseUrl
+    : `${baseUrl.replace(/\/$/, "")}/chat/completions`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      "HTTP-Referer": "https://mealmate.app",
+      "X-Title": "MealMate",
+    },
+    body: JSON.stringify({
+      model: options.model ?? readOpenSourceModel(),
+      messages,
+      temperature: 0.4,
+      max_tokens: 4096,
+      stream: true,
+    }),
+    signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TEXT_TIMEOUT_MS),
+  });
+  if (!response.ok || !response.body) {
+    const category =
+      response.status === 402
+        ? "credits_unavailable"
+        : response.status === 429
+          ? "rate_limited"
+          : response.status === 401 || response.status === 403
+            ? "authentication"
+            : response.status === 404
+              ? "model_unavailable"
+              : response.status === 400 || response.status === 422
+                ? "invalid_request"
+                : response.status >= 500
+                  ? "provider_unavailable"
+                  : "request_failed";
+    throw new AiProviderError(category, response.status);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        let parsed: {
+          choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
+        };
+        try {
+          parsed = JSON.parse(payload);
+        } catch {
+          continue;
+        }
+        const content =
+          parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
+        const text = typeof content === "string" ? content : openSourceText(content);
+        if (text) yield text;
+      }
+    }
+    if (buffer.trim().startsWith("data:")) {
+      const payload = buffer.trim().slice(5).trim();
+      if (payload && payload !== "[DONE]") {
+        try {
+          const parsed = JSON.parse(payload) as {
+            choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
+          };
+          const content =
+            parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
+          const text = typeof content === "string" ? content : openSourceText(content);
+          if (text) yield text;
+        } catch {
+          // Ignore a truncated final SSE frame.
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function openSourceChat(options: AiRequestOptions): Promise<string> {
   const baseUrl = readOpenSourceBaseUrl();
   if (!baseUrl) throw new AiProviderError("configuration_missing");
@@ -623,6 +726,29 @@ export async function* streamAiText(
   const startedAt = Date.now();
   const config = getAiProviderConfiguration();
   try {
+    if (usesOpenSourceAi() && !options.modelOverride) {
+      let emitted = false;
+      try {
+        for await (const piece of streamOpenSourceChat(options)) {
+          emitted = true;
+          yield piece;
+        }
+        if (!emitted) throw new AiProviderError("empty_response");
+        console.info("[MealMate AI] stream completed", {
+          provider: config.textProvider,
+          feature: options.feature,
+          model: options.model ?? config.textModel,
+          durationMs: Date.now() - startedAt,
+        });
+        return;
+      } catch (error) {
+        if (emitted) throw error;
+        console.warn("[MealMate AI] open-source stream failed; falling back", {
+          category: errorCategory(error),
+        });
+      }
+    }
+
     if (
       usesGeminiSdk() &&
       !options.modelOverride &&
@@ -721,7 +847,15 @@ export async function generateAiObject<TSchema extends z.ZodTypeAny>(
       for (let i = 0; i < providers.length; i++) {
         const provider = providers[i]!;
         try {
-          if (provider === "lovable") {
+          if (provider === "open-source") {
+            const schema = await zodSchema(options.schema).jsonSchema;
+            output = parseJsonObject(
+              await openSourceChat({
+                ...options,
+                instructions: `${options.instructions ?? ""}\nReturn only a valid JSON object matching this JSON Schema:\n${JSON.stringify(schema)}`,
+              }),
+            );
+          } else if (provider === "lovable") {
             const schema = await zodSchema(options.schema).jsonSchema;
             output = parseJsonObject(
               await lovableChat(

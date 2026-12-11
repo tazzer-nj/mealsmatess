@@ -6,7 +6,7 @@ import {
   streamAiText,
 } from "@/lib/ai-engine.server";
 
-export type ParentProviderId = "lovable" | "vercel" | "gemini" | "local" | "none";
+export type ParentProviderId = "open-source" | "lovable" | "vercel" | "gemini" | "local" | "none";
 
 export type ParentProviderStatus = {
   configured: boolean;
@@ -14,6 +14,7 @@ export type ParentProviderStatus = {
   label: string;
   model: string;
   serverOnly: true;
+  openSourceConfigured: boolean;
   lovableConfigured: boolean;
   vercelConfigured: boolean;
   geminiConfigured: boolean;
@@ -33,6 +34,7 @@ function usesLocalParent(): boolean {
 }
 
 function providerId(label: string): ParentProviderId {
+  if (/open.?source/i.test(label)) return "open-source";
   if (/lovable/i.test(label)) return "lovable";
   if (/gemini|google/i.test(label)) return "gemini";
   if (/vercel/i.test(label)) return "vercel";
@@ -52,6 +54,7 @@ export function getParentProviderStatus(): ParentProviderStatus {
       label: "Local Qwen2.5-0.5B (experimental)",
       model: localModel(),
       serverOnly: true,
+      openSourceConfigured: /open.?source/i.test(config.textProvider),
       lovableConfigured: /lovable/i.test(config.textProvider),
       vercelConfigured: /vercel/i.test(config.textProvider),
       geminiConfigured: /gemini|google/i.test(config.textProvider),
@@ -65,6 +68,7 @@ export function getParentProviderStatus(): ParentProviderStatus {
     label: config.textProvider,
     model: config.textModel,
     serverOnly: true,
+    openSourceConfigured: /open.?source/i.test(config.textProvider),
     lovableConfigured: /lovable/i.test(config.textProvider),
     vercelConfigured: /vercel/i.test(config.textProvider),
     geminiConfigured: /gemini|google/i.test(config.textProvider),

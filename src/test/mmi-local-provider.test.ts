@@ -29,6 +29,18 @@ describe("local parent provider", () => {
     expect(status.model).toBe("qwen2.5-0.5b-instruct");
   });
 
+  it("reports an independent open-source endpoint as the parent provider", () => {
+    vi.stubEnv("MMI_LOCAL_ENDPOINT", "");
+    vi.stubEnv("OPEN_SOURCE_AI_BASE_URL", "https://mmi.example.com/v1");
+    vi.stubEnv("OPEN_SOURCE_AI_MODEL", "qwen2.5-7b-instruct");
+    const status = getParentProviderStatus();
+    expect(status.configured).toBe(true);
+    expect(status.provider).toBe("open-source");
+    expect(status.openSourceConfigured).toBe(true);
+    expect(status.model).toBe("qwen2.5-7b-instruct");
+    expect(JSON.stringify(status)).not.toContain("mmi.example.com");
+  });
+
   it("sends a real chat request and returns the model reply", async () => {
     vi.stubEnv("MMI_LOCAL_ENDPOINT", "http://127.0.0.1:8000/v1");
     const fetchMock = vi
