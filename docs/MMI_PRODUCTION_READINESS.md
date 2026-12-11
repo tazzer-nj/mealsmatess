@@ -74,20 +74,21 @@ If content approval requires a stricter posture, set `MMI_RETRIEVAL_ENABLED=fals
 
 ## 4. Deployment checklist
 
-- [ ] Firestore quota restored.
-- [ ] `npm test` passes.
-- [ ] `npm run build` passes.
-- [ ] `npx tsc --noEmit` passes.
-- [ ] Environment variables verified in Vercel (names only).
+- [ ] Firestore quota restored. **Still blocking production**
+- [x] `npm test` passes.
+- [x] `npm run build` passes.
+- [x] `npx tsc --noEmit` passes.
+- [x] Environment variables verified in Vercel (names only); local-provider variables intentionally absent.
 - [ ] `MMI_RETRIEVAL_ENABLED` decision recorded.
-- [ ] Smoke test `/api/public/health`.
-- [ ] Smoke test `/api/billing/status`.
+- [ ] Smoke test `/api/public/health`; returns 503 because Firestore quota is exhausted.
+- [x] Smoke test `/api/billing/status`.
 - [ ] Smoke test `/api/mia` with a real authenticated test account.
 - [ ] Verify a deterministic recipe answer and an AI fallback answer.
 - [ ] Verify mobile viewport.
 - [ ] Verify Instagram in-app browser and external Chrome intent on a device.
 - [ ] Rollback plan understood.
-- [ ] Explicit deployment authorisation received.
+- [x] Explicit deployment authorisation received.
+- [x] Production deployment completed at `dca39d7`; `/api/public/health` reports the same `commitSha`.
 
 ## 5. Post-deploy monitoring
 

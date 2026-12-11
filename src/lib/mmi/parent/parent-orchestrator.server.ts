@@ -186,6 +186,7 @@ export async function* streamParentReply(
 ): AsyncGenerator<string, void, unknown> {
   const started = Date.now();
   const { capability } = classifyParentTask(options.message);
+  let yielded = false;
   try {
     for await (const delta of streamParentText({
       feature: options.feature,
@@ -194,6 +195,7 @@ export async function* streamParentReply(
       timeoutMs: options.timeoutMs ?? 35_000,
       maxRetries: 0,
     })) {
+      yielded = true;
       yield delta;
     }
     recordParentEvent({
@@ -213,6 +215,13 @@ export async function* streamParentReply(
       latencyMs: Date.now() - started,
       at: new Date().toISOString(),
     });
+    // A provider failure before the first token is recoverable with a useful
+    // safe answer. Once text is streaming, the client already has partial
+    // output, so surface the error instead of appending an unrelated reply.
+    if (!yielded) {
+      yield safeFallbackReply(capability);
+      return;
+    }
     throw error;
   }
 }

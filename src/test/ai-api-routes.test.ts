@@ -207,7 +207,7 @@ describe("Mia API", () => {
     expect(mocks.text).not.toHaveBeenCalled();
   });
 
-  it("does not expose provider details in a failed stream", async () => {
+  it("returns a safe fallback instead of a dead end when a stream fails before tokens", async () => {
     mocks.stream.mockImplementation(async function* () {
       yield* [];
       throw new Error("private provider request details");
@@ -216,7 +216,9 @@ describe("Mia API", () => {
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain("private provider");
-    expect(text).toContain("Mia couldn't respond right now");
+    expect(text).not.toContain("Mia couldn't respond right now");
+    expect(text).toMatch(/can't reach|couldn't reach/i);
+    expect(text).toContain('"done":true');
   });
   it("streams a parent reply and finishes with a done frame", async () => {
     const response = await miaPost(request({ message: "Help with dinner", stream: true }));
@@ -236,11 +238,13 @@ describe("Mia API", () => {
     expect(mocks.text).not.toHaveBeenCalled();
   });
 
-  it("reports a safe provider failure without exposing internal details", async () => {
+  it("returns a safe fallback without exposing provider details", async () => {
     mocks.text.mockRejectedValue(new Error("private provider request details"));
     const response = await miaPost(request({ message: "Help with dinner" }));
-    expect(response.status).toBe(502);
-    expect(JSON.stringify(await response.json())).not.toContain("private provider");
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { reply: string };
+    expect(body.reply).toMatch(/can't reach|couldn't reach/i);
+    expect(JSON.stringify(body)).not.toContain("private provider");
   });
 
   it("adds intent-specific guidance to the LLM instructions", async () => {

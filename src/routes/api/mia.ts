@@ -433,7 +433,6 @@ export const Route = createFileRoute("/api/mia")({
             },
             timeoutMs: 35_000,
             allowDeterministic: false,
-            throwOnProviderFailure: true,
           });
           void runMiaShadow({ messages, instructions });
           return Response.json({

@@ -211,20 +211,21 @@ No test was reported as passed when it was not run.
 - Tests: **566 passed / 93 files**
 - TypeScript: **passes**
 - ESLint: **passes** on changed files; full repo has pre-existing formatting errors
-- Deployment: **not performed**
-- Reason: no explicit deployment authorisation, no Vercel token in this environment, and production Firestore quota is exhausted.
+- Deployment: **performed** — `main` fast-forwarded to `dca39d7` and Vercel reported the same `commitSha`.
+- Production smoke: `/api/health` **200**, `/api/billing/status` **200**, `/api/public/health` **503 degraded**.
+- Production blocker: Firestore free-tier daily read quota is exhausted, so database-backed pages and Mia context can fail until quota resets or billing is enabled.
 
 ### Deployment gate
 
 Do not deploy until:
 
-- [ ] Firestore quota is restored;
-- [ ] the target Vercel environment has the required variables (names only);
-- [ ] `npm test`, `npx tsc --noEmit` and `npm run build` pass in the deployment environment;
-- [ ] `/api/public/health` and `/api/billing/status` are verified;
-- [ ] one deterministic recipe answer and one AI fallback answer are verified with a real account;
-- [ ] mobile/Instagram/Android checks are completed or explicitly deferred;
-- [ ] deployment is explicitly authorised.
+- [ ] Firestore quota is restored; **still blocking**
+- [x] the target Vercel environment has the required Firebase and billing variables; local-provider variables intentionally absent
+- [x] `npm test`, `npx tsc --noEmit` and `npm run build` pass locally
+- [x] `/api/health` and `/api/billing/status` verified in production; `/api/public/health` returns 503 because Firestore quota is exhausted
+- [ ] one deterministic recipe answer and one AI fallback answer are verified with a real account; blocked by Firestore quota
+- [ ] mobile/Instagram/Android checks are completed or explicitly deferred
+- [x] deployment is explicitly authorised
 
 ---
 
