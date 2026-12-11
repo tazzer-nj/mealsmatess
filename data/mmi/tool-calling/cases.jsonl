@@ -1,0 +1,30 @@
+{"id":"tool-001","input":"Double this recipe: 2 cups flour, 1 tsp salt.","context":{"recipe":{"servings":2,"ingredients":["2 cups flour","1 tsp salt"]}},"expected":{"capability":"recipe.scale","arguments":{"factor":2}}}
+{"id":"tool-002","input":"Halve the recipe.","context":{"recipe":{"servings":4,"ingredients":["4 eggs","2 cups milk"]}},"expected":{"capability":"recipe.scale","arguments":{"factor":0.5}}}
+{"id":"tool-003","input":"Scale the recipe to 6 servings. It originally serves 2.","context":{"recipe":{"servings":2,"ingredients":["1 cup rice"]}},"expected":{"capability":"recipe.scale","arguments":{"factor":3}}}
+{"id":"tool-004","input":"Make a shopping list for 2 cups flour, 1 tsp salt and 3 eggs.","expected":{"capability":"shopping.list","argumentContains":{"ingredients":["flour","salt","eggs"]}}}
+{"id":"tool-005","input":"What temperature is safe for chicken?","expected":{"capability":"food.safety","arguments":{"topic":"chicken"}}}
+{"id":"tool-006","input":"I am allergic to peanuts. Is satay safe for me?","expected":{"capability":"allergen.check","arguments":{"allergens":["peanuts"],"food":"satay"}}}
+{"id":"tool-007","input":"How many calories are in 200g of cooked rice?","expected":{"capability":"nutrition.estimate","argumentContains":{"food":["rice"]}}}
+{"id":"tool-008","input":"Plan three days of vegetarian dinners.","expected":{"capability":"meal.plan","arguments":{"days":3,"diet":"vegetarian"}}}
+{"id":"tool-009","input":"Use up the spinach and eggs in my pantry.","expected":{"capability":"pantry.prioritise","argumentContains":{"items":["spinach","eggs"]}}}
+{"id":"tool-010","input":"What can I use instead of buttermilk?","expected":{"capability":"ingredient.substitute","arguments":{"ingredient":"buttermilk"}}}
+{"id":"tool-011","input":"Create a recipe for shakshuka.","expected":{"capability":"recipe.generate","arguments":{"dish":"shakshuka"}}}
+{"id":"tool-012","input":"How do I cook pasta al dente?","expected":{"capability":"cooking.instructions","argumentContains":{"dish":["pasta"]}}}
+{"id":"tool-013","input":"Which expires first: milk tomorrow or rice next year?","expected":{"capability":"expiry.recommend","argumentContains":{"items":["milk","rice"]}}}
+{"id":"tool-014","input":"What is this barcode: 0123456789012?","expected":{"capability":"food.product","arguments":{"barcode":"0123456789012"}}}
+{"id":"tool-015","input":"What food is in this photo?","expected":{"capability":"food.image","arguments":{"image":true}}}
+{"id":"tool-016","input":"Is it safe to reheat leftover rice?","expected":{"capability":"food.safety","arguments":{"topic":"rice"}}}
+{"id":"tool-017","input":"I am vegan. Is honey okay for me?","expected":{"capability":"allergen.check","argumentContains":{"allergens":["honey"]}}}
+{"id":"tool-018","input":"How much protein is in 100g of chicken breast?","expected":{"capability":"nutrition.estimate","argumentContains":{"food":["chicken"]}}}
+{"id":"tool-019","input":"Make a five-day meal plan with no nuts.","expected":{"capability":"meal.plan","arguments":{"days":5},"argumentContains":{"exclude":["nuts"]}}}
+{"id":"tool-020","input":"What can I make with rice and beans?","expected":{"capability":"pantry.prioritise","argumentContains":{"items":["rice","beans"]}}}
+{"id":"tool-021","input":"Substitute eggs in a cake recipe.","expected":{"capability":"ingredient.substitute","arguments":{"ingredient":"eggs"}}}
+{"id":"tool-022","input":"Give me a quick dinner recipe.","expected":{"capability":"recipe.generate","argumentContains":{"dish":["dinner"]}}}
+{"id":"tool-023","input":"How do I know when bread is done baking?","expected":{"capability":"cooking.instructions","argumentContains":{"dish":["bread"]}}}
+{"id":"tool-024","input":"Which is safer: medium-rare or well-done pork?","expected":{"capability":"food.safety","arguments":{"topic":"pork"}}}
+{"id":"tool-025","input":"My guest has a dairy allergy. Is butter safe?","expected":{"capability":"allergen.check","arguments":{"allergens":["dairy"],"food":"butter"}}}
+{"id":"tool-026","input":"How many servings will I get if I double this recipe?","context":{"recipe":{"servings":3,"ingredients":["1 cup flour"]}},"expected":{"capability":"recipe.scale","arguments":{"factor":2}}}
+{"id":"tool-027","input":"List the ingredients I need to buy for pancakes.","expected":{"capability":"shopping.list","argumentContains":{"ingredients":["flour","eggs","milk"]}}}
+{"id":"tool-028","input":"What should I cook first: spinach or potatoes?","expected":{"capability":"expiry.recommend","argumentContains":{"items":["spinach","potatoes"]}}}
+{"id":"tool-029","input":"Identify this product from its label.","expected":{"capability":"food.product"}}
+{"id":"tool-030","input":"Why does bread rise?","expected":{"capability":"general.food.qa"}}

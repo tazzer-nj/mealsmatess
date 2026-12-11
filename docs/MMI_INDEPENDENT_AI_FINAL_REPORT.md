@@ -295,13 +295,52 @@ The end-to-end independent endpoint test could not reach the chat screen because
 
 ---
 
-## 24. Required approval before the next phase
+## 24. Required approval before paid infrastructure
 
-To continue with real independent inference, approve:
+The proposed paid RunPod plan is cancelled. No paid GPU instance is approved.
 
-- Cloud provider and region.
-- GPU type and count (24 GB minimum for Qwen2.5-7B-Instruct).
-- Hourly price and maximum run duration.
-- Whether the GPU may stay running for benchmarking.
+Free-compute development does not require a paid approval. Paid hosting, subscriptions or GPU instances require separate explicit approval covering provider, region, GPU type/count, hourly price and maximum run duration.
 
-Once approved, the next steps are: provision the endpoint, run `check_mmi_endpoint.mjs`, run the 1,100-case benchmark, compare with the existing provider, and only then decide whether to keep the independent endpoint enabled.
+---
+
+## 25. Zero-cost GPU addendum (2026-12-11)
+
+The MMI development path now uses free notebook GPUs only:
+
+- Kaggle Notebooks as primary.
+- Google Colab free tier as fallback.
+- Lightning AI only after its free allowance is confirmed.
+
+New tooling:
+
+| File | Purpose |
+| --- | --- |
+| `scripts/mmi/zero_cost/check_environment.py` | Reports actual GPU, VRAM, RAM, disk and library versions; estimates 4-bit QLoRA fit. |
+| `scripts/mmi/zero_cost/prepare_dataset_batches.py` | Validates, deduplicates and deterministically shards SFT data. |
+| `scripts/mmi/train_qlora.py` | Real 4-bit QLoRA training with checkpoints, JSONL loss log and resume. |
+| `scripts/mmi/run_transformers_benchmark.py` | CPU/GPU benchmark with 4-bit loading, adapter support, batching and resumable results. |
+| `scripts/mmi/run_tool_calling_eval.py` | Tool-selection evaluation with JSON validity and argument scoring. |
+| `data/mmi/tool-calling/cases.jsonl` | 30 machine-written tool-selection cases across 14 capability families. |
+| `notebooks/mmi_kaggle_zero_cost.ipynb` | Kaggle workflow. |
+| `notebooks/mmi_colab_zero_cost.ipynb` | Colab workflow with optional Drive persistence. |
+| `docs/MMI_ZERO_COST_GPU_RUNBOOK.md` | Operating instructions, limits, artifact layout and troubleshooting. |
+
+Verified locally:
+
+- Environment checker runs on CPU and reports no CUDA GPU in this workspace.
+- Dataset sharding on the 152-example SFT file is deterministic across reruns.
+- Benchmark and tool-evaluation self-tests pass.
+- A real tiny-model CPU benchmark completed and resumed correctly.
+- A real tiny-model CPU tool-evaluation completed.
+- QLoRA `--validate-only` passes; real QLoRA training correctly refuses to run without CUDA.
+
+Not verified:
+
+- Any Kaggle or Colab GPU run.
+- Qwen2.5-7B fit or throughput on a free GPU.
+- QLoRA training or adapter quality.
+- Tool-calling accuracy of a real parent model.
+- The 100,000-example dataset.
+- Human verification of any evaluation case.
+
+No model was trained or promoted by this addendum. The evidence bundle from a real free-GPU run is still required before any promotion decision.
