@@ -12,6 +12,7 @@
 <!-- LOVABLE:END -->
 
 - Recipe photos come from src/lib/recipe-images.server.ts (official image APIs + AI relevance check), stored on the recipe row and cached; never pick unverified images client-side. Why: accuracy and API cost control.
+- FoodiesFeed photos are matched in `scripts/neon/foodiesfeed-match.ts` and written by `scripts/neon/refresh-foodiesfeed-images.ts`; the R2 host is allowlisted in `src/lib/recipe-image.ts`. Keep matching server-side and never let the client choose unverified images. Why: one image source of truth and no browse-driven API cost.
 
 - Pantry management lives on /pantry and shares myPantryQuery with generation controls; this keeps ingredient edits and cooking prompts consistent.
 - Reuse CookingInput for home and AI chef, with visualViewport shell metrics for keyboard clearance; this prevents duplicated camera/pantry navigation and covered inputs.

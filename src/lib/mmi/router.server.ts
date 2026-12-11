@@ -63,7 +63,11 @@ export function classifyMmiTask(message: string): MmiRouterTask {
   }
   if (/\b(shopping list|grocery|groceries)\b/.test(lower)) return "shopping.list";
   if (/\b(expir|use up|before .* goes off|waste)\b/.test(lower)) return "expiry.recommend";
-  if (/\b(pantry|fridge|i have|using what i have|what can i cook)\b/.test(lower)) {
+  if (
+    /\b(pantry|fridge|i have|using what i have|what can i (cook|make)|what should i (cook|make))\b/.test(
+      lower,
+    )
+  ) {
     return "pantry.prioritise";
   }
   if (

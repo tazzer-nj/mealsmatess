@@ -290,6 +290,14 @@ function RootComponent() {
   useFullscreenEntry();
 
   useEffect(() => {
+    // In-app WebViews and browsers can restore a stale scroll offset on a fresh
+    // link open, which hides page titles under the fixed header.
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+
+  useEffect(() => {
     // Route content is replaced in place; keep each screen at its own top.
     const scroller = document.getElementById("app-scroll");
     if (scroller) scroller.scrollTop = 0;

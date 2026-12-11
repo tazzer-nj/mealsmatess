@@ -136,6 +136,7 @@ const TRUSTED_IMAGE_HOSTS = [
   "storage.googleapis.com",
   "images.unsplash.com",
   "images.pexels.com",
+  "pub-aaa82e9851064d22b954c3ebbafc9ae6.r2.dev",
 ];
 
 /** Reject empty, malformed, or legacy missing bundle URLs such as /__l5e/... */
@@ -238,12 +239,16 @@ export function photoRendition(url: string, width: number): string {
     const parsed = new URL(url);
     if (
       parsed.protocol !== "https:" ||
-      !["images.unsplash.com", "images.pexels.com"].includes(parsed.hostname)
+      !["images.unsplash.com", "images.pexels.com", "i0.wp.com"].includes(parsed.hostname)
     )
       return url;
     if (parsed.searchParams.has("s") || parsed.searchParams.has("signature")) return url;
     parsed.searchParams.set("w", String(width));
     parsed.searchParams.delete("h");
+    if (parsed.hostname === "i0.wp.com") {
+      parsed.searchParams.set("quality", "80");
+      return parsed.toString();
+    }
     parsed.searchParams.set(
       "auto",
       parsed.hostname === "images.pexels.com" ? "compress,format" : "format",

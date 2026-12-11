@@ -81,6 +81,11 @@ function isAdminUnconfiguredError(err: unknown): boolean {
   return /Firebase Admin is not configured/i.test(msg);
 }
 
+function isThemeSyncUnavailableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return isAdminUnconfiguredError(err) || /database.*does not exist/i.test(msg);
+}
+
 function systemPref(): "light" | "dark" {
   if (typeof window === "undefined") return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -555,7 +560,7 @@ export function ThemeProvider({
     async (
       targetId: MealMateThemeId,
       explicitScheme?: ThemeColorScheme | null,
-    ): Promise<{ ok: boolean; error?: string }> => {
+    ): Promise<{ ok: boolean; error?: string; localOnly?: boolean }> => {
       const theme = getMealMateTheme(targetId);
       const nextScheme = theme.premium ? (explicitScheme ?? theme.colorScheme) : theme.colorScheme;
 
@@ -591,8 +596,25 @@ export function ThemeProvider({
         setPendingThemeId(null);
         return { ok: true };
       } catch (err) {
+        if (isThemeSyncUnavailableError(err)) {
+          // Keep the chosen theme usable on this device while account sync is down.
+          writeLocalThemeStorage(theme.id, undefined, nextScheme);
+          userHasEditedRef.current = true;
+          pendingSchemeRef.current = null;
+          setActiveThemeId(theme.id);
+          setPreviewThemeId(null);
+          setSchemeOverride(theme.premium ? nextScheme : null);
+          setModeState(deriveModeFromTheme(theme.id, nextScheme));
+          applyMealMateThemeToDom(theme.id, { animate: true, colorScheme: nextScheme });
+          setSaveStatus("saved");
+          setAccountSynced(false);
+          setSaveError("Saved on this device. Account sync is unavailable right now.");
+          setPendingThemeId(null);
+          return { ok: true, localOnly: true };
+        }
         const friendly = formatThemeSaveError(err);
         // Restore previous saved theme immediately so failed saves never leave an unsaved theme stuck.
+        writeLocalThemeStorage(previousTheme.id, undefined, previousScheme);
         setPreviewThemeId(null);
         setSchemeOverride(previousTheme.premium ? previousScheme : null);
         setModeState(deriveModeFromTheme(previousTheme.id, previousScheme));
@@ -615,7 +637,7 @@ export function ThemeProvider({
     async (
       id?: MealMateThemeId,
       explicitScheme?: ThemeColorScheme,
-    ): Promise<{ ok: boolean; error?: string }> => {
+    ): Promise<{ ok: boolean; error?: string; localOnly?: boolean }> => {
       const targetId = normalizeThemeId(id ?? previewThemeId ?? activeThemeId);
       const theme = getMealMateTheme(targetId);
       const targetScheme: ThemeColorScheme = theme.premium
@@ -655,11 +677,16 @@ export function ThemeProvider({
       setPreviewThemeId(targetId);
       setSchemeOverride(theme.premium ? targetScheme : null);
       applyMealMateThemeToDom(targetId, { animate: true, colorScheme: targetScheme });
+      // Keep free theme choices on this device even if account sync is slow or unavailable.
+      if (!theme.premium) writeLocalThemeStorage(targetId, undefined, targetScheme);
 
       const result = await persistToAccount(targetId, targetScheme);
       if (result.ok) {
         toast.success(`${theme.name} applied`, {
-          description: "Saved to your MealMate account.",
+          description:
+            "localOnly" in result && result.localOnly
+              ? "Saved on this device. Account sync is unavailable right now."
+              : "Saved to your MealMate account.",
         });
       } else {
         toast.error("Couldn't save theme to your account", {
@@ -682,7 +709,11 @@ export function ThemeProvider({
     applyMealMateThemeToDom(target, { animate: true, colorScheme: targetScheme });
     const result = await persistToAccount(target, targetScheme);
     if (result.ok) {
-      toast.success(`${theme.name} saved to your account`);
+      toast.success(
+        "localOnly" in result && result.localOnly
+          ? `${theme.name} saved on this device`
+          : `${theme.name} saved to your account`,
+      );
     } else {
       toast.error("Save still failed", { description: result.error });
     }

@@ -61,7 +61,7 @@ import {
   dispatchAnalyticsEvent,
 } from "@/lib/analytics-events";
 import { firebaseData } from "@/lib/firebase-data";
-import type { RecipeRecord } from "@/lib/queries";
+import { recipesByCategoryQuery, type RecipeRecord } from "@/lib/queries";
 import { toUserFacingError } from "@/lib/user-facing-errors";
 
 const TOTAL_STEPS = 3;
@@ -300,11 +300,13 @@ function RecipeDetails({
   recipe,
   saved,
   saving,
+  kicker,
   onSave,
 }: {
   recipe: RecipeRecord;
   saved: boolean;
   saving: boolean;
+  kicker: string;
   onSave: () => void;
 }) {
   const ingredients = recipeIngredients(recipe.ingredients);
@@ -325,7 +327,7 @@ function RecipeDetails({
           className="h-full w-full"
         />
         <div className="meal-onboard-recipe-photo-overlay" />
-        <span className="meal-onboard-recipe-kicker">Mia made this for you</span>
+        <span className="meal-onboard-recipe-kicker">{kicker}</span>
       </div>
       <div className="meal-onboard-recipe-body">
         <div className="flex items-start justify-between gap-3">
@@ -431,6 +433,7 @@ export function OnboardingExperience({
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [manualIngredient, setManualIngredient] = useState("");
   const [recipe, setRecipe] = useState<RecipeRecord | null>(null);
+  const [recipeFromCatalog, setRecipeFromCatalog] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -746,6 +749,25 @@ export function OnboardingExperience({
     event.target.value = "";
   }
 
+  async function findCatalogRecipe(): Promise<RecipeRecord | null> {
+    for (const ingredient of ingredients.slice(0, 3)) {
+      const matches = await withTimeout(
+        queryClient.fetchQuery(recipesByCategoryQuery(undefined, ingredient)),
+        12_000,
+        "Recipe search took too long.",
+      ).catch(() => []);
+      const match = matches[0];
+      if (!match) continue;
+      const detail = await withTimeout(
+        getRecipeCatalogEntry({ data: { slug: match.slug } }),
+        12_000,
+        "Loading the recipe took too long.",
+      ).catch(() => null);
+      if (detail) return detail as RecipeRecord;
+    }
+    return null;
+  }
+
   async function findRecipe() {
     if (ingredients.length < RECIPE_TARGET) {
       setStepError(`Add at least ${RECIPE_TARGET} ingredients so Mia has something to work with.`);
@@ -754,6 +776,7 @@ export function OnboardingExperience({
     setGenerating(true);
     setGenerationError(null);
     setRecipe(null);
+    setRecipeFromCatalog(false);
     setSavedRecipe(false);
     try {
       const goalText = weeklyGoal ? ` for ${weeklyGoal} home-cooked meals a week` : "";
@@ -767,35 +790,47 @@ export function OnboardingExperience({
         60_000,
         "Mia took too long to finish that recipe. Please try again.",
       ).catch(() => null);
-      if (!generated?.slug) {
+      let detail: RecipeRecord | null = generated?.slug
+        ? ((await withTimeout(
+            getRecipeCatalogEntry({ data: { slug: generated.slug } }),
+            20_000,
+            "Loading your recipe took too long.",
+          ).catch(() => null)) as RecipeRecord | null)
+        : null;
+      const usedCatalogFallback = !detail;
+      if (!detail) detail = await findCatalogRecipe();
+      if (!detail) {
         throw new Error("Mia couldn't finish that recipe. Please try again.");
       }
-      const detail = await withTimeout(
-        getRecipeCatalogEntry({ data: { slug: generated.slug } }),
-        20_000,
-        "Loading your recipe took too long.",
-      ).catch(() => null);
-      if (!detail)
-        throw new Error("Mia created a recipe but it couldn't be loaded. Please try again.");
       setRecipe(detail as RecipeRecord);
+      setRecipeFromCatalog(usedCatalogFallback);
       setPreferences((current) => ({
         ...current,
-        onboarding_recipe_slug: generated.slug,
+        onboarding_recipe_slug: detail.slug,
         onboarding_ingredients: ingredients,
       }));
       void dispatchAnalyticsEvent({
         userId,
         eventName: "mia_interaction",
-        entityId: generated.slug,
+        entityId: detail.slug,
         metadata: {
-          action: "onboarding_recipe_generated",
+          action: usedCatalogFallback
+            ? "onboarding_recipe_catalog_fallback"
+            : "onboarding_recipe_generated",
           ingredients: ingredients.join(","),
         },
       });
-      toast.success("Mia made you something delicious.");
+      toast.success(
+        usedCatalogFallback
+          ? "Here's a recipe from our kitchen while Mia rests."
+          : "Mia made you something delicious.",
+      );
     } catch (error) {
       setGenerationError(
-        toUserFacingError(error, "Mia couldn't generate a recipe right now. Please try again."),
+        toUserFacingError(
+          error,
+          "Mia is unavailable right now. You can continue and browse recipes instead.",
+        ),
       );
     } finally {
       setGenerating(false);
@@ -1184,6 +1219,9 @@ export function OnboardingExperience({
                   recipe={recipe}
                   saved={savedRecipe}
                   saving={savingRecipe}
+                  kicker={
+                    recipeFromCatalog ? "A MealMate kitchen favourite" : "Mia made this for you"
+                  }
                   onSave={() => void saveRecipe()}
                 />
               ) : null}

@@ -10,6 +10,7 @@ describe("MMI central router", () => {
     expect(classifyMmiTask("Can I replace the eggs?")).toBe("ingredient.substitute");
     expect(classifyMmiTask("Create a seven-day dinner plan")).toBe("meal.plan");
     expect(classifyMmiTask("What can I cook with spinach and rice?")).toBe("pantry.prioritise");
+    expect(classifyMmiTask("What can I make with chicken and rice?")).toBe("pantry.prioritise");
     expect(classifyMmiTask("How do I stop my sauce burning?")).toBe("cooking.troubleshoot");
     expect(classifyMmiTask("Can I freeze bobotie?")).toBe("food.safety");
     expect(classifyMmiTask("What wine goes with bobotie?")).toBe("mia.conversation");

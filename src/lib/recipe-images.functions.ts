@@ -74,7 +74,7 @@ export const getImageAlternatives = createServerFn({ method: "POST" })
 
 const ChooseSchema = z.object({
   recipeId: RecipeIdSchema,
-  provider: z.enum(["Unsplash", "Pexels", "Bing"]),
+  provider: z.enum(["Unsplash", "Pexels", "Bing", "Picjumbo"]),
   id: z.string().min(1).max(300),
 });
 
@@ -89,7 +89,7 @@ export const chooseRecipeImage = createServerFn({ method: "POST" })
     const options = await srv.findAlternatives(r, 20);
     const pick = options.find((c) => c.provider === data.provider && c.id === data.id);
     if (!pick) throw new Error("That image is no longer available. Please pick another.");
-    await srv.saveImage(
+    const imageUrl = await srv.saveImage(
       r.id,
       { ...pick, score: Math.max(pick.score ?? 0, 95) },
       `manual: ${srv.buildQueries(r)[0]}`,
@@ -98,7 +98,7 @@ export const chooseRecipeImage = createServerFn({ method: "POST" })
         signature: srv.recipeSignature(r),
       },
     );
-    return { imageUrl: pick.url };
+    return { imageUrl: imageUrl || pick.url };
   });
 
 /** Kept for compatibility; bulk generation is disabled by user preference. */
