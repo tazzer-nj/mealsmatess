@@ -204,7 +204,10 @@ const FAQ: MmiFaqEntry[] = [
   },
   {
     id: "buttermilk-substitute",
-    patterns: [/\bbuttermilk\b.*\b(substitute|replace|instead|make)\b/],
+    patterns: [
+      /\bbuttermilk\b.*\b(substitute|replace|instead|make)\b/,
+      /\b(substitute|replace|instead of)\b.*\bbuttermilk\b/,
+    ],
     answer:
       "Make 1 cup buttermilk with 1 tablespoon lemon juice or white vinegar plus milk to the 1-cup mark; rest 5 minutes. Or use 1 cup plain yoghurt thinned with 2 tablespoons milk. Use it in pancakes, scones and soda bread.",
   },
@@ -797,6 +800,103 @@ const FAQ: MmiFaqEntry[] = [
     answer:
       "Cook potjiekos gently over medium coals, not a roaring fire. Brown the meat first, layer vegetables on top, and simmer until the meat is tender and reaches a safe internal temperature (chicken 74°C, beef/pork 63°C with rest, mince 71°C). Do not stir once layered.",
     citations: [USDA],
+  },
+  {
+    id: "refreezing-chicken",
+    patterns: [
+      /\b(refreez\w*|re-freez\w*|freeze again)\b.*\b(chicken|meat|fish|food)\b/,
+      /\b(chicken|meat|fish|food)\b.*\b(refreez\w*|re-freez\w*|freeze again)\b/,
+    ],
+    answer:
+      "You can refreeze raw chicken or meat if it was thawed in the fridge and is still cold (5°C / 41°F or below). Do not refreeze food that was thawed on the counter, in warm water or in a broken fridge. If you are unsure, cook it first and then freeze the cooked dish. Refreezing can dry the texture, so use it in a sauce or stew.",
+    citations: [USDA],
+  },
+  {
+    id: "chicken-spoilage",
+    patterns: [
+      /\b(chicken|meat)\b.*\b(bad|spoiled|spoilt|off|smell|slimy|safe to eat)\b/,
+      /\bhow (do|can) i tell\b.*\b(chicken|meat)\b.*\b(bad|off|fresh)\b/,
+    ],
+    answer:
+      "Do not rely on smell alone. Raw chicken should look pale pink, feel moist but not sticky, and have no sour or ammonia smell. Slimy texture, grey-green colour or a strong smell means throw it out. Keep raw chicken at 4°C or colder and cook it to 74°C (165°F).",
+    citations: [USDA, NHS],
+  },
+  {
+    id: "cooked-chicken-fridge",
+    patterns: [/\bhow long\b.*\b(cooked chicken|roast chicken|chicken)\b.*\b(fridge|keep|store)\b/],
+    answer:
+      "Cooked chicken keeps 3–4 days in the fridge at 4°C or colder. Cool it within 2 hours, store it covered, and reheat to 74°C (165°F). Do not reheat it more than once. Freeze leftovers within 2 days if you will not finish them.",
+    citations: [USDA],
+  },
+  {
+    id: "frozen-rice",
+    patterns: [
+      /\b(freeze|freezing)\b.*\b(cooked rice|rice)\b/,
+      /\b(cooked rice|rice)\b.*\b(freeze|freezer)\b/,
+    ],
+    answer:
+      "Freeze cooked rice within 1 hour of cooking, in shallow portions. It keeps 1 month at -18°C. Reheat from frozen until steaming hot all the way through (74°C / 165°F) and do not reheat it twice. Do not thaw rice on the counter.",
+    citations: [NHS],
+  },
+  {
+    id: "herb-storage",
+    patterns: [/\b(herbs?|parsley|basil|coriander|cilantro|mint)\b.*\b(store|keep|fresh|wilt)\b/],
+    answer:
+      "Soft herbs like basil, coriander and parsley: trim the stems, stand them in a glass of water, cover loosely and refrigerate (basil prefers room temperature). Hardy herbs like rosemary and thyme: wrap in a damp paper towel and refrigerate. Wash only before use; wet leaves rot faster.",
+  },
+  {
+    id: "lettuce-crisp",
+    patterns: [/\b(lettuce|salad leaves|greens)\b.*\b(crisp|wilt|fresh|store|keep)\b/],
+    answer:
+      "Wash and dry lettuce thoroughly, wrap it in paper towel and store it in a sealed container in the crisper drawer. Remove damaged leaves. To revive wilted leaves, soak them in ice water for 10–15 minutes, then dry well.",
+  },
+  {
+    id: "banana-ripening",
+    patterns: [/\bbananas?\b.*\b(ripen|green|ripe|fast|slow)\b/],
+    answer:
+      "To ripen bananas faster, keep them in a paper bag at room temperature with an apple or a ripe banana. To slow ripening, separate them and refrigerate once ripe; the skin darkens but the fruit stays firm for a few days.",
+  },
+  {
+    id: "avocado-ripening",
+    patterns: [/\bavocados?\b.*\b(ripen|ripe|hard|fast|soft)\b/],
+    answer:
+      "Put hard avocados in a paper bag with a banana or apple for 1–3 days at room temperature. Press gently near the stem — it should give slightly. Once ripe, refrigerate and use within 2–3 days.",
+  },
+  {
+    id: "steak-doneness",
+    patterns: [
+      /\b(steak|beef fillet)\b.*\b(rare|medium rare|medium|well done|doneness|how long)\b/,
+    ],
+    answer:
+      "Use a thermometer: rare 49–52°C, medium rare 54–57°C, medium 60–63°C, medium well 65–68°C, well done 71°C+. Rest 3–5 minutes before slicing. For a 2 cm steak, sear 2–3 minutes per side for medium rare, then rest. Whole beef is safe at 63°C after a 3-minute rest.",
+    citations: [USDA],
+  },
+  {
+    id: "crispy-roast-potatoes",
+    patterns: [
+      /\b(roast potatoes|potatoes)\b.*\b(crispy|crisp|golden|oven)\b/,
+      /\b(crispy|crisp|golden)\b.*\b(roast potatoes|potatoes)\b/,
+    ],
+    answer:
+      "Parboil peeled potatoes for 8–10 minutes with a pinch of bicarbonate of soda, drain and rough up the edges. Toss with oil and salt, spread in a single layer on a hot tray, and roast at 220°C for 25–35 minutes, turning once. Do not overcrowd the tray.",
+  },
+  {
+    id: "pasta-sticking",
+    patterns: [/\bpasta\b.*\b(stick|sticking|clump|together)\b/],
+    answer:
+      "Use a large pot with plenty of boiling water, stir in the first minute, and do not add oil — it makes sauce slide off. Reserve pasta water and toss the drained pasta with sauce immediately. Cooked pasta clumps when it is under-watered or left to sit dry.",
+  },
+  {
+    id: "couscous-fluffy",
+    patterns: [/\bcouscous\b.*\b(fluffy|cook|water|ratio|sticky)\b/],
+    answer:
+      "Use equal volumes of couscous and boiling water or stock (1 cup each). Add a pinch of salt and a little oil, cover and stand 5 minutes, then fluff with a fork. Do not stir while it steams or it turns sticky.",
+  },
+  {
+    id: "food-too-salty",
+    patterns: [/\b(too salty|oversalted|over-salted|fix salty)\b/],
+    answer:
+      "Do not add more salt. Dilute with unsalted stock, water, cream or cooked rice/potato, or add acid (lemon juice or vinegar) and a little sweetness to balance. For a finished dish, serve it with unsalted rice, bread or yoghurt rather than trying to remove the salt.",
   },
 ];
 

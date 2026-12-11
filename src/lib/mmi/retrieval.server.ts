@@ -235,6 +235,11 @@ function scoreRecipe(
   else if (nameNormalised.length >= 4 && queryNormalised.includes(nameNormalised)) score += 80;
   else if (queryNormalised.length >= 4 && nameNormalised.includes(queryNormalised)) score += 50;
 
+  const requestedMeal = queryNormalised.match(
+    /\b(breakfast|brunch|lunch|dinner|supper|snack|dessert)\b/,
+  )?.[0];
+  if (requestedMeal && normalise(recipe.meal_category ?? "").includes(requestedMeal)) score += 4;
+
   const queryTokens = tokenise(message);
   const nameTokens = new Set(tokenise(recipe.name));
   const ingredientTokens = new Set(tokenise(recipe.ingredients.join(" ")));
@@ -348,6 +353,7 @@ function detectIntent(message: string): MmiRetrievalIntent | "unsupported" {
   if (/\b(which cuisine|what cuisine|where .* from)\b/.test(lower)) return "cuisine";
   if (/\b(how long|take to cook|cooking time|prep time)\b/.test(lower)) return "time";
   if (/\b(tell me about|what is)\b/.test(lower)) return "about";
+  if (/\bwhat should i (cook|make|eat)\b/.test(lower)) return "search";
   if (/\b(recipe|make|cook)\b/.test(lower)) return "recipe";
   return "search";
 }

@@ -15,6 +15,11 @@ describe("MMI kitchen FAQ", () => {
     ["How long can I keep leftovers in the fridge?", "leftover-storage"],
     ["Can I substitute butter with oil?", "butter-substitute"],
     ["What is bobotie?", "bobotie"],
+    ["Is it safe to refreeze chicken?", "refreezing-chicken"],
+    ["What can I use instead of buttermilk?", "buttermilk-substitute"],
+    ["How long can I keep cooked chicken in the fridge?", "cooked-chicken-fridge"],
+    ["How do I know if chicken has gone bad?", "chicken-spoilage"],
+    ["How do I get crispy roast potatoes?", "crispy-roast-potatoes"],
   ])("answers %s without an AI call", (question, id) => {
     const answer = answerMmiFaq(question);
     expect(answer?.id).toBe(id);

@@ -43,6 +43,11 @@ function searchTerms(message: string): string[] {
   ).slice(0, 8);
 }
 
+function mealType(message: string): string | null {
+  const match = message.match(/\b(breakfast|brunch|lunch|dinner|supper|snack|dessert)\b/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
 function maxMinutes(message: string): number | null {
   const match = message.match(/\b(\d{1,3})\s*(?:min|mins|minute|minutes)\b/i);
   if (!match) return null;
@@ -79,7 +84,7 @@ function mapRow(row: NeonRecipeRow): RetrievalRecipe {
     name: row.name,
     description: row.description ?? "",
     cuisine: row.cuisine ?? "International",
-    meal_category: row.category ?? row.meal_type ?? "main",
+    meal_category: [row.meal_type, row.category].filter(Boolean).join(" ") || "main",
     prep_time_minutes: row.prep_time_minutes ?? 0,
     cook_time_minutes: row.cook_time_minutes ?? row.cooking_time_minutes ?? 0,
     servings: row.servings ?? 0,
@@ -125,10 +130,25 @@ export async function answerMmiFromNeon(
   const terms = searchTerms(message);
   const limit = maxMinutes(message);
   const patterns = terms.map((term) => `%${term}%`);
+  const meal = mealType(message);
 
   let rows: NeonRecipeRow[] = [];
   try {
-    if (patterns.length > 0) {
+    if (meal) {
+      rows = (await sql`
+        select ${sql.unsafe(SELECT_COLUMNS)}
+        from public.recipes
+        where (meal_type ilike ${meal} or category ilike ${meal})
+          and (${meal === "dessert"} or (
+            category not ilike 'dessert' and category not ilike 'drinks'
+            and name not ilike '%dessert%' and name not ilike '%cup of tea%'
+            and name not ilike '%smoothie%' and name not ilike '%cocktail%'
+          ))
+        order by rating desc nulls last, name
+        limit 80
+      `) as NeonRecipeRow[];
+    }
+    if (rows.length === 0 && patterns.length > 0) {
       rows = (
         limit
           ? await sql`
@@ -164,6 +184,10 @@ export async function answerMmiFromNeon(
     return null;
   }
 
-  if (rows.length === 0) return null;
-  return answerMmiRetrieval(message, context, rows.map(mapRow));
+  if (rows.length > 0) {
+    const ranked = answerMmiRetrieval(message, context, rows.map(mapRow));
+    if (ranked) return ranked;
+  }
+
+  return null;
 }

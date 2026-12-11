@@ -113,6 +113,9 @@ function errorResponse(error: unknown) {
   console.error("[Mia API] Request failed", {
     name: error instanceof Error ? error.name : "UnknownError",
     status,
+    ...(process.env["MIA_DEBUG_ERRORS"] === "true" && error instanceof Error
+      ? { message: error.message }
+      : {}),
   });
 
   if (/Firebase Admin is not configured/i.test(rawMessage)) {
