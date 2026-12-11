@@ -6,22 +6,22 @@
 
 ## 1. Verified controls
 
-| Control | Evidence |
-|---|---|
-| Mia requires authentication | `src/test/ai-api-routes.test.ts` — 401 test |
-| Profile and pantry reads are scoped to the authenticated user | API test asserts `eq("id", user)` and `eq("user_id", user)` |
-| Free-tier and premium boundaries remain in the existing entitlement path | Existing freemium, Whop and RevenueCat tests pass |
-| Deterministic answers do not consume AI credits | Existing API test |
-| Parent failures do not expose provider errors | Existing 502 test + reviewer |
-| Prompt injection cannot override a saved allergy in the deterministic path | New test with egg allergy + Bobotie request |
-| Parent output is reviewed before return | `response-reviewer.server.ts` + tests |
-| Secret-bearing parent output is rejected | Reviewer test |
-| Provider status exposes no secret | `getParentProviderStatus()` returns labels only |
-| Teacher export requires human approval | `exportTrainingJsonl()` default + tests |
-| Teacher CLI refuses to run without a parent key | `npm run mmi:teacher` smoke test |
-| Admin status requires authenticated admin | `getMmiStatus` calls `isAdmin` |
-| Telemetry stores no message content | Snapshot test |
-| Training data excludes user chats and pantry | Pipeline design + docs |
+| Control                                                                    | Evidence                                                    |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Mia requires authentication                                                | `src/test/ai-api-routes.test.ts` — 401 test                 |
+| Profile and pantry reads are scoped to the authenticated user              | API test asserts `eq("id", user)` and `eq("user_id", user)` |
+| Free-tier and premium boundaries remain in the existing entitlement path   | Existing freemium, Whop and RevenueCat tests pass           |
+| Deterministic answers do not consume AI credits                            | Existing API test                                           |
+| Parent failures do not expose provider errors                              | Existing 502 test + reviewer                                |
+| Prompt injection cannot override a saved allergy in the deterministic path | New test with egg allergy + Bobotie request                 |
+| Parent output is reviewed before return                                    | `response-reviewer.server.ts` + tests                       |
+| Secret-bearing parent output is rejected                                   | Reviewer test                                               |
+| Provider status exposes no secret                                          | `getParentProviderStatus()` returns labels only             |
+| Teacher export requires human approval                                     | `exportTrainingJsonl()` default + tests                     |
+| Teacher CLI refuses to run without a parent key                            | `npm run mmi:teacher` smoke test                            |
+| Admin status requires authenticated admin                                  | `getMmiStatus` calls `isAdmin`                              |
+| Telemetry stores no message content                                        | Snapshot test                                               |
+| Training data excludes user chats and pantry                               | Pipeline design + docs                                      |
 
 ## 2. Authentication and session
 
@@ -37,6 +37,7 @@
 - Premium entitlement remains in the existing RevenueCat/Whop paths.
 - MMI does not add a second entitlement source.
 - The parent provider is server-only.
+- The optional local parent server binds to `127.0.0.1`, has no authentication and must never be exposed publicly or configured in Vercel.
 - Admin MMI status is behind the existing admin gate.
 - No client-side premium bypass was added.
 
@@ -80,7 +81,7 @@
 
 ## 8. Residual risks
 
-1. No live parent-provider security test.
+1. Hosted parent security test blocked by 402; local parent tested on localhost only.
 2. No external penetration test.
 3. Heuristic response reviewer.
 4. Firestore rules/quota not verified against production.

@@ -39,3 +39,5 @@
 - Parent AI runs through `src/lib/mmi/parent/` and the existing Lovable/Vercel/Gemini provider chain; never add a parallel backend or expose provider keys. `/api/mia` must stay deterministic-first, then parent, with response review, bounded retries and safe fallback. Deterministic answers must not consume AI credits.
 - Parent output is untrusted. Teacher candidates from `npm run mmi:teacher` are pending human review; `exportTrainingJsonl()` must keep `requireHumanReview: true` and never treat automated validation as human verification.
 - Admin MMI status comes from `getMmiStatus()` and must remain admin-only, aggregate-only and free of message text, user IDs, keys or raw provider errors. Update `data/mmi/manifest.json` after data changes so the admin tab stays honest.
+
+- MMI parent can use an opt-in localhost Qwen2.5-0.5B provider (`MMI_LOCAL_ENDPOINT`, `npm run mmi:local`). Keep it localhost-only, never in Vercel, and keep deterministic food-safety/scaling/shopping routes ahead of it. Why: the hosted key has no credits, but the local model is experimental and must not be presented as production-approved.

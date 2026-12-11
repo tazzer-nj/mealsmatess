@@ -19,7 +19,8 @@
     "voice:prepare": "node scripts/prepare-mia-voice.mjs",
     "test:voice:browser": "node scripts/test-mia-voice-browser.mjs",
     "mmi:manifest": "node scripts/mmi/build_manifest.mjs",
-    "mmi:teacher": "tsx scripts/mmi/teacher_pipeline.ts"
+    "mmi:teacher": "tsx scripts/mmi/teacher_pipeline.ts",
+    "mmi:local": "python3 scripts/mmi/local_parent_server.py"
   },
   "engines": {
     "node": "22.x"

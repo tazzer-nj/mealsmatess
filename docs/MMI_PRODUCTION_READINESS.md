@@ -23,7 +23,8 @@
 | Human-verified evaluation     | **Blocked**        | 0 of 1,100 verified                                |
 | Commercial data licence       | **Blocked**        | CC BY-SA legal review pending                      |
 | GPU training                  | **Blocked**        | no GPU                                             |
-| Hosted baseline               | **Blocked**        | no valid test token/deployment                     |
+| Hosted baseline               | **Blocked**        | key valid, account returns 402 no credits          |
+| Local Qwen2.5-0.5B parent     | **Experimental**   | real generation, stream and probe pass locally     |
 | Instagram browser             | **Not proven**     | no device/browser                                  |
 | Android camera                | **Not proven**     | no emulator/device                                 |
 | RevenueCat/Whop live purchase | **Not proven**     | no live purchase test                              |
@@ -105,19 +106,20 @@ Ship the code to a feature branch and review it. Do **not** deploy to production
 
 ## 6. Parent AI readiness (2026-12-03 follow-up)
 
-| Item                                         | Status                                                         |
-| -------------------------------------------- | -------------------------------------------------------------- |
-| Parent adapter using existing provider chain | Implemented                                                    |
-| Deterministic-first orchestration            | Implemented                                                    |
-| Response review                              | Implemented; heuristic                                         |
-| Safe fallback                                | Implemented                                                    |
-| Streaming                                    | Implemented and tested                                         |
-| Retry cap                                    | Implemented                                                    |
-| Privacy-safe telemetry                       | Implemented                                                    |
-| Admin status                                 | Implemented                                                    |
-| Teacher candidate pipeline                   | Implemented; manual                                            |
-| Human-approved training examples             | 0                                                              |
-| Live parent call                             | **402 no credits** — key authenticates; safe fallback verified |
-| Production deployment                        | **Not authorised**                                             |
+| Item                                         | Status                                               |
+| -------------------------------------------- | ---------------------------------------------------- |
+| Parent adapter using existing provider chain | Implemented                                          |
+| Deterministic-first orchestration            | Implemented                                          |
+| Response review                              | Implemented; heuristic                               |
+| Safe fallback                                | Implemented                                          |
+| Streaming                                    | Implemented and tested                               |
+| Retry cap                                    | Implemented                                          |
+| Privacy-safe telemetry                       | Implemented                                          |
+| Admin status                                 | Implemented                                          |
+| Teacher candidate pipeline                   | Implemented; manual                                  |
+| Human-approved training examples             | 0                                                    |
+| Hosted parent call                           | **402 no credits** — safe fallback verified          |
+| Local parent call                            | **Pass** — Qwen2.5-0.5B generation, stream and probe |
+| Production deployment                        | **Not authorised**                                   |
 
 The parent provider is not the same as an owned model. The parent path can be production-ready while the owned 0.5B adapter remains unpromoted.

@@ -3,9 +3,10 @@ import {
   generateAiObject,
   generateAiText,
   getAiProviderConfiguration,
+  streamAiText,
 } from "@/lib/ai-engine.server";
 
-export type ParentProviderId = "lovable" | "vercel" | "gemini" | "none";
+export type ParentProviderId = "lovable" | "vercel" | "gemini" | "local" | "none";
 
 export type ParentProviderStatus = {
   configured: boolean;
@@ -16,7 +17,20 @@ export type ParentProviderStatus = {
   lovableConfigured: boolean;
   vercelConfigured: boolean;
   geminiConfigured: boolean;
+  localConfigured: boolean;
 };
+
+function localEndpoint(): string {
+  return (process.env["MMI_LOCAL_ENDPOINT"] ?? "").trim().replace(/\/+$/, "");
+}
+
+function localModel(): string {
+  return process.env["MMI_LOCAL_MODEL"]?.trim() || "qwen2.5-0.5b-instruct";
+}
+
+function usesLocalParent(): boolean {
+  return Boolean(localEndpoint());
+}
 
 function providerId(label: string): ParentProviderId {
   if (/lovable/i.test(label)) return "lovable";
@@ -30,6 +44,20 @@ function providerId(label: string): ParentProviderId {
  */
 export function getParentProviderStatus(): ParentProviderStatus {
   const config = getAiProviderConfiguration();
+  const local = usesLocalParent();
+  if (local) {
+    return {
+      configured: true,
+      provider: "local",
+      label: "Local Qwen2.5-0.5B (experimental)",
+      model: localModel(),
+      serverOnly: true,
+      lovableConfigured: /lovable/i.test(config.textProvider),
+      vercelConfigured: /vercel/i.test(config.textProvider),
+      geminiConfigured: /gemini|google/i.test(config.textProvider),
+      localConfigured: true,
+    };
+  }
   const provider = providerId(config.textProvider);
   return {
     configured: config.configured,
@@ -40,6 +68,7 @@ export function getParentProviderStatus(): ParentProviderStatus {
     lovableConfigured: /lovable/i.test(config.textProvider),
     vercelConfigured: /vercel/i.test(config.textProvider),
     geminiConfigured: /gemini|google/i.test(config.textProvider),
+    localConfigured: false,
   };
 }
 
@@ -64,14 +93,86 @@ function textRequest(options: ParentTextOptions) {
     : { ...base, prompt: options.prompt ?? "" };
 }
 
+function localMessages(options: ParentTextOptions): Array<{ role: string; content: string }> {
+  const messages: Array<{ role: string; content: string }> = [];
+  if (options.instructions) messages.push({ role: "system", content: options.instructions });
+  if (options.messages) {
+    for (const message of options.messages) messages.push({ ...message });
+  } else {
+    messages.push({ role: "user", content: options.prompt ?? "" });
+  }
+  return messages;
+}
+
+function parseLocalJson(text: string): unknown {
+  const withoutFence = text
+    .replace(/^\s*```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+  return JSON.parse(withoutFence);
+}
+
+async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise<string> {
+  const endpoint = localEndpoint();
+  if (!endpoint) throw new Error("local_parent_not_configured");
+  let response: Response;
+  try {
+    response = await fetch(`${endpoint}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: localModel(),
+        messages: localMessages(options),
+        max_tokens: jsonMode ? 512 : 256,
+        temperature: 0,
+        ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+      }),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+    });
+  } catch (error) {
+    throw new Error(
+      `local_parent_unavailable: ${error instanceof Error ? error.name : "UnknownError"}`,
+    );
+  }
+  if (!response.ok) {
+    throw new Error(`local_parent_unavailable: status ${response.status}`);
+  }
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("local_parent_invalid_response");
+  }
+  const content = (result as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]
+    ?.message?.content;
+  const text = typeof content === "string" ? content.trim() : "";
+  if (!text) throw new Error("local_parent_empty_response");
+  return text;
+}
+
 export async function generateParentText(options: ParentTextOptions): Promise<string> {
+  if (usesLocalParent()) return localChat(options, false);
   return generateAiText(textRequest(options));
 }
 
 export async function generateParentObject<TSchema extends z.ZodTypeAny>(
   options: ParentTextOptions & { schema: TSchema },
 ): Promise<z.output<TSchema>> {
+  if (usesLocalParent()) {
+    const text = await localChat(options, true);
+    return options.schema.parse(parseLocalJson(text));
+  }
   return generateAiObject({ ...textRequest(options), schema: options.schema });
+}
+
+export async function* streamParentText(
+  options: ParentTextOptions,
+): AsyncGenerator<string, void, unknown> {
+  if (usesLocalParent()) {
+    yield await localChat(options, false);
+    return;
+  }
+  yield* streamAiText(textRequest(options));
 }
 
 /** Explicit admin probe. Never run automatically on page load. */

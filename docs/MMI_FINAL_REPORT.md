@@ -124,6 +124,7 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 ### Parent AI and training
 
 - Added a server-only parent adapter using the existing Lovable/Vercel/Gemini provider chain.
+- Added an opt-in localhost Qwen2.5-0.5B parent provider for real AI generation when hosted credits are unavailable; deterministic safety still runs first.
 - Added deterministic-first orchestration with capability selection, response review, retry cap and safe fallback.
 - Preserved Mia’s instructions, personality, voice, memory and subscription behaviour.
 - Added deterministic scaling, shopping-list and ingredient parsing when recipe ingredients are supplied.
@@ -138,7 +139,7 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 - Parent failures now return a safe fallback or a bounded 502/503, not a blank screen or provider detail.
 - Streaming still follows the existing SSE contract.
 - Router errors are caught and fall through to AI.
-- No new network dependency was added.
+- The local provider is opt-in and localhost-only; no new third-party dependency was added.
 
 ---
 
@@ -154,10 +155,12 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 | `npx vitest run src/test/mmi-retrieval.test.ts`                                                                         | 12 passed                              |
 | `npx vitest run src/test/mmi-router.test.ts`                                                                            | 5 passed                               |
 | `npx vitest run src/test/ai-api-routes.test.ts`                                                                         | 19 passed                              |
-| `npx vitest run src/test/mmi-parent.test.ts`                                                                            | 12 passed                              |
+| `npx vitest run src/test/mmi-parent.test.ts`                                                                            | 13 passed                              |
+| `npx vitest run src/test/mmi-local-provider.test.ts`                                                                    | 5 passed                               |
 | `npx vitest run src/test/mmi-orchestrator.test.ts`                                                                      | 4 passed                               |
 | `npx vitest run src/test/mmi-candidate-corpus.test.ts`                                                                  | 4 passed                               |
-| `npm test`                                                                                                              | **92 files, 555 tests passed**         |
+| Local Qwen2.5-0.5B parent generation                                                                                    | Pass — real reply, stream and probe    |
+| `npm test`                                                                                                              | **93 files, 566 tests passed**         |
 | `npm run build`                                                                                                         | Pass (Nitro/PWA, built in 4.99 s)      |
 | Local `/`, `/auth`, `/premium`, `/admin`, `/chat`, `/coach`, `/pantry`, `/settings`, `/onboarding`, `/recipes`, `/scan` | HTTP 200                               |
 | Local `/api/health`                                                                                                     | HTTP 200, `status=pass`                |
@@ -168,18 +171,17 @@ No RevenueCat, Whop, Firebase, Lovable AI or existing recipe-generation code was
 
 ### Failed / not run
 
-| Check                            | Status                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| Hosted Lovable AI baseline       | Not run (no live token/deployment)                                       |
-| Human evaluation of 1,100 cases  | Not run (requires named human reviewer)                                  |
-| Real Instagram in-app browser    | Not run (no Instagram browser)                                           |
-| Real Android camera/permissions  | Not run (no device/emulator)                                             |
-| External Chrome intent redirects | Not run (no device)                                                      |
-| RevenueCat/Whop live purchase    | Not run                                                                  |
-| Production Firestore health      | Blocked by quota                                                         |
-| Live Lovable parent call         | Not run (no credential in this environment)                              |
-| Full-repo ESLint                 | 82 pre-existing formatting errors in unrelated files; changed files pass |
-| Production deployment            | Not performed (not authorised)                                           |
+| Check                            | Status                                                        |
+| -------------------------------- | ------------------------------------------------------------- |
+| Hosted Lovable AI baseline       | HTTP 402, no credits                                          |
+| Human evaluation of 1,100 cases  | Not run (requires named human reviewer)                       |
+| Real Instagram in-app browser    | Not run (no Instagram browser)                                |
+| Real Android camera/permissions  | Not run (no device/emulator)                                  |
+| External Chrome intent redirects | Not run (no device)                                           |
+| RevenueCat/Whop live purchase    | Not run                                                       |
+| Production Firestore health      | Blocked by quota                                              |
+| Full-repo ESLint                 | 82 pre-existing errors in unrelated files; changed files pass |
+| Production deployment            | Not performed (not authorised)                                |
 
 No test was reported as passed when it was not run.
 
@@ -197,7 +199,7 @@ No test was reported as passed when it was not run.
 8. **Nutrition/substitution/meal-plan deterministic data** is not implemented; those tasks correctly fall back to AI.
 9. **No owned model is promoted**; `approvedModels=0`, `productionRoutes=0`.
 10. **Lovable account has no credits** (HTTP 402). Parent success-path latency and output quality remain unmeasured; safe fallback is verified.
-11. **Teacher pipeline** has generated no candidates because no parent key is available.
+11. **Teacher pipeline** can now use the local model, but no candidate has human review or production approval.
 12. **Full-repo ESLint** has pre-existing formatting debt outside the changed files.
 
 ---
@@ -206,7 +208,7 @@ No test was reported as passed when it was not run.
 
 - Branch: `feat/production-readiness`
 - Production build: **passes locally**
-- Tests: **561 passed / 92 files**
+- Tests: **566 passed / 93 files**
 - TypeScript: **passes**
 - ESLint: **passes** on changed files; full repo has pre-existing formatting errors
 - Deployment: **not performed**
@@ -240,4 +242,4 @@ Then redeploy the previous Vercel deployment if needed. No database migration, R
 
 ## 9. Final status
 
-A live probe against the Lovable gateway confirmed the supplied key authenticates but the account returns **402 Not enough credits**. MealMate correctly caught the provider error and returned a capability-specific safe fallback instead of a blank screen or provider detail. The deterministic MMI router/retrieval work and the parent-AI orchestration layer are implemented, test-covered and build-clean. Mia now prefers deterministic answers, then the existing parent provider, with review, retry limits and safe fallback. Teacher candidates cannot enter training without named human approval. The owned MMI model, human-verified evaluation, live parent testing and production deployment remain blocked by the issues above. No unverified claim of production readiness is made.
+A live probe against the Lovable gateway confirmed the supplied key authenticates but the account returns **402 Not enough credits**. MealMate caught that error and returned a capability-specific safe fallback. To keep real AI generation testable without fake responses, an opt-in localhost Qwen2.5-0.5B parent provider now generates, streams and passes the explicit provider probe end-to-end. It is experimental and not production-approved. The deterministic MMI router/retrieval work and the parent-AI orchestration layer are implemented, test-covered and build-clean. Mia prefers deterministic answers, then the selected parent provider, with review, retry limits and safe fallback. Teacher candidates cannot enter training without named human approval. Human-verified evaluation and production deployment remain blocked by the issues above. No unverified claim of production readiness is made.

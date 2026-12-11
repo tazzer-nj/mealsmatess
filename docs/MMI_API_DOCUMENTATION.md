@@ -10,9 +10,7 @@ Authentication: Firebase bearer token through the existing `authenticateApiReque
 
 ```json
 {
-  "messages": [
-    { "role": "user", "content": "What ingredients do I need for bobotie?" }
-  ],
+  "messages": [{ "role": "user", "content": "What ingredients do I need for bobotie?" }],
   "stream": true,
   "voice": false,
   "recipe": null
@@ -64,11 +62,11 @@ Optional `quota` is returned after AI credit consumption, as before.
 
 ### `mmi.status`
 
-| Status | Meaning |
-|---|---|
-| `answered` | Deterministic/retrieval answer; safe |
-| `blocked` | The request conflicts with a saved allergy; no unsafe recipe returned |
-| `fallback` | Not returned to clients; the request continues to AI |
+| Status     | Meaning                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| `answered` | Deterministic/retrieval answer; safe                                  |
+| `blocked`  | The request conflicts with a saved allergy; no unsafe recipe returned |
+| `fallback` | Not returned to clients; the request continues to AI                  |
 
 ### `mmi.task`
 
@@ -76,15 +74,15 @@ One of the 21 typed task routes in `src/lib/mmi/router.server.ts`, including foo
 
 ### Errors
 
-| Status | Code | Meaning |
-|---|---|---|
-| 400 | — | Invalid conversation or message |
-| 401/403 | — | Authentication failure |
-| 402 | free-limit code | Free allowance exhausted |
-| 413 | — | Request too large |
-| 429 | `rate_limited` | Rate limit or bounded preflight timeout |
-| 502 | — | AI provider failure |
-| 503 | `database_quota` | Firestore quota exhausted |
+| Status  | Code             | Meaning                                 |
+| ------- | ---------------- | --------------------------------------- |
+| 400     | —                | Invalid conversation or message         |
+| 401/403 | —                | Authentication failure                  |
+| 402     | free-limit code  | Free allowance exhausted                |
+| 413     | —                | Request too large                       |
+| 429     | `rate_limited`   | Rate limit or bounded preflight timeout |
+| 502     | —                | AI provider failure                     |
+| 503     | `database_quota` | Firestore quota exhausted               |
 
 Error bodies do not expose provider internals.
 
@@ -129,14 +127,16 @@ Returns sourced temperature/storage guidance or `null`. Source: `data/mmi/refere
 
 ## 3. Environment variables
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `MMI_RETRIEVAL_ENABLED` | enabled unless `"false"` | Kill switch for deterministic routing |
-| `MMI_SHADOW_ENABLED` | disabled | Opt-in shadow comparison |
-| `MMI_SHADOW_ENDPOINT` | unset | Shadow receiver URL |
-| `LOVABLE_API_KEY` / `LOVABLE_AI_API_KEY` | unset | Existing Lovable AI provider |
-| `AI_GATEWAY_API_KEY` | unset | Existing Vercel AI Gateway provider |
-| `GEMINI_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY` | unset | Existing Gemini provider |
+| Variable                                          | Default                  | Purpose                                                           |
+| ------------------------------------------------- | ------------------------ | ----------------------------------------------------------------- |
+| `MMI_RETRIEVAL_ENABLED`                           | enabled unless `"false"` | Kill switch for deterministic routing                             |
+| `MMI_SHADOW_ENABLED`                              | disabled                 | Opt-in shadow comparison                                          |
+| `MMI_SHADOW_ENDPOINT`                             | unset                    | Shadow receiver URL                                               |
+| `LOVABLE_API_KEY` / `LOVABLE_AI_API_KEY`          | unset                    | Existing Lovable AI provider                                      |
+| `MMI_LOCAL_ENDPOINT`                              | unset                    | Opt-in localhost parent endpoint, e.g. `http://127.0.0.1:8000/v1` |
+| `MMI_LOCAL_MODEL`                                 | `qwen2.5-0.5b-instruct`  | Label for the local parent model                                  |
+| `AI_GATEWAY_API_KEY`                              | unset                    | Existing Vercel AI Gateway provider                               |
+| `GEMINI_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY` | unset                    | Existing Gemini provider                                          |
 
 No secret value is documented or committed.
 
@@ -162,7 +162,6 @@ The client (`src/components/mia-provider.tsx`) does not decrement local free quo
 - `mmi` is additive.
 - Streaming responses preserve `mmi` without breaking clients that only read `reply`.
 - Setting `MMI_RETRIEVAL_ENABLED=false` restores the previous AI-only path.
-
 
 ## Parent orchestration (2026-12-03 follow-up)
 

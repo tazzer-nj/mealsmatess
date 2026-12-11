@@ -233,7 +233,7 @@ export type MmiCapabilityInput = z.infer<typeof MmiCapabilityInputSchema>;
 export const MmiCapabilityOutputSchema = z.object({
   reply: z.string().trim().min(1).max(12_000),
   capability: z.enum(MMI_CAPABILITY_IDS),
-  provider: z.enum(["mmi", "lovable", "vercel", "gemini", "none"]),
+  provider: z.enum(["mmi", "lovable", "vercel", "gemini", "local", "none"]),
   fallbackUsed: z.boolean(),
   confidence: z.number().min(0).max(1),
   safety: z

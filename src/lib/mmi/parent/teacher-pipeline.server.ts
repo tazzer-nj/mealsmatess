@@ -234,7 +234,7 @@ export async function generateTeacherCandidates(
         license: "candidate-only",
       },
       generation: {
-        provider: "lovable",
+        provider: getParentProviderStatus().provider,
         model: getParentProviderStatus().model,
         promptVersion: "teacher-v1",
         generatedAt: new Date().toISOString(),

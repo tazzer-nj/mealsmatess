@@ -1,4 +1,3 @@
-import { streamAiText } from "@/lib/ai-engine.server";
 import type { MmiCapabilityOutput } from "../capabilities";
 import { routeMmiRequest } from "../router.server";
 import type { MmiRetrievalContext } from "../retrieval.server";
@@ -8,7 +7,11 @@ import {
   parentRetryLimit,
 } from "./fallback-manager.server";
 import { runSpecialistCapability } from "../specialists.server";
-import { generateParentText, getParentProviderStatus } from "./lovable-provider.server";
+import {
+  generateParentText,
+  getParentProviderStatus,
+  streamParentText,
+} from "./lovable-provider.server";
 import { selectMmiEngine } from "./model-selector.server";
 import { recordParentEvent } from "./parent-telemetry.server";
 import { reviewParentResponse } from "./response-reviewer.server";
@@ -184,7 +187,7 @@ export async function* streamParentReply(
   const started = Date.now();
   const { capability } = classifyParentTask(options.message);
   try {
-    for await (const delta of streamAiText({
+    for await (const delta of streamParentText({
       feature: options.feature,
       instructions: parentInstructions(capability.label, options.instructions),
       ...(options.messages ? { messages: options.messages } : { prompt: options.message }),

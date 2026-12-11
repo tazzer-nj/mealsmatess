@@ -38,6 +38,7 @@ describe("MMI evidence manifest", () => {
         lovableConfigured: true,
         vercelConfigured: false,
         geminiConfigured: false,
+        localConfigured: false,
       },
       routerEnabled: true,
       capabilities: [
