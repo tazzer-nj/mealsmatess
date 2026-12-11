@@ -86,6 +86,7 @@ The independent path is implemented in code. It becomes active only when `OPEN_S
 | Pilot adapter                 | Qwen2.5-0.5B pilot LoRA                                                       | `data/mmi/models/qwen2.5-0.5b-pilot-lora/`                 |
 | Benchmark scripts             | Hosted, local GGUF, Transformers, LoRA loss                                   | `scripts/mmi/`                                             |
 | Endpoint verification         | Added in this branch                                                          | `scripts/mmi/check_mmi_endpoint.mjs`                       |
+| Endpoint benchmark            | Added in this branch                                                          | `scripts/mmi/run_endpoint_benchmark.mjs`                   |
 | Deployment artifacts          | Vercel config present; MMI GPU artifacts added in this branch                 | `vercel.json`, `deploy/mmi/`                               |
 
 ---
@@ -179,14 +180,14 @@ No RevenueCat, Whop, Firebase, Supabase or existing recipe-generation code was r
 
 ## 8. Verification results
 
-| Check | Result |
-| --- | --- |
-| `npx tsc --noEmit` | Pass |
-| `npx vitest run` | **100 files, 606 tests passed** |
-| `npm run build` | Pass (Nitro/PWA, `/sw.js` manifest synced) |
-| `node scripts/mmi/check_mmi_endpoint.mjs` against a local mock | Pass: health, models and chat checks |
-| End-to-end Mia request through a mock independent endpoint | Blocked by Firestore quota before the chat screen loaded |
-| Firestore production reads | **Blocked**: `RESOURCE_EXHAUSTED` free daily read quota |
+| Check                                                          | Result                                                   |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
+| `npx tsc --noEmit`                                             | Pass                                                     |
+| `npx vitest run`                                               | **100 files, 606 tests passed**                          |
+| `npm run build`                                                | Pass (Nitro/PWA, `/sw.js` manifest synced)               |
+| `node scripts/mmi/check_mmi_endpoint.mjs` against a local mock | Pass: health, models and chat checks                     |
+| End-to-end Mia request through a mock independent endpoint     | Blocked by Firestore quota before the chat screen loaded |
+| Firestore production reads                                     | **Blocked**: `RESOURCE_EXHAUSTED` free daily read quota  |
 
 The endpoint verification script passed against a local mock, proving the checks work. It has not passed against a real cloud endpoint because none is provisioned.
 
@@ -199,6 +200,9 @@ npx tsc --noEmit
 npx vitest run
 npm run build
 node scripts/mmi/check_mmi_endpoint.mjs --base-url "$OPEN_SOURCE_AI_BASE_URL" --model "$OPEN_SOURCE_AI_MODEL"
+MMI_API_KEY=... node scripts/mmi/run_endpoint_benchmark.mjs \
+  --base-url "$OPEN_SOURCE_AI_BASE_URL" --model "$OPEN_SOURCE_AI_MODEL" \
+  --limit 100 --output data/mmi/results/mmi-qwen-7b-baseline.json
 ```
 
 The endpoint check requires a real independent endpoint. It cannot pass in this environment until one is provisioned.
