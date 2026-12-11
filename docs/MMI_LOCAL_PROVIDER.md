@@ -18,7 +18,13 @@ This is a development and fallback path. It is **not approved for production tra
 npm run mmi:local
 ```
 
-The server loads `/tmp/mmi-base/qwen2.5-0.5b-instruct` by default. Override it with:
+The server loads `.models/qwen2.5-0.5b-instruct` by default. Download it once with:
+
+```bash
+python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B-Instruct', local_dir='.models/qwen2.5-0.5b-instruct')"
+```
+
+Override the path with:
 
 ```bash
 MMI_LOCAL_MODEL_PATH=/path/to/qwen2.5-0.5b-instruct npm run mmi:local
@@ -57,11 +63,11 @@ When `MMI_LOCAL_ENDPOINT` is set, the MMI parent provider reports `local` and us
 
 Observed local latency on this machine:
 
-| Path | Latency |
-|---|---|
-| Short reply, non-stream | ~2.3s |
-| Explicit probe | ~2.8s |
-| Short streamed reply | ~2.2s |
+| Path                    | Latency |
+| ----------------------- | ------- |
+| Short reply, non-stream | ~2.3s   |
+| Explicit probe          | ~2.8s   |
+| Short streamed reply    | ~2.2s   |
 
 ## Safety limits
 

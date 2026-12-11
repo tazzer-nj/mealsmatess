@@ -49,3 +49,6 @@ public/mia/*.tar.gz.json
 # Python
 __pycache__/
 *.pyc
+
+# Local model weights (not distributed with the app)
+.models/

@@ -19,7 +19,7 @@ from typing import Any
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-DEFAULT_MODEL = "/tmp/mmi-base/qwen2.5-0.5b-instruct"
+DEFAULT_MODEL = str(Path(__file__).resolve().parents[2] / ".models" / "qwen2.5-0.5b-instruct")
 MAX_BODY_BYTES = 1_000_000
 MAX_NEW_TOKENS = 256
 
