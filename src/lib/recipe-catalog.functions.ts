@@ -54,7 +54,18 @@ async function loadMergedRecipeCatalog(firebase: {
       );
     }
 
-    const merged = mergeRecipeCatalog(firestoreRecipes, CURATED_RECIPES);
+    let neonRecipes: CatalogRecipe[] = [];
+    try {
+      const { listNeonRecipes } = await import("@/server/neon-recipes.server");
+      neonRecipes = await listNeonRecipes();
+    } catch (err) {
+      console.warn(
+        "[RecipeCatalog] Neon catalog read failed; continuing without Neon:",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+
+    const merged = mergeRecipeCatalog(firestoreRecipes, [...CURATED_RECIPES, ...neonRecipes]);
     if (!process.env["VITEST"]) {
       cachedCatalog = { expiresAt: Date.now() + CATALOG_CACHE_TTL_MS, recipes: merged };
     }
@@ -110,5 +121,17 @@ export const getRecipeCatalogEntry = createServerFn({ method: "GET" })
         err instanceof Error ? err.message : String(err),
       );
     }
-    return findCuratedRecipeBySlug(data.slug);
+    const curated = findCuratedRecipeBySlug(data.slug);
+    if (curated) return curated;
+    try {
+      const { findNeonRecipeBySlug } = await import("@/server/neon-recipes.server");
+      const neonRecipe = await findNeonRecipeBySlug(data.slug);
+      if (neonRecipe) return neonRecipe;
+    } catch (err) {
+      console.warn(
+        "[RecipeCatalog] Neon slug lookup failed; continuing without Neon:",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+    return null;
   });
