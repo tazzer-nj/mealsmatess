@@ -4,30 +4,30 @@
 
 ## 1. Readiness matrix
 
-| Gate | Status | Evidence |
-|---|---|---|
-| TypeScript | Pass | `npx tsc --noEmit` |
-| Lint | Pass | changed files |
-| Unit/integration tests | Pass | full suite result in final report |
-| Parent orchestrator | Implemented | `src/lib/mmi/parent/parent-orchestrator.server.ts` |
-| Teacher pipeline | Implemented | `src/lib/mmi/parent/teacher-pipeline.server.ts` |
-| Human-review training gate | Pass | `exportTrainingJsonl()` default |
-| Adversarial candidate corpus | 100 cases | `data/mmi/eval-candidates.jsonl` |
-| Production build | Pass | `npm run build` result in final report |
-| Deterministic router | Implemented | `src/lib/mmi/router.server.ts` |
-| Retrieval safety | Implemented | `evaluateRecipeAllergens`, tests |
-| AI fallback preserved | Pass | `src/routes/api/mia.ts` |
-| Kill switch | Pass | `MMI_RETRIEVAL_ENABLED=false` |
-| No secret in source | Pass | audit |
-| Firestore quota restored | **Blocked** | production quota exhausted |
-| Human-verified evaluation | **Blocked** | 0 of 1,100 verified |
-| Commercial data licence | **Blocked** | CC BY-SA legal review pending |
-| GPU training | **Blocked** | no GPU |
-| Hosted baseline | **Blocked** | no valid test token/deployment |
-| Instagram browser | **Not proven** | no device/browser |
-| Android camera | **Not proven** | no emulator/device |
-| RevenueCat/Whop live purchase | **Not proven** | no live purchase test |
-| Vercel deployment | **Not authorised** | no explicit approval/token |
+| Gate                          | Status             | Evidence                                           |
+| ----------------------------- | ------------------ | -------------------------------------------------- |
+| TypeScript                    | Pass               | `npx tsc --noEmit`                                 |
+| Lint                          | Pass               | changed files                                      |
+| Unit/integration tests        | Pass               | full suite result in final report                  |
+| Parent orchestrator           | Implemented        | `src/lib/mmi/parent/parent-orchestrator.server.ts` |
+| Teacher pipeline              | Implemented        | `src/lib/mmi/parent/teacher-pipeline.server.ts`    |
+| Human-review training gate    | Pass               | `exportTrainingJsonl()` default                    |
+| Adversarial candidate corpus  | 100 cases          | `data/mmi/eval-candidates.jsonl`                   |
+| Production build              | Pass               | `npm run build` result in final report             |
+| Deterministic router          | Implemented        | `src/lib/mmi/router.server.ts`                     |
+| Retrieval safety              | Implemented        | `evaluateRecipeAllergens`, tests                   |
+| AI fallback preserved         | Pass               | `src/routes/api/mia.ts`                            |
+| Kill switch                   | Pass               | `MMI_RETRIEVAL_ENABLED=false`                      |
+| No secret in source           | Pass               | audit                                              |
+| Firestore quota restored      | **Blocked**        | production quota exhausted                         |
+| Human-verified evaluation     | **Blocked**        | 0 of 1,100 verified                                |
+| Commercial data licence       | **Blocked**        | CC BY-SA legal review pending                      |
+| GPU training                  | **Blocked**        | no GPU                                             |
+| Hosted baseline               | **Blocked**        | no valid test token/deployment                     |
+| Instagram browser             | **Not proven**     | no device/browser                                  |
+| Android camera                | **Not proven**     | no emulator/device                                 |
+| RevenueCat/Whop live purchase | **Not proven**     | no live purchase test                              |
+| Vercel deployment             | **Not authorised** | no explicit approval/token                         |
 
 ## 2. Production blockers
 
@@ -90,35 +90,34 @@ If content approval requires a stricter posture, set `MMI_RETRIEVAL_ENABLED=fals
 
 ## 5. Post-deploy monitoring
 
-| Signal | Expected |
-|---|---|
-| `mmi.status=answered` | Increase for recipe questions |
-| `mmi.status=blocked` | Only for allergy conflicts; investigate spikes |
-| AI provider errors | No increase from router changes |
-| p95 `/api/mia` | Lower for deterministic questions |
-| Firestore reads | Lower after query pushdown; monitor quota |
-| 5xx | No increase |
+| Signal                | Expected                                       |
+| --------------------- | ---------------------------------------------- |
+| `mmi.status=answered` | Increase for recipe questions                  |
+| `mmi.status=blocked`  | Only for allergy conflicts; investigate spikes |
+| AI provider errors    | No increase from router changes                |
+| p95 `/api/mia`        | Lower for deterministic questions              |
+| Firestore reads       | Lower after query pushdown; monitor quota      |
+| 5xx                   | No increase                                    |
 
 ## 6. Final recommendation
 
 Ship the code to a feature branch and review it. Do **not** deploy to production until Firestore is restored, tests/build pass in the target environment, and deployment is explicitly authorised. Do **not** promote the owned model.
 
-
 ## 6. Parent AI readiness (2026-12-03 follow-up)
 
-| Item | Status |
-|---|---|
-| Parent adapter using existing provider chain | Implemented |
-| Deterministic-first orchestration | Implemented |
-| Response review | Implemented; heuristic |
-| Safe fallback | Implemented |
-| Streaming | Implemented and tested |
-| Retry cap | Implemented |
-| Privacy-safe telemetry | Implemented |
-| Admin status | Implemented |
-| Teacher candidate pipeline | Implemented; manual |
-| Human-approved training examples | 0 |
-| Live parent call | **Not run** — no credential in this environment |
-| Production deployment | **Not authorised** |
+| Item                                         | Status                                                         |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| Parent adapter using existing provider chain | Implemented                                                    |
+| Deterministic-first orchestration            | Implemented                                                    |
+| Response review                              | Implemented; heuristic                                         |
+| Safe fallback                                | Implemented                                                    |
+| Streaming                                    | Implemented and tested                                         |
+| Retry cap                                    | Implemented                                                    |
+| Privacy-safe telemetry                       | Implemented                                                    |
+| Admin status                                 | Implemented                                                    |
+| Teacher candidate pipeline                   | Implemented; manual                                            |
+| Human-approved training examples             | 0                                                              |
+| Live parent call                             | **402 no credits** — key authenticates; safe fallback verified |
+| Production deployment                        | **Not authorised**                                             |
 
 The parent provider is not the same as an owned model. The parent path can be production-ready while the owned 0.5B adapter remains unpromoted.

@@ -22,6 +22,7 @@ import {
   recordParentEvent,
   resetParentTelemetryForTests,
 } from "@/lib/mmi/parent/parent-telemetry.server";
+import { safeFallbackReply } from "@/lib/mmi/parent/fallback-manager.server";
 import { reviewParentResponse } from "@/lib/mmi/parent/response-reviewer.server";
 import { runSpecialistCapability } from "@/lib/mmi/specialists.server";
 
@@ -33,6 +34,13 @@ describe("MMI capability registry", () => {
     expect(capabilityForTask("nutrition.estimate").mode).toBe("parent");
     expect(capabilityForTask("recipe.search").mode).toBe("retrieval");
     expect(capabilityForTask("ingredient.substitute").safetyCritical).toBe(true);
+  });
+
+  it("returns capability-specific safe fallbacks", () => {
+    expect(safeFallbackReply(capabilityForTask("recipe.search"))).toContain("saved recipes");
+    expect(safeFallbackReply(capabilityForTask("nutrition.estimate"))).toContain("nutrition");
+    expect(safeFallbackReply(capabilityForTask("allergen.check"))).toContain("safely");
+    expect(safeFallbackReply(capabilityForTask("meal.plan"))).toContain("meal plan");
   });
 
   it("validates a capability response schema", () => {

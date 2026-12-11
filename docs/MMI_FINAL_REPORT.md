@@ -196,7 +196,7 @@ No test was reported as passed when it was not run.
 7. **Recipe content review**: the 35 retrieval recipes are generated, not human-tested.
 8. **Nutrition/substitution/meal-plan deterministic data** is not implemented; those tasks correctly fall back to AI.
 9. **No owned model is promoted**; `approvedModels=0`, `productionRoutes=0`.
-10. **Live parent provider** latency, rate-limit and output quality remain unmeasured.
+10. **Lovable account has no credits** (HTTP 402). Parent success-path latency and output quality remain unmeasured; safe fallback is verified.
 11. **Teacher pipeline** has generated no candidates because no parent key is available.
 12. **Full-repo ESLint** has pre-existing formatting debt outside the changed files.
 
@@ -206,7 +206,7 @@ No test was reported as passed when it was not run.
 
 - Branch: `feat/production-readiness`
 - Production build: **passes locally**
-- Tests: **560 passed / 92 files**
+- Tests: **561 passed / 92 files**
 - TypeScript: **passes**
 - ESLint: **passes** on changed files; full repo has pre-existing formatting errors
 - Deployment: **not performed**
@@ -240,4 +240,4 @@ Then redeploy the previous Vercel deployment if needed. No database migration, R
 
 ## 9. Final status
 
-The deterministic MMI router/retrieval work and the parent-AI orchestration layer are implemented, test-covered and build-clean. Mia now prefers deterministic answers, then the existing parent provider, with review, retry limits and safe fallback. Teacher candidates cannot enter training without named human approval. The owned MMI model, human-verified evaluation, live parent testing and production deployment remain blocked by the issues above. No unverified claim of production readiness is made.
+A live probe against the Lovable gateway confirmed the supplied key authenticates but the account returns **402 Not enough credits**. MealMate correctly caught the provider error and returned a capability-specific safe fallback instead of a blank screen or provider detail. The deterministic MMI router/retrieval work and the parent-AI orchestration layer are implemented, test-covered and build-clean. Mia now prefers deterministic answers, then the existing parent provider, with review, retry limits and safe fallback. Teacher candidates cannot enter training without named human approval. The owned MMI model, human-verified evaluation, live parent testing and production deployment remain blocked by the issues above. No unverified claim of production readiness is made.
