@@ -250,7 +250,9 @@ describe("Mia API", () => {
   });
 
   it("adds intent-specific guidance to the LLM instructions", async () => {
-    const response = await miaPost(request({ message: "What can I substitute for mascarpone in tiramisu?" }));
+    const response = await miaPost(
+      request({ message: "What can I substitute for mascarpone in tiramisu?" }),
+    );
     expect(response.status).toBe(200);
     const instructions = mocks.text.mock.calls[0]?.[0].instructions;
     expect(instructions).toContain("Intent: ingredient substitution");
