@@ -13,6 +13,7 @@
 
 - Recipe photos come from src/lib/recipe-images.server.ts (official image APIs + AI relevance check), stored on the recipe row and cached; never pick unverified images client-side. Why: accuracy and API cost control.
 - FoodiesFeed photos are matched in `scripts/neon/foodiesfeed-match.ts` and written by `scripts/neon/refresh-foodiesfeed-images.ts`; the R2 host is allowlisted in `src/lib/recipe-image.ts`. Keep matching server-side and never let the client choose unverified images. Why: one image source of truth and no browse-driven API cost.
+- MMI answers from the bundled deterministic set first, then `src/server/neon-mmi.server.ts` queries the Neon `recipes` table when the static set cannot answer. Keep the Neon path behind `MMI_NEON_RETRIEVAL` and preserve allergen/preference scoring. Why: the full catalog is in Neon, but the curated pilot set is the safer default.
 
 - Pantry management lives on /pantry and shares myPantryQuery with generation controls; this keeps ingredient edits and cooking prompts consistent.
 - Reuse CookingInput for home and AI chef, with visualViewport shell metrics for keyboard clearance; this prevents duplicated camera/pantry navigation and covered inputs.
@@ -43,3 +44,6 @@
 - Admin MMI status comes from `getMmiStatus()` and must remain admin-only, aggregate-only and free of message text, user IDs, keys or raw provider errors. Update `data/mmi/manifest.json` after data changes so the admin tab stays honest.
 
 - MMI parent can use an opt-in localhost Qwen2.5-0.5B provider (`MMI_LOCAL_ENDPOINT`, `npm run mmi:local`). Keep it localhost-only, never in Vercel, and keep deterministic food-safety/scaling/shopping routes ahead of it. Why: the hosted key has no credits, but the local model is experimental and must not be presented as production-approved.
+- The text provider chain also accepts any OpenAI-compatible open-source endpoint through `OPEN_SOURCE_AI_BASE_URL`, `OPEN_SOURCE_AI_API_KEY` (optional for local Ollama) and `OPEN_SOURCE_AI_MODEL`. It is tried first when configured, then Lovable/Vercel/Gemini. Keep these server-only; never expose them to Vite.
+- `src/lib/mmi/faq.ts` is the fast deterministic question bank (100+ kitchen, safety, storage, substitution and South African food answers). Add new answers there with a source citation and a focused regex; do not let a broad pattern steal recipe or pantry queries.
+- `scripts/neon/generate-recipe-candidates.ts` writes original generated recipes to `recipe_candidates` with `status='pending_review'`. Never insert generated candidates directly into `recipes`; publish only after human review. FoodiesFeed images are assigned in the script and attribution is stored on each row.

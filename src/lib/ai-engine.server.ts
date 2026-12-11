@@ -20,6 +20,7 @@ export const DEFAULT_AI_IMAGE_MODEL = "openai/gpt-image-2";
 export const DEFAULT_AI_SPEECH_MODEL = "openai/gpt-4o-mini-tts";
 
 const LOVABLE_AI_BASE_URL = "https://ai.gateway.lovable.dev/v1";
+const DEFAULT_OPEN_SOURCE_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
 const DEFAULT_TEXT_TIMEOUT_MS = 30_000;
 const DEFAULT_IMAGE_TIMEOUT_MS = 90_000;
 const DEFAULT_SPEECH_TIMEOUT_MS = 45_000;
@@ -65,6 +66,34 @@ function readGeminiKey(): string {
   ).trim();
 }
 
+function readOpenSourceBaseUrl(): string {
+  return (
+    process.env["OPEN_SOURCE_AI_BASE_URL"] ||
+    process.env["OPENROUTER_BASE_URL"] ||
+    (process.env["OPENROUTER_API_KEY"] ? "https://openrouter.ai/api/v1" : "") ||
+    (process.env["OLLAMA_BASE_URL"]
+      ? `${process.env["OLLAMA_BASE_URL"].replace(/\/$/, "")}/v1`
+      : "")
+  ).trim();
+}
+
+function readOpenSourceKey(): string {
+  return (process.env["OPEN_SOURCE_AI_API_KEY"] || process.env["OPENROUTER_API_KEY"] || "").trim();
+}
+
+function readOpenSourceModel(): string {
+  return (
+    process.env["OPEN_SOURCE_AI_MODEL"] ||
+    process.env["OPENROUTER_MODEL"] ||
+    process.env["OLLAMA_MODEL"] ||
+    DEFAULT_OPEN_SOURCE_MODEL
+  ).trim();
+}
+
+function usesOpenSourceAi() {
+  return Boolean(readOpenSourceBaseUrl());
+}
+
 function usesLovableGateway() {
   return Boolean(readLovableKey());
 }
@@ -81,10 +110,11 @@ function usesGeminiSdk() {
   return !usesLovableGateway() && !usesVercelGateway() && Boolean(readGeminiKey());
 }
 
-type RuntimeProvider = "lovable" | "vercel" | "gemini";
+type RuntimeProvider = "open-source" | "lovable" | "vercel" | "gemini";
 
 function configuredRuntimeProviders(): RuntimeProvider[] {
   const providers: RuntimeProvider[] = [];
+  if (usesOpenSourceAi()) providers.push("open-source");
   if (usesLovableGateway()) providers.push("lovable");
   if (usesVercelGateway()) providers.push("vercel");
   if (readGeminiKey()) providers.push("gemini");
@@ -97,30 +127,39 @@ function shouldFailoverProviderError(error: unknown): boolean {
 }
 
 export function getAiProviderConfiguration() {
+  const openSource = usesOpenSourceAi();
   const lovable = usesLovableGateway();
   const vercel = !lovable && usesVercelGateway();
-  const gemini = !lovable && !vercel && Boolean(readGeminiKey());
-  const provider = lovable
-    ? "Lovable AI Gateway"
-    : vercel
-      ? "Vercel AI Gateway"
-      : gemini
-        ? "Google Gemini API"
-        : "Vercel AI Gateway";
+  const gemini = !openSource && !lovable && !vercel && Boolean(readGeminiKey());
+  const provider = openSource
+    ? "Open-source AI"
+    : lovable
+      ? "Lovable AI Gateway"
+      : vercel
+        ? "Vercel AI Gateway"
+        : gemini
+          ? "Google Gemini API"
+          : "Vercel AI Gateway";
   return {
     textProvider: provider,
-    textModel: gemini ? GEMINI_SDK_TEXT_MODEL : DEFAULT_AI_TEXT_MODEL,
-    imageProvider: provider,
+    textModel: openSource
+      ? readOpenSourceModel()
+      : gemini
+        ? GEMINI_SDK_TEXT_MODEL
+        : DEFAULT_AI_TEXT_MODEL,
+    imageProvider: lovable || vercel || gemini ? provider : "Lovable AI Gateway",
     imageModel: gemini ? GEMINI_SDK_IMAGE_MODEL : DEFAULT_AI_IMAGE_MODEL,
     speechProvider:
       lovable || vercel ? provider : gemini ? "Google Gemini API" : "Vercel AI Gateway",
     speechModel: gemini ? GEMINI_SDK_SPEECH_MODEL : DEFAULT_AI_SPEECH_MODEL,
-    authentication: lovable
-      ? "Server-only credentials"
-      : gemini
-        ? "Server-only Gemini API key"
-        : "Server API key or Vercel OIDC",
-    configured: lovable || vercel || Boolean(readGeminiKey()),
+    authentication: openSource
+      ? "Server-only open-source endpoint credentials"
+      : lovable
+        ? "Server-only credentials"
+        : gemini
+          ? "Server-only Gemini API key"
+          : "Server API key or Vercel OIDC",
+    configured: openSource || lovable || vercel || Boolean(readGeminiKey()),
   };
 }
 
@@ -447,6 +486,78 @@ async function geminiChat(options: AiRequestOptions, jsonMode = false): Promise<
   return text;
 }
 
+function openSourceText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (!Array.isArray(value)) return "";
+  return value
+    .map((part) => {
+      if (typeof part === "string") return part;
+      if (part && typeof part === "object" && "text" in part) {
+        return typeof part.text === "string" ? part.text : "";
+      }
+      return "";
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
+async function openSourceChat(options: AiRequestOptions): Promise<string> {
+  const baseUrl = readOpenSourceBaseUrl();
+  if (!baseUrl) throw new AiProviderError("configuration_missing");
+  const key = readOpenSourceKey();
+  const messages: { role: string; content: string }[] = [];
+  if (options.instructions) messages.push({ role: "system", content: options.instructions });
+  if (options.messages) {
+    for (const message of options.messages) {
+      messages.push({ role: message.role, content: openSourceText(message.content) });
+    }
+  } else {
+    messages.push({ role: "user", content: options.prompt });
+  }
+  const url = /\/chat\/completions$/.test(baseUrl)
+    ? baseUrl
+    : `${baseUrl.replace(/\/$/, "")}/chat/completions`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      "HTTP-Referer": "https://mealmate.app",
+      "X-Title": "MealMate",
+    },
+    body: JSON.stringify({
+      model: options.model ?? readOpenSourceModel(),
+      messages,
+      temperature: 0.4,
+      max_tokens: 4096,
+    }),
+    signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TEXT_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    const category =
+      response.status === 402
+        ? "credits_unavailable"
+        : response.status === 429
+          ? "rate_limited"
+          : response.status === 401 || response.status === 403
+            ? "authentication"
+            : response.status === 404
+              ? "model_unavailable"
+              : response.status === 400 || response.status === 422
+                ? "invalid_request"
+                : response.status >= 500
+                  ? "provider_unavailable"
+                  : "request_failed";
+    throw new AiProviderError(category, response.status);
+  }
+  const data = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  const text = data.choices?.[0]?.message?.content?.trim() ?? "";
+  if (!text) throw new AiProviderError("empty_response");
+  return text;
+}
+
 export async function generateAiText(options: AiRequestOptions): Promise<string> {
   const startedAt = Date.now();
   const config = getAiProviderConfiguration();
@@ -464,7 +575,9 @@ export async function generateAiText(options: AiRequestOptions): Promise<string>
       for (let i = 0; i < providers.length; i++) {
         const provider = providers[i]!;
         try {
-          if (provider === "lovable") {
+          if (provider === "open-source") {
+            text = await openSourceChat(options);
+          } else if (provider === "lovable") {
             text = await lovableChat(options);
           } else if (provider === "vercel") {
             const result = await sdkTextRequest(options, (model, settings) =>

@@ -1,7 +1,7 @@
 import { evaluateRecipeAllergens, preferenceScore, type FoodPreferences } from "@/lib/preferences";
 import recipes from "./retrieval-recipes.json";
 
-type RetrievalRecipe = (typeof recipes)[number];
+export type RetrievalRecipe = (typeof recipes)[number];
 
 export type MmiRetrievalIntent =
   "ingredients" | "cuisine" | "time" | "recipe" | "about" | "search" | "allergen";
@@ -279,7 +279,8 @@ export function retrieveMmiRecipes(
   return retrieveMmiRecipesScored(query, limit, context).map((entry) => entry.recipe);
 }
 
-export function retrieveMmiRecipesScored(
+export function rankMmiRecipes(
+  candidates: RetrievalRecipe[],
   query: string,
   limit = 5,
   context: MmiRetrievalContext = {},
@@ -287,7 +288,7 @@ export function retrieveMmiRecipesScored(
   const filters = extractDietaryFilters(query);
   const maxMinutes = extractMaxMinutes(query);
   const pantry = context.pantry ?? [];
-  const scored = recipes
+  const scored = candidates
     .map((recipe) => {
       const preferenceBonus = context.preferences
         ? Math.max(0, preferenceScore(context.preferences, recipe.name, recipe.ingredients)) / 4
@@ -309,6 +310,14 @@ export function retrieveMmiRecipesScored(
     );
 
   return scored.slice(0, Math.max(1, Math.min(limit, 10)));
+}
+
+export function retrieveMmiRecipesScored(
+  query: string,
+  limit = 5,
+  context: MmiRetrievalContext = {},
+): ScoredRetrievalRecipe[] {
+  return rankMmiRecipes(recipes, query, limit, context);
 }
 
 function detectIntent(message: string): MmiRetrievalIntent | "unsupported" {
@@ -413,6 +422,7 @@ function answerAllergen(
 export function answerMmiRetrieval(
   message: string,
   context: MmiRetrievalContext = {},
+  candidates?: RetrievalRecipe[],
 ): MmiRetrievalAnswer | null {
   const intent = detectIntent(message);
   if (intent === "unsupported") return null;
@@ -420,7 +430,9 @@ export function answerMmiRetrieval(
   // "Gluten-free" in an allergen question asks about the recipe, not a browse filter.
   const retrievalMessage =
     intent === "allergen" ? message.replace(/\b(gluten|dairy|egg|nut)[- ]free\b/gi, "$1") : message;
-  const matches = retrieveMmiRecipesScored(retrievalMessage, 5, context);
+  const matches = candidates
+    ? rankMmiRecipes(candidates, retrievalMessage, 5, context)
+    : retrieveMmiRecipesScored(retrievalMessage, 5, context);
   if (matches.length === 0) return null;
 
   if (intent === "allergen") return answerAllergen(message, matches, context);
