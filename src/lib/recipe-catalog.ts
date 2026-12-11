@@ -19,9 +19,9 @@ function photoAttribution(value: unknown) {
   if (!value || typeof value !== "object") return null;
   const data = value as Record<string, unknown>;
   return {
-    photographer: text(data["photographer"]),
+    photographer: text(data["photographer"]) ?? text(data["creator"]),
     photographerUrl: text(data["photographerUrl"]),
-    pageUrl: text(data["pageUrl"]),
+    pageUrl: text(data["pageUrl"]) ?? text(data["page_url"]),
   };
 }
 
@@ -37,6 +37,18 @@ export function recipeCatalogRecord(row: Record<string, unknown>) {
     !name.trim()
   )
     return null;
+  const ingredients = Array.isArray(row["ingredients"])
+    ? row["ingredients"].flatMap(ingredient)
+    : [];
+  const steps = Array.isArray(row["steps"])
+    ? row["steps"].flatMap((step: unknown) => {
+        if (typeof step === "string") return [step];
+        if (!step || typeof step !== "object") return [];
+        const item = step as Record<string, unknown>;
+        const value = text(item["text"]) ?? text(item["instruction"]) ?? text(item["step"]);
+        return value ? [value] : [];
+      })
+    : [];
   return {
     id,
     slug,
@@ -58,16 +70,10 @@ export function recipeCatalogRecord(row: Record<string, unknown>) {
     protein_g: number(row["protein_g"]),
     carbs_g: number(row["carbs_g"]),
     fat_g: number(row["fat_g"]),
-    ingredients: Array.isArray(row["ingredients"]) ? row["ingredients"].flatMap(ingredient) : [],
-    steps: Array.isArray(row["steps"])
-      ? row["steps"].flatMap((step: unknown) => {
-          if (typeof step === "string") return [step];
-          if (!step || typeof step !== "object") return [];
-          const item = step as Record<string, unknown>;
-          const value = text(item["text"]) ?? text(item["instruction"]) ?? text(item["step"]);
-          return value ? [value] : [];
-        })
-      : [],
+    ingredients,
+    steps,
+    ingredient_count: ingredients.length,
+    step_count: steps.length,
     fun_fact: text(row["fun_fact"]),
     tips: Array.isArray(row["tips"])
       ? row["tips"].filter((tip): tip is string => typeof tip === "string").slice(0, 6)
@@ -97,13 +103,34 @@ function normalize(value: unknown): string {
     : "";
 }
 
+/** Card-sized projection: keeps counts and ingredient names, drops long copy. */
+export function summarizeCatalogRecipe(recipe: CatalogRecipe): CatalogRecipe {
+  return {
+    ...recipe,
+    ingredients: recipe.ingredients.map((item) => ({ name: item.name, quantity: "" })),
+    ingredient_count: recipe.ingredients.length,
+    steps: [],
+    step_count: recipe.steps.length,
+    tips: [],
+    fun_fact: null,
+  };
+}
+
 export function filterRecipeCatalog(
   recipes: CatalogRecipe[],
   {
     category,
     search = "",
     limit = 60,
-  }: { category?: string; search?: string; limit?: number } = {},
+    offset = 0,
+    summary = false,
+  }: {
+    category?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+    summary?: boolean;
+  } = {},
 ): CatalogRecipe[] {
   const selected = normalize(category);
   const terms = normalize(search).split(" ").filter(Boolean);
@@ -135,7 +162,8 @@ export function filterRecipeCatalog(
       );
       return categoryMatches && terms.every((term) => text.includes(term));
     })
-    .slice(0, limit);
+    .slice(Math.max(0, offset), Math.max(0, offset) + limit)
+    .map(summary ? summarizeCatalogRecipe : (recipe) => recipe);
 }
 
 export function mergeRecipeCatalog(

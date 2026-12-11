@@ -3,6 +3,7 @@
 // limit cannot be bypassed by refreshing, reinstalling or editing app state.
 
 import { MIA_FREE_LIMIT_MESSAGE, RECIPE_FREE_LIMIT_MESSAGE } from "@/lib/freemium";
+import { getFirebaseAdminConfigStatus } from "@/server/firebase-admin";
 
 export type AiFeature = "mia" | "recipe";
 
@@ -50,6 +51,13 @@ export async function requireAiCredit(
     feature?: AiFeature;
   },
 ): Promise<AiCreditOutcome> {
+  const adminStatus = getFirebaseAdminConfigStatus();
+  if (!adminStatus.configured && process.env.NODE_ENV !== "production") {
+    console.warn(
+      "[ai-credits] Firebase Admin is not configured; allowing the request without quota enforcement in local development.",
+    );
+    return { allowed: true, premium: false };
+  }
   const { firebaseAdmin } = await import("@/server/firebase-admin");
   const feature = options?.feature ?? "mia";
   const { data, error } = await firebaseAdmin.rpc("consume_ai_credit", {
@@ -103,6 +111,8 @@ export async function assertAiCreditAvailable(
     deviceFingerprint?: string;
   },
 ): Promise<void> {
+  const adminStatus = getFirebaseAdminConfigStatus();
+  if (!adminStatus.configured && process.env.NODE_ENV !== "production") return;
   const { firebaseAdmin } = await import("@/server/firebase-admin");
   const { data, error } = await firebaseAdmin.rpc("get_free_quota", {
     _user_id: userId,

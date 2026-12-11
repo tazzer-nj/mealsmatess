@@ -20,7 +20,8 @@
     "test:voice:browser": "node scripts/test-mia-voice-browser.mjs",
     "mmi:manifest": "node scripts/mmi/build_manifest.mjs",
     "mmi:teacher": "tsx scripts/mmi/teacher_pipeline.ts",
-    "mmi:local": "python3 scripts/mmi/local_parent_server.py"
+    "mmi:local": "python3 scripts/mmi/local_parent_server.py",
+    "neon:seed": "tsx scripts/neon/seed-recipes.ts"
   },
   "engines": {
     "node": "22.x"
@@ -37,6 +38,7 @@
     "@capacitor/ios": "^8.5.2",
     "@google/genai": "^3.6.1",
     "@hookform/resolvers": "^5.2.2",
+    "@neondatabase/serverless": "^1.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",
