@@ -5,14 +5,14 @@ import { getNeonSql } from "@/server/neon.server";
  * Optional read-through recipe store. Firebase remains the primary source;
  * a missing or failing Neon database must never block the catalog.
  */
-export async function listNeonRecipes(limit = 200): Promise<CatalogRecipe[]> {
+export async function listNeonRecipes(limit = 5000): Promise<CatalogRecipe[]> {
   const sql = getNeonSql();
   if (!sql) return [];
   try {
     const rows = await sql`
       select * from public.recipes
       order by created_at desc nulls last
-      limit ${Math.min(Math.max(limit, 1), 500)}
+      limit ${Math.min(Math.max(limit, 1), 5000)}
     `;
     return (rows as Record<string, unknown>[])
       .map(recipeCatalogRecord)

@@ -9,9 +9,11 @@ import {
   type CatalogRecipe,
 } from "@/lib/recipe-catalog";
 
-const CATALOG_CACHE_TTL_MS = 15_000;
+const CATALOG_CACHE_TTL_MS = 60_000;
+const FIRESTORE_COOLDOWN_MS = 10 * 60_000;
 let cachedCatalog: { expiresAt: number; recipes: CatalogRecipe[] } | null = null;
 let inFlightCatalogRead: Promise<CatalogRecipe[]> | null = null;
+let firestoreCooldownUntil = 0;
 
 export function invalidateRecipeCatalogCache() {
   cachedCatalog = null;
@@ -31,25 +33,31 @@ async function loadMergedRecipeCatalog(firebase: {
 
   const load = (async (): Promise<CatalogRecipe[]> => {
     let firestoreRecipes: CatalogRecipe[] = [];
+    const firestoreAvailable = Date.now() >= firestoreCooldownUntil;
     try {
-      const { data: rows, error } = await firebase
-        .from("recipes")
-        .select("*")
-        .order("created_at", { ascending: false, nullsFirst: false })
-        .limit(200);
-      if (error) {
-        console.warn(
-          "[RecipeCatalog] Firestore read failed; serving curated catalog:",
-          error.message,
-        );
-      } else if (Array.isArray(rows)) {
-        firestoreRecipes = (rows as Record<string, unknown>[])
-          .map(recipeCatalogRecord)
-          .filter((recipe): recipe is CatalogRecipe => recipe !== null);
+      if (firestoreAvailable) {
+        const { data: rows, error } = await firebase
+          .from("recipes")
+          .select("*")
+          .order("created_at", { ascending: false, nullsFirst: false })
+          .limit(200);
+        if (error) {
+          if (/quota|resource-exhausted|too many requests|429/i.test(error.message)) {
+            firestoreCooldownUntil = Date.now() + FIRESTORE_COOLDOWN_MS;
+          }
+          console.warn(
+            "[RecipeCatalog] Firestore read failed; serving curated and Neon catalog:",
+            error.message,
+          );
+        } else if (Array.isArray(rows)) {
+          firestoreRecipes = (rows as Record<string, unknown>[])
+            .map(recipeCatalogRecord)
+            .filter((recipe): recipe is CatalogRecipe => recipe !== null);
+        }
       }
     } catch (err) {
       console.warn(
-        "[RecipeCatalog] Unexpected catalog read error; serving curated catalog:",
+        "[RecipeCatalog] Unexpected catalog read error; serving curated and Neon catalog:",
         err instanceof Error ? err.message : String(err),
       );
     }
@@ -87,7 +95,9 @@ export const listRecipeCatalog = createServerFn({ method: "GET" })
       .object({
         category: z.string().trim().max(80).optional(),
         search: z.string().trim().max(200).default(""),
-        limit: z.number().int().min(1).max(60).default(60),
+        limit: z.number().int().min(1).max(5000).default(60),
+        offset: z.number().int().min(0).max(100_000).default(0),
+        summary: z.boolean().default(false),
       })
       .parse(input),
   )

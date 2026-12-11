@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { CURATED_SEEDS } from "../../src/lib/curated-recipe-seeds";
 import mmiRecipes from "../../src/lib/mmi/retrieval-recipes.json";
+import mmiImageAttribution from "../../src/lib/mmi/recipe-image-attribution.json";
 
 type Ingredient = { name: string; quantity: string };
 
@@ -130,13 +131,16 @@ const curated: SeedRecipe[] = CURATED_SEEDS.map((recipe) => ({
 
 const mmi: SeedRecipe[] = mmiRecipes.map((recipe) => {
   const category = MMI_CATEGORY[recipe.meal_category] ?? "Dinner";
-  const imageSlug = MMI_IMAGES[recipe.name];
-  const imageUrl = imageSlug ? publicImage(imageSlug) : null;
+  const mmiSlug = `mmi-${slugify(recipe.name)}`;
+  const imageSlug = MMI_IMAGES[recipe.name] ?? mmiSlug;
+  const imageUrl = publicImage(imageSlug);
+  const imageAttribution =
+    (mmiImageAttribution as Record<string, Record<string, string | null>>)[mmiSlug] ?? null;
   const cookTime = recipe.cook_time_minutes;
   const prepTime = recipe.prep_time_minutes;
   return {
     id: recipe.id,
-    slug: `mmi-${slugify(recipe.name)}`,
+    slug: mmiSlug,
     name: recipe.name,
     description: recipe.description,
     cuisine: recipe.cuisine,
@@ -162,8 +166,8 @@ const mmi: SeedRecipe[] = mmiRecipes.map((recipe) => {
     rating: null,
     is_premium: false,
     image_url: imageUrl,
-    image_source: imageUrl ? "MMI Curated" : null,
-    image_attribution: null,
+    image_source: imageUrl ? (imageAttribution?.source ?? "MMI Curated") : null,
+    image_attribution: imageAttribution,
   };
 });
 

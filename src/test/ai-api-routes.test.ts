@@ -45,6 +45,8 @@ function request(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Keep unit tests deterministic even when a developer has a local MMI model configured.
+  vi.stubEnv("MMI_LOCAL_ENDPOINT", "");
   mocks.auth.mockResolvedValue({
     user: {
       userId: "synthetic-user",

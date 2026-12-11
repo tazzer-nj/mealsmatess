@@ -433,6 +433,20 @@ function RecipesPage() {
         .catch(() => undefined);
       navigate({ to: "/recipe/$slug", params: { slug } });
     } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      const aiUnavailable =
+        /no available credits|temporarily unavailable|busy right now|not configured|took too long/i.test(
+          message,
+        );
+      const catalog = recipes ?? [];
+      if (aiUnavailable && catalog.length > 0) {
+        const pick = catalog[Math.floor(Math.random() * catalog.length)];
+        toast.message("Mia's custom chef is busy", {
+          description: "Here's a hand-picked recipe from the MealMate kitchen instead.",
+        });
+        await navigate({ to: "/recipe/$slug", params: { slug: pick.slug } });
+        return;
+      }
       toastRecipeGenerationError(err);
     } finally {
       setBusy(false);

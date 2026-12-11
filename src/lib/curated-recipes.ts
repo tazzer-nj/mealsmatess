@@ -26,6 +26,8 @@ export const CURATED_RECIPES: CatalogRecipe[] = CURATED_SEEDS.map((seed) => ({
   fat_g: seed.fat_g,
   ingredients: seed.ingredients,
   steps: seed.steps,
+  ingredient_count: seed.ingredients.length,
+  step_count: seed.steps.length,
   fun_fact: seed.fun_fact,
   tips: [],
   created_by: null,
