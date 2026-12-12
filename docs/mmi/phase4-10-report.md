@@ -19,11 +19,14 @@ Status labels: **Implemented**, **Tested**, **Verified**, **Partial**, **Blocked
 
 ## Phase 5 — model training and development
 
-- Existing reproducible CPU LoRA pipeline, adapters, checkpoints, loss logs and benchmark
-  evidence were inspected and left intact.
-- No new training run was started. CPU generation is ~7.5–10 s mean and is not suitable for
-  interactive Mia traffic.
-- No model is approved. The existing provider fallback remains production inference.
+- Built a 1,064-document corpus from free/open recipes, the MMI FAQ bank and the USDA FSIS
+  reference, then generated 884 document SFT examples (740 train / 76 validation / 68 test).
+- Trained a 20-step Qwen2.5-0.5B LoRA on CPU: held-out loss 1.8072 -> 1.4036, perplexity
+  6.09 -> 4.07.
+- Generation samples still hallucinated (Bobotie labelled Japanese) and CPU latency was
+  2.7–23.5s. The adapter is registered as evaluating, not approved. Production inference
+  remains deterministic retrieval plus the existing provider fallback.
+- Full details: `docs/mmi/document-training-report.md`.
 
 ## Phase 6 — Lovable AI provider
 
@@ -53,7 +56,7 @@ Status labels: **Implemented**, **Tested**, **Verified**, **Partial**, **Blocked
 
 ## Phase 9 — automated testing
 
-- Full Vitest run: **102 files, 614 tests passed**.
+- Full Vitest run: **104 files, 622 tests passed**.
 - ESLint: **0 errors, 27 warnings** (existing React hook dependency warnings).
 - TypeScript: `tsc --noEmit` passed.
 - Production build: `npm run build` passed.
@@ -64,11 +67,13 @@ Status labels: **Implemented**, **Tested**, **Verified**, **Partial**, **Blocked
 
 ## Phase 10 — model registry and promotion
 
-- The registry and promotion gate already require 1,000 human-verified cases, zero critical
-  safety failures, acceptable pass rate, latency and cost.
+- The registry and promotion gate require 1,000 human-verified cases, zero critical safety
+  failures, acceptable pass rate, latency and cost.
 - `approved` remains empty; no candidate was promoted.
-- The pilot LoRA and 7B QLoRA remain experimental because they did not beat the baseline
-  reliably and have no human verification.
+- The new documents LoRA is registered as evaluating with its loss, latency and hallucination
+  evidence. The pilot LoRA and 7B QLoRA remain experimental.
+- A Neon `mmi_documents` table with full-text search now supplies free-source FAQ and
+  food-safety context to the existing provider; it does not replace the provider.
 
 ## Risks and limitations
 

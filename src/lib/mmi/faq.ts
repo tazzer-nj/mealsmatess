@@ -928,3 +928,9 @@ export function answerMmiFaq(message: string): MmiFaqAnswer | null {
 export function listMmiFaqEntries(): ReadonlyArray<Pick<MmiFaqEntry, "id" | "patterns">> {
   return FAQ.map(({ id, patterns }) => ({ id, patterns }));
 }
+
+export function listMmiFaqDocuments(): ReadonlyArray<
+  Pick<MmiFaqEntry, "id" | "answer" | "citations">
+> {
+  return FAQ.map(({ id, answer, citations }) => ({ id, answer, citations }));
+}

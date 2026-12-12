@@ -1,0 +1,16 @@
+{
+  "version": "mmi-documents-sft-v1",
+  "generatedAt": "2026-12-12T16:58:19.312Z",
+  "source": "data/mmi/normalized/all-recipes.jsonl",
+  "examples": 884,
+  "splits": {
+    "train": 740,
+    "validation": 76,
+    "test": 68
+  },
+  "checksumSha256": "6c64a98e7f0f0db43581b8260c75b41d32360e7dc0d44a05578f5b9fcb97eba4",
+  "trainingEligible": false,
+  "experimentalOnly": true,
+  "humanVerified": false,
+  "note": "Machine-generated SFT from free/open recipe documents. Experimental only."
+}

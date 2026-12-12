@@ -1,0 +1,45 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "adapter": "data/mmi/models/qwen2.5-0.5b-documents-lora",
+  "trainExamples": 740,
+  "steps": 20,
+  "maxLength": 384,
+  "batchSize": 1,
+  "gradAccum": 4,
+  "learningRate": 0.0002,
+  "threads": 4,
+  "hardware": "local CPU, no GPU",
+  "elapsedSeconds": 524.7,
+  "finalLoss": 0.3837,
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.3905,
+      "elapsedSeconds": 27.8
+    },
+    {
+      "step": 5,
+      "loss": 0.4174,
+      "elapsedSeconds": 142.3
+    },
+    {
+      "step": 10,
+      "loss": 0.4047,
+      "elapsedSeconds": 273.1
+    },
+    {
+      "step": 15,
+      "loss": 0.3932,
+      "elapsedSeconds": 401.9
+    },
+    {
+      "step": 20,
+      "loss": 0.3837,
+      "elapsedSeconds": 524.5
+    }
+  ],
+  "licenseNote": "CC BY-SA Wikibooks recipe text; licence review required before commercial deployment.",
+  "humanVerified": false,
+  "trainingEligible": false,
+  "status": "experimental"
+}

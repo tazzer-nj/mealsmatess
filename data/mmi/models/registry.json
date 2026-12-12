@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03",
+  "generatedAt": "2026-12-12",
   "policy": "No model is approved. Production keeps the existing provider fallback until a candidate passes human-verified safety, schema and latency gates.",
   "productionFallback": "existing MealMate AI provider route",
   "approved": [],
@@ -12,7 +12,10 @@
       "parametersB": 0.49,
       "hardware": "CPU, 4 threads",
       "status": "evaluating",
-      "tasks": ["food.qa", "recipe.generate"],
+      "tasks": [
+        "food.qa",
+        "recipe.generate"
+      ],
       "evidence": "12-case CPU benchmark: 9/12; p95 10.1s. Not approved."
     },
     {
@@ -22,9 +25,29 @@
       "license": "Apache-2.0 base; CC BY-SA 4.0 training text",
       "parametersB": 0.49,
       "hardware": "CPU, 4 threads",
-      "status": "experimental",
-      "tasks": ["food.qa", "recipe.generate"],
+      "status": "evaluating",
+      "tasks": [
+        "food.qa",
+        "recipe.generate"
+      ],
       "evidence": "12-case benchmark: 6/12; training loss 0.9845. Not approved; licence review required."
+    },
+    {
+      "id": "qwen2.5-0.5b-documents-lora",
+      "family": "Qwen2.5 + LoRA",
+      "version": "0.5B-Instruct + documents LoRA r=8 (20 steps)",
+      "license": "Apache-2.0 base; CC BY-SA 4.0 Wikibooks training text",
+      "parametersB": 0.49,
+      "hardware": "CPU, 4 threads, no GPU",
+      "status": "experimental",
+      "tasks": [
+        "food.qa",
+        "recipe.generate",
+        "recipe.ingredients",
+        "cooking.instructions",
+        "cuisine.identify"
+      ],
+      "evidence": "Held-out test loss 1.8072 -> 1.4036 (perplexity 6.09 -> 4.07) on 68 document-SFT cases. Generation samples still hallucinate (Bobotie labelled Japanese), latency 2.7-23.5s on CPU. Not human-verified; not approved."
     },
     {
       "id": "qwen2.5-0.5b-pilot-lora",
@@ -34,7 +57,10 @@
       "parametersB": 0.49,
       "hardware": "CPU, 4 threads",
       "status": "experimental",
-      "tasks": ["food.qa", "recipe.generate"],
+      "tasks": [
+        "food.qa",
+        "recipe.generate"
+      ],
       "evidence": "12-case benchmark: 9/12; validation loss 1.2682 -> 0.9313; test loss 1.3784 -> 0.8316. No pass-rate gain; not approved."
     },
     {
@@ -45,7 +71,12 @@
       "parametersB": 7.6,
       "hardware": "1x Tesla T4 14.56 GB, 4-bit QLoRA",
       "status": "evaluating",
-      "tasks": ["food.qa", "cooking.assist", "recipe.generate", "ingredient.substitute"],
+      "tasks": [
+        "food.qa",
+        "cooking.assist",
+        "recipe.generate",
+        "ingredient.substitute"
+      ],
       "evidence": "Kaggle T4 40-step 4-bit QLoRA: test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling 10 cases: base 6/10, adapter 5/10; JSON valid 10/10 vs 8/10. Not approved for tool routing; not human-verified; licence review required."
     },
     {
@@ -56,7 +87,10 @@
       "parametersB": 1.54,
       "hardware": "CPU possible, slower; 4-8 GB RAM",
       "status": "candidate",
-      "tasks": ["food.qa", "recipe.generate"],
+      "tasks": [
+        "food.qa",
+        "recipe.generate"
+      ],
       "evidence": "Not downloaded or benchmarked in this run."
     },
     {
@@ -67,7 +101,10 @@
       "parametersB": 3.8,
       "hardware": "CPU/small GPU, 8 GB+",
       "status": "candidate",
-      "tasks": ["food.qa", "cooking.assist"],
+      "tasks": [
+        "food.qa",
+        "cooking.assist"
+      ],
       "evidence": "Not downloaded or benchmarked in this run."
     },
     {
@@ -78,7 +115,10 @@
       "parametersB": 9,
       "hardware": "24 GB+ GPU",
       "status": "candidate",
-      "tasks": ["food.qa", "cooking.assist"],
+      "tasks": [
+        "food.qa",
+        "cooking.assist"
+      ],
       "evidence": "Not downloaded; licence is not OSI-open."
     }
   ]

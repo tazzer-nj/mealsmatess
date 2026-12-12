@@ -1,0 +1,13 @@
+{
+  "version": "mmi-documents-v1",
+  "generatedAt": "2026-12-12T17:10:20.773Z",
+  "total": 1064,
+  "byKind": {
+    "recipe": 935,
+    "faq": 128,
+    "food-safety": 1
+  },
+  "checksumSha256": "50f85df7edd72881d8886d5d9c984bf320d3cce84e8405ca96ac4de890a51a44",
+  "humanVerified": 0,
+  "note": "Machine-reviewed document corpus. Free/open sources plus MealMate FAQ and USDA FSIS reference."
+}
