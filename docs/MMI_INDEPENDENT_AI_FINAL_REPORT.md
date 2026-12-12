@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-03
 **Branch:** `feat/mmi-independent-ai`
-**Commit:** `6c8f124` (latest on this branch; tool-calling evidence update)
+**Commit:** `6c8f124` (tool-calling evidence update; followed by documentation-only commits)
 **Production URL:** https://mealsmates.site
 **Status:** Independent provider path implemented. Phase 3 QLoRA was evaluated and is **not approved** for tool routing. Production GPU inference and model promotion are **not** complete.
 
