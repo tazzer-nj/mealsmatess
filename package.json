@@ -22,7 +22,9 @@
     "mmi:teacher": "tsx scripts/mmi/teacher_pipeline.ts",
     "mmi:local": "python3 scripts/mmi/local_parent_server.py",
     "neon:seed": "tsx scripts/neon/seed-recipes.ts",
-    "neon:candidates": "tsx scripts/neon/generate-recipe-candidates.ts"
+    "neon:candidates": "tsx scripts/neon/generate-recipe-candidates.ts",
+    "mmi:check": "node scripts/mmi/check_mmi_endpoint.mjs",
+    "mmi:test:inference": "vitest run src/test/mmi-inference.integration.test.ts"
   },
   "engines": {
     "node": "22.x"

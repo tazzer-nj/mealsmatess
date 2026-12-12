@@ -15,3 +15,13 @@ Release gates before any MMI deployment:
 9. Explicit approval.
 
 Keep Firebase, authentication, RevenueCat, Whop and the existing fallback untouched. Never deploy without authorisation.
+
+## Production inference profile (2026-12-12)
+
+The production vLLM profile, Caddy TLS proxy, Vercel variables, verification
+commands and rollback are documented in
+[production-inference.md](./production-inference.md).
+
+A deployment is not complete until the real HTTPS endpoint passes
+`npm run mmi:test:inference` and `scripts/mmi/check_mmi_endpoint.mjs`, and a
+Vercel Mia request completes against it.

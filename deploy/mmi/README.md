@@ -1,91 +1,38 @@
-# MMI GPU inference deployment
+# MMI self-hosted inference
 
-This directory prepares an independently hosted, OpenAI-compatible MMI inference service. It does **not** provision or start cloud resources. Provisioning requires explicit approval of the provider, GPU type, estimated cost and duration.
+This directory contains the GPU vLLM production profile and the CPU
+Transformers profile for MMI. The application always uses the OpenAI-compatible
+`/v1/chat/completions` contract.
 
-## Candidate hardware
+Full architecture, exact deployment, Vercel configuration and rollback:
+[docs/mmi/production-inference.md](../../docs/mmi/production-inference.md).
 
-| Candidate             | Parameters | Licence                     | Approx. weights VRAM | Practical serving note                  |
-| --------------------- | ---------: | --------------------------- | -------------------: | --------------------------------------- |
-| Qwen2.5-0.5B-Instruct |      0.49B | Apache-2.0                  |                ~1 GB | CPU/small GPU; smoke tests only         |
-| Qwen2.5-1.5B-Instruct |      1.54B | Apache-2.0                  |                ~3 GB | Low-cost CPU/small GPU fallback         |
-| Qwen2.5-7B-Instruct   |       7.6B | Apache-2.0                  |               ~15 GB | 24 GB GPU baseline for product quality  |
-| Qwen2.5-14B-Instruct  |      14.7B | Apache-2.0                  |               ~28 GB | 40 GB+ GPU; higher quality, higher cost |
-| Gemma 2 9B IT         |         9B | Gemma Terms of Use          |               ~18 GB | 24 GB GPU; licence is not OSI-open      |
-| Llama 3.1 8B Instruct |         8B | Llama 3.1 Community Licence |               ~16 GB | 24 GB GPU; extra licence terms          |
+## Files
 
-The exact provider price must be checked at provisioning time. Do not commit a price estimate as a current fact.
+| File                            | Purpose                                                   |
+| ------------------------------- | --------------------------------------------------------- |
+| `docker-compose.production.yml` | Production: private vLLM + public Caddy TLS reverse proxy |
+| `Caddyfile`                     | HTTPS, HSTS, 1 MB body limit, SSE flushing                |
+| `docker-compose.yml`            | Local GPU test only; binds `127.0.0.1:8000`               |
+| `docker-compose.cpu.yml`        | Local CPU test only; binds `127.0.0.1:8000`               |
+| `Dockerfile.cpu`                | CPU Transformers image                                    |
+| `env.example`                   | Required and optional variables                           |
 
-## Choose a runtime
-
-| Runtime | File | Use it for |
-| --- | --- | --- |
-| vLLM on NVIDIA GPU | `docker-compose.yml` | Production quality; Qwen2.5-7B-Instruct on a 24 GB GPU |
-| Transformers on CPU | `docker-compose.cpu.yml` | Small hosts, smoke tests, and low-volume self-hosting |
-
-The application talks to either runtime through the same OpenAI-compatible
-`/v1/chat/completions` contract. The CPU runtime streams tokens and enforces the
-same bearer token as the GPU runtime, but generation is slower.
-
-## GPU host setup
-
-1. Choose a cloud GPU host with one NVIDIA GPU and at least the VRAM shown above.
-2. Install Docker and the NVIDIA container toolkit.
-3. Copy `env.example` to `.env` and set a long random `MMI_API_KEY`.
-4. Start the service:
+## Production profile
 
 ```bash
-docker compose --env-file .env up -d
-docker compose logs -f mmi
-```
-
-5. Verify the service from the application host:
-
-```bash
-MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
-  --base-url http://GPU_HOST:8000/v1 \
-  --model qwen2.5-7b-instruct
-```
-
-6. Put the service behind HTTPS. Do not expose port 8000 directly to the public internet without a TLS reverse proxy and firewall allow-list.
-
-## CPU host setup
-
-Use this when there is no NVIDIA GPU. It runs the same server with the
-Transformers backend.
-
-```bash
+cd deploy/mmi
 cp env.example .env
-# Set MMI_API_KEY to a long random secret.
-# Optional: set MMI_CPU_MODEL_ID=Qwen/Qwen2.5-0.5B-Instruct on a low-memory host.
-docker compose -f docker-compose.cpu.yml --env-file .env up -d --build
-docker compose -f docker-compose.cpu.yml logs -f mmi-cpu
+# Set MMI_API_KEY, MMI_DOMAIN, MMI_ACME_EMAIL, MMI_MODEL_ID, MMI_MODEL_NAME.
+docker compose -f docker-compose.production.yml --env-file .env config
+docker compose -f docker-compose.production.yml --env-file .env up -d
 ```
 
-The first start downloads the model into the `mmi-cpu-models` volume. The
-health check waits up to five minutes for that download. Keep the host behind
-HTTPS and a firewall; do not expose port 8000 directly.
+The vLLM service has **no host port**. Caddy publishes 80/443 and proxies to
+`mmi:8000` over the private Docker network. Do not add a `8000:8000` port
+mapping to the production service.
 
-## MealMate configuration
-
-Set these **server-side** environment variables in the application deployment:
-
-```bash
-OPEN_SOURCE_AI_BASE_URL=https://mmi.example.com/v1
-OPEN_SOURCE_AI_MODEL=qwen2.5-7b-instruct
-OPEN_SOURCE_AI_API_KEY=<same value as MMI_API_KEY>
-# Optional for slower CPU hosts or long meal plans.
-MMI_PARENT_TIMEOUT_MS=90000
-```
-
-`OPEN_SOURCE_AI_MODEL` must match the served model name. For the GPU compose
-that is `qwen2.5-7b-instruct`; for the CPU compose the default is
-`qwen2.5-1.5b-instruct` (`MMI_CPU_MODEL_NAME`).
-
-Never put these values in client code or a `VITE_` variable.
-
-The existing provider chain remains available as a fallback. Removing the fallback is a separate decision that requires benchmark evidence.
-
-## Verify the endpoint
+Verify from outside the host:
 
 ```bash
 MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
@@ -93,37 +40,53 @@ MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
   --model qwen2.5-7b-instruct
 ```
 
-The script checks `/health`, `/v1/models` and one real chat completion. It never
-prints the API key.
+The script checks `/health`, `/ready`, `/v1/models`, a real completion and a real
+SSE stream. It refuses non-HTTPS endpoints unless `--allow-http-localhost` is
+passed for local testing.
+
+## Vercel
+
+```bash
+MMI_INFERENCE_PROFILE=production-vllm
+OPEN_SOURCE_AI_BASE_URL=https://mmi.example.com/v1
+OPEN_SOURCE_AI_MODEL=qwen2.5-7b-instruct
+OPEN_SOURCE_AI_API_KEY=<same value as MMI_API_KEY>
+MMI_PARENT_TIMEOUT_MS=90000
+```
+
+Never set `MMI_LOCAL_ENDPOINT`, `MMI_LOCAL_UNMETERED=true` or
+`MMI_LOCAL_API_KEY` on Vercel.
+
+## CPU local testing
+
+```bash
+cp env.example .env
+# Set MMI_API_KEY and optionally MMI_CPU_MODEL_ID.
+docker compose -f docker-compose.cpu.yml --env-file .env up -d --build
+```
+
+Or run the Python server directly:
+
+```bash
+MMI_LOCAL_API_KEY=<local secret> npm run mmi:local
+```
+
+The CPU profile is for local testing and low-volume fallback, not production
+quality.
+
+## Hardware
+
+| Model                 | Approx. FP16 weights | Practical note                        |
+| --------------------- | -------------------: | ------------------------------------- |
+| Qwen2.5-0.5B-Instruct |                ~1 GB | CPU smoke tests only                  |
+| Qwen2.5-1.5B-Instruct |                ~3 GB | Low-cost CPU/small GPU fallback       |
+| Qwen2.5-7B-Instruct   |               ~15 GB | Production target; 24 GB GPU baseline |
+| Qwen2.5-14B-Instruct  |               ~28 GB | 40 GB+ GPU; higher quality and cost   |
 
 ## Operational limits
 
-- The CPU runtime loads one model per process and serialises generation with a
-  lock. Size the host for the chosen model and keep `MMI_LOCAL_THREADS` at or
-  below the available CPU cores.
-- `--max-model-len 8192` keeps memory bounded. Raise only after measuring VRAM.
-- `--max-num-seqs 16` bounds concurrency. Raise only with GPU headroom.
-- The service must have a request timeout at the reverse proxy.
-- Monitor GPU utilisation, VRAM, request latency, error rate and token throughput.
-- Stop the GPU host when it is idle if the provider bills hourly.
-- Keep the previous model image and environment available for rollback.
-
-## Rollback
-
-1. Set `OPEN_SOURCE_AI_BASE_URL` to the previous endpoint, or unset it to return to the existing provider chain.
-2. Restart the application deployment.
-3. Verify `/api/public/health` and one authenticated `/api/mia` request.
-4. Keep the failed endpoint logs for diagnosis; never log prompts containing user data.
-
-## Approval gate
-
-Before creating a paid GPU instance, record:
-
-- Provider and region.
-- GPU type and count.
-- Hourly price and expected monthly cost.
-- Expected run duration.
-- Model and licence.
-- Owner approval.
-
-No cloud resource should be started before that record exists.
+- Keep `--max-model-len 8192` and `--max-num-seqs 16` until measured otherwise.
+- Caddy limits request bodies to 1 MB and flushes SSE deltas.
+- Allow only 80/443 inbound; deny 8000.
+- Keep the previous image, `.env` and compose file for rollback.
+- Stop the GPU host when idle if billing is hourly.

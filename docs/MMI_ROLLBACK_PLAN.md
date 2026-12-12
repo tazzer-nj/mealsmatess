@@ -91,17 +91,16 @@ curl -fsS https://mealsmates.site/api/public/health
 
 A rollback is complete only when Mia returns an AI answer for a normal question and no deterministic `mmi` metadata is present.
 
-
 ## 6. Parent AI rollback (2026-12-03 follow-up)
 
-| Control | Effect |
-|---|---|
+| Control                            | Effect                                                     |
+| ---------------------------------- | ---------------------------------------------------------- |
 | Remove or rotate `LOVABLE_API_KEY` | Parent calls fail closed; deterministic answers still work |
-| `MMI_RETRIEVAL_ENABLED=false` | Skip deterministic router; use existing AI path |
-| `MMI_PARENT_MAX_RETRIES=0` | Disable retries |
-| `MMI_SHADOW_ENABLED=false` | Disable shadow comparison |
-| Revert parent orchestrator commit | Restore previous `generateAiText` call path |
-| Disable teacher npm script | No teacher candidates generated |
+| `MMI_RETRIEVAL_ENABLED=false`      | Skip deterministic router; use existing AI path            |
+| `MMI_PARENT_MAX_RETRIES=0`         | Disable retries                                            |
+| `MMI_SHADOW_ENABLED=false`         | Disable shadow comparison                                  |
+| Revert parent orchestrator commit  | Restore previous `generateAiText` call path                |
+| Disable teacher npm script         | No teacher candidates generated                            |
 
 Parent modules are isolated to:
 
@@ -116,3 +115,63 @@ Parent modules are isolated to:
 - MMI tests and docs
 
 No Firestore schema, RevenueCat, Whop or Firebase Auth change is involved. Reverting does not delete user data or existing themes.
+
+## 8. Production inference rollback (vLLM/Caddy)
+
+| Control                                | Effect                                                                 |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| `MMI_INFERENCE_PROFILE=hosted`         | Stop using the self-hosted endpoint; use the existing hosted chain     |
+| `MMI_MODEL_ROUTE=hosted`               | Force the hosted chain even if a self-host endpoint remains configured |
+| Remove `OPEN_SOURCE_AI_BASE_URL`       | Removes the open-source endpoint from the provider list                |
+| `MMI_RETRIEVAL_ENABLED=false`          | Disable deterministic retrieval and use the normal AI path             |
+| Promote the previous Vercel deployment | Restore the last known-good application build                          |
+
+### Fast rollback without stopping the GPU host
+
+In Vercel Project Settings → Environment Variables:
+
+```bash
+MMI_INFERENCE_PROFILE=hosted
+MMI_MODEL_ROUTE=hosted
+```
+
+Remove or leave unused:
+
+```bash
+OPEN_SOURCE_AI_BASE_URL
+OPEN_SOURCE_AI_MODEL
+OPEN_SOURCE_AI_API_KEY
+```
+
+Redeploy, then verify:
+
+```bash
+curl -fsS https://mealsmates.site/api/public/health
+```
+
+Send one normal Mia request. Confirm the answer is generated and no
+`inference_profile_invalid` or `provider_error` appears in Vercel logs.
+
+### Stop the inference service
+
+```bash
+cd deploy/mmi
+docker compose -f docker-compose.production.yml down
+```
+
+This stops vLLM and Caddy only. It does not touch Firestore, Neon, Firebase Auth,
+RevenueCat, Whop or user data.
+
+### Revert code
+
+Revert the production-inference commit on the feature branch and redeploy the
+previous Vercel build. No database migration is involved.
+
+### Rollback verification
+
+- `/api/public/health` returns 200.
+- One authenticated Mia request returns a real answer.
+- The answer does not contain provider internals.
+- The previous Vercel deployment is promoted if the application build is at fault.
+- Keep the failed inference logs, but never log prompts or completions containing
+  personal data.

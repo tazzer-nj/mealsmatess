@@ -59,12 +59,19 @@ describe("open-source AI provider", () => {
 
   it("streams SSE chunks from the open-source endpoint", async () => {
     process.env.OPEN_SOURCE_AI_BASE_URL = "http://127.0.0.1:8000/v1";
+    process.env.OPEN_SOURCE_AI_MODEL = "qwen2.5-7b-instruct";
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Hel"}}]}\n\n'));
         controller.enqueue(
-          encoder.encode('data: {"choices":[{"delta":{"content":"lo"}}]}\n\ndata: [DONE]\n\n'),
+          encoder.encode(
+            'data: {"model":"qwen2.5-7b-instruct","choices":[{"delta":{"content":"Hel"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            'data: {"model":"qwen2.5-7b-instruct","choices":[{"delta":{"content":"lo"}}]}\n\ndata: [DONE]\n\n',
+          ),
         );
         controller.close();
       },
@@ -84,5 +91,50 @@ describe("open-source AI provider", () => {
     expect(chunks.join("")).toBe("Hello");
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(body.stream).toBe(true);
+    expect(body.model).toBe("qwen2.5-7b-instruct");
+  });
+
+  it("requires an exact model id for a self-hosted endpoint", async () => {
+    process.env.OPEN_SOURCE_AI_BASE_URL = "https://mmi.example.com/v1";
+    await expect(
+      generateAiObject({
+        feature: "test.missing-model",
+        prompt: "Hello",
+        schema: z.object({ reply: z.string() }),
+      }),
+    ).rejects.toThrow("not configured");
+  });
+
+  it("rejects a non-HTTPS remote open-source endpoint", async () => {
+    process.env.OPEN_SOURCE_AI_BASE_URL = "http://mmi.example.com/v1";
+    process.env.OPEN_SOURCE_AI_MODEL = "qwen2.5-7b-instruct";
+    await expect(
+      generateAiObject({
+        feature: "test.insecure",
+        prompt: "Hello",
+        schema: z.object({ reply: z.string() }),
+      }),
+    ).rejects.toThrow("not configured");
+  });
+
+  it("rejects a response from a different served model", async () => {
+    process.env.OPEN_SOURCE_AI_BASE_URL = "https://mmi.example.com/v1";
+    process.env.OPEN_SOURCE_AI_MODEL = "qwen2.5-7b-instruct";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          model: "qwen2.5-0.5b-instruct",
+          choices: [{ message: { content: "wrong model" } }],
+        }),
+      ),
+    );
+    await expect(
+      generateAiObject({
+        feature: "test.model-mismatch",
+        prompt: "Hello",
+        schema: z.object({ reply: z.string() }),
+      }),
+    ).rejects.toThrow("unavailable");
   });
 });

@@ -5,8 +5,9 @@ services:
       dockerfile: deploy/mmi/Dockerfile.cpu
     container_name: mmi-cpu
     restart: unless-stopped
+    # Local CPU test only; never publish this on a public interface.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       MMI_LOCAL_HOST: 0.0.0.0
       MMI_LOCAL_PORT: "8000"

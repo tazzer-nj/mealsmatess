@@ -3,8 +3,10 @@ services:
     image: vllm/vllm-openai:latest
     container_name: mmi-vllm
     restart: unless-stopped
+    # Local GPU test only. Production uses docker-compose.production.yml,
+    # where vLLM has no host port and Caddy terminates TLS.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       HF_HOME: /models/huggingface
       HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}

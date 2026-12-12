@@ -6,8 +6,10 @@
  *   MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
  *     --base-url https://mmi.example.com/v1 --model qwen2.5-7b-instruct
  *
- * The script never prints the API key. It checks health, model listing and one
- * real chat completion. Exit code 0 means all required checks passed.
+ * The script never prints the API key. It checks health, readiness, model
+ * listing, one real chat completion and one real SSE stream. Exit code 0 means
+ * all required checks passed. Remote endpoints must use HTTPS; pass
+ * --allow-http-localhost only for local tests.
  */
 const args = process.argv.slice(2);
 const value = (name, fallback) => {
@@ -20,6 +22,8 @@ const model = String(value("--model", process.env.MMI_MODEL ?? "")).trim();
 const apiKey = (process.env.MMI_API_KEY ?? process.env.OPEN_SOURCE_AI_API_KEY ?? "").trim();
 const timeoutMs = Number(value("--timeout-ms", "30000"));
 const output = value("--output", "");
+const allowHttpLocalhost = args.includes("--allow-http-localhost");
+const skipStream = args.includes("--skip-stream");
 
 if (!baseUrl) {
   console.error("Provide --base-url or MMI_BASE_URL.");
@@ -37,6 +41,13 @@ const origin = (() => {
     return "";
   }
 })();
+const localhost = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(baseUrl);
+if (!baseUrl.startsWith("https://") && !(allowHttpLocalhost && localhost)) {
+  console.error(
+    "The MMI inference endpoint must use HTTPS. Use --allow-http-localhost only for local tests.",
+  );
+  process.exit(2);
+}
 
 const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
 
@@ -102,6 +113,19 @@ checks.push({
   ...(models.error ? { error: models.error } : {}),
 });
 
+const readinessUrl = `${origin}/ready`;
+const readiness = await request(readinessUrl);
+const readinessFallback = readiness.status === 404;
+checks.push({
+  name: "readiness",
+  ok: readinessFallback ? health.ok && models.ok : readiness.ok,
+  status: readinessFallback ? models.status : readiness.status,
+  latencyMs: readiness.latencyMs,
+  url: readinessFallback ? modelsUrl : readinessUrl,
+  fallback: readinessFallback,
+  ...(readiness.error && !readinessFallback ? { error: readiness.error } : {}),
+});
+
 const chat = await request(`${baseUrl}/chat/completions`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -130,6 +154,67 @@ checks.push({
   replyPreview: reply.slice(0, 80),
   ...(chat.error ? { error: chat.error } : {}),
 });
+
+if (!skipStream) {
+  const stream = await request(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: "user", content: "Reply with exactly one word: ok" }],
+      max_tokens: 16,
+      temperature: 0,
+      stream: true,
+    }),
+  });
+  let streamText = "";
+  let sawDone = false;
+  if (stream.ok && stream.response.body) {
+    const reader = stream.response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === "[DONE]") {
+            sawDone = true;
+            continue;
+          }
+          if (!payload) continue;
+          try {
+            const parsed = JSON.parse(payload);
+            const content =
+              parsed?.choices?.[0]?.delta?.content ?? parsed?.choices?.[0]?.message?.content;
+            if (typeof content === "string") streamText += content;
+          } catch {
+            // Ignore non-JSON SSE comments and partial frames.
+          }
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
+  }
+  checks.push({
+    name: "stream",
+    ok: stream.ok && streamText.length > 0 && sawDone,
+    status: stream.status,
+    latencyMs: stream.latencyMs,
+    url: `${baseUrl}/chat/completions`,
+    sawDone,
+    replyPreview: streamText.slice(0, 80),
+    ...(stream.error ? { error: stream.error } : {}),
+  });
+}
 
 const summary = {
   generatedAt: new Date().toISOString(),

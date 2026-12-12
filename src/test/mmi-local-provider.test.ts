@@ -27,6 +27,10 @@ describe("local parent provider", () => {
     expect(status.provider).toBe("local");
     expect(status.localConfigured).toBe(true);
     expect(status.model).toBe("qwen2.5-0.5b-instruct");
+    expect(status.profile).toBe("local-cpu");
+    expect(status.route).toBe("local");
+    expect(status.ready).toBe(true);
+    expect(status.secure).toBe(true);
   });
 
   it("reports an independent open-source endpoint as the parent provider", () => {
@@ -81,9 +85,28 @@ describe("local parent provider", () => {
     expect(result.title).toBe("Egg fried rice");
   });
 
-  it("yields the local reply as one stream chunk", async () => {
+  it("streams SSE deltas from the local endpoint", async () => {
     vi.stubEnv("MMI_LOCAL_ENDPOINT", "http://127.0.0.1:8000/v1");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(completion("Local stream reply."));
+    vi.stubEnv("MMI_LOCAL_MODEL", "qwen2.5-0.5b-instruct");
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"model":"qwen2.5-0.5b-instruct","choices":[{"delta":{"content":"Local "}}]}\n\n',
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            'data: {"model":"qwen2.5-0.5b-instruct","choices":[{"delta":{"content":"stream reply."}}]}\n\ndata: [DONE]\n\n',
+          ),
+        );
+        controller.close();
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    );
     const chunks: string[] = [];
     for await (const chunk of streamParentText({
       feature: "test.local.stream",
@@ -91,7 +114,7 @@ describe("local parent provider", () => {
     })) {
       chunks.push(chunk);
     }
-    expect(chunks).toEqual(["Local stream reply."]);
+    expect(chunks).toEqual(["Local ", "stream reply."]);
   });
 
   it("falls back to the hosted provider when the local endpoint is unavailable", async () => {

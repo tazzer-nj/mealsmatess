@@ -1,4 +1,5 @@
 import type { MmiCapability } from "../capabilities";
+import { getMmiInferenceConfig } from "./inference-profile.server";
 import { getParentProviderStatus, type ParentProviderId } from "./lovable-provider.server";
 
 export type MmiEngineSelection = {
@@ -16,6 +17,10 @@ export function selectMmiEngine(
   }
   if (capability.mode === "blocked") {
     return { engine: "blocked", provider: "none", reason: "capability_unavailable" };
+  }
+  const inference = getMmiInferenceConfig();
+  if (!inference.ready) {
+    return { engine: "blocked", provider: "none", reason: "inference_profile_invalid" };
   }
   const parent = getParentProviderStatus();
   if (!parent.configured) {

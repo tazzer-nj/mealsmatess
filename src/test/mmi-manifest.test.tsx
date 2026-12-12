@@ -40,6 +40,11 @@ describe("MMI evidence manifest", () => {
         vercelConfigured: false,
         geminiConfigured: false,
         localConfigured: false,
+        profile: "hosted",
+        route: "hosted",
+        ready: true,
+        issues: [],
+        secure: true,
       },
       routerEnabled: true,
       capabilities: [

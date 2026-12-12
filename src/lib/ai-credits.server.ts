@@ -7,11 +7,24 @@ import { getFirebaseAdminConfigStatus } from "@/server/firebase-admin";
 
 export type AiFeature = "mia" | "recipe";
 
+let warnedUnmeteredOnVercel = false;
+
 function localModelUnmetered(): boolean {
-  return (
-    process.env["MMI_LOCAL_UNMETERED"] === "true" &&
-    Boolean(process.env["MMI_LOCAL_ENDPOINT"]?.trim())
-  );
+  if (process.env["MMI_LOCAL_UNMETERED"] !== "true") return false;
+  const productionRuntime =
+    process.env["VERCEL"] === "1" ||
+    Boolean(process.env["VERCEL_ENV"]) ||
+    process.env["MMI_INFERENCE_PROFILE"] === "production-vllm";
+  if (productionRuntime) {
+    if (!warnedUnmeteredOnVercel) {
+      warnedUnmeteredOnVercel = true;
+      console.warn(
+        "[ai-credits] Ignoring MMI_LOCAL_UNMETERED in production; quota enforcement stays enabled.",
+      );
+    }
+    return false;
+  }
+  return Boolean(process.env["MMI_LOCAL_ENDPOINT"]?.trim());
 }
 
 export type AiCreditOutcome = {

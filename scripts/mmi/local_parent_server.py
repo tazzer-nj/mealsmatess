@@ -85,6 +85,12 @@ def load_model(path: str) -> None:
 
 
 def parse_request(payload: dict[str, Any]) -> tuple[list[dict[str, str]], int, float, bool]:
+    requested_model = payload.get("model")
+    if requested_model is not None and (
+        not isinstance(requested_model, str) or requested_model != served_model_name()
+    ):
+        raise ValueError("model_not_served")
+
     messages = payload.get("messages")
     if not isinstance(messages, list) or not messages:
         raise ValueError("messages must be a non-empty array")
@@ -99,9 +105,18 @@ def parse_request(payload: dict[str, Any]) -> tuple[list[dict[str, str]], int, f
         clean_messages.append({"role": role, "content": content[:8_000]})
 
     requested = payload.get("max_tokens", 160)
-    max_new_tokens = max(1, min(MAX_NEW_TOKENS, int(requested)))
-    temperature = float(payload.get("temperature", 0))
-    stream = payload.get("stream") is True
+    if isinstance(requested, bool) or not isinstance(requested, int):
+        raise ValueError("max_tokens must be an integer")
+    max_new_tokens = max(1, min(MAX_NEW_TOKENS, requested))
+    temperature = payload.get("temperature", 0)
+    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+        raise ValueError("temperature must be a number")
+    temperature = float(temperature)
+    if temperature < 0 or temperature > 2:
+        raise ValueError("temperature must be between 0 and 2")
+    stream = payload.get("stream", False)
+    if not isinstance(stream, bool):
+        raise ValueError("stream must be a boolean")
     return clean_messages, max_new_tokens, temperature, stream
 
 
@@ -219,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(data)
 
@@ -231,11 +248,35 @@ class Handler(BaseHTTPRequestHandler):
                 200,
                 {
                     "status": "ok" if model is not None else "loading",
-                    "model": model_path,
+                    "ready": model is not None,
+                    "model": served_model_name(),
                     "engine": "transformers",
                     "streaming": True,
                 },
             )
+            return
+        if self.path == "/ready":
+            if model is None:
+                self.send_json(
+                    503,
+                    {
+                        "status": "loading",
+                        "ready": False,
+                        "model": served_model_name(),
+                        "engine": "transformers",
+                    },
+                )
+            else:
+                self.send_json(
+                    200,
+                    {
+                        "status": "ready",
+                        "ready": True,
+                        "model": served_model_name(),
+                        "engine": "transformers",
+                        "streaming": True,
+                    },
+                )
             return
         if self.path in {"/v1/models", "/v1/models/"}:
             self.send_json(
@@ -262,6 +303,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             self.send_json(401, {"error": "unauthorized"})
             return
+        if "application/json" not in self.headers.get("Content-Type", "").lower():
+            self.send_json(415, {"error": "unsupported_media_type"})
+            return
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0 or length > MAX_BODY_BYTES:
             self.send_json(413, {"error": "invalid_body_size"})
@@ -286,9 +330,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache, no-transform")
         self.send_header("Connection", "close")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.close_connection = True
-        model_name = payload.get("model") or model_path
+        model_name = served_model_name()
         created = int(time.time())
         emitted = False
         completed = False

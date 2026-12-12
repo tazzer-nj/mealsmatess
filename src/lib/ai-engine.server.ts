@@ -27,6 +27,7 @@ const DEFAULT_SPEECH_TIMEOUT_MS = 45_000;
 const inFlightRequests = new Map<string, Promise<unknown>>();
 
 type TextModel = Parameters<typeof generateText>[0]["model"];
+export type AiProviderRoute = "auto" | "open-source" | "hosted";
 type PromptInput =
   { prompt: string; messages?: never } | { messages: ModelMessage[]; prompt?: never };
 type AiRequestOptions = {
@@ -36,6 +37,7 @@ type AiRequestOptions = {
   maxRetries?: number;
   modelOverride?: TextModel;
   instructions?: string;
+  route?: AiProviderRoute;
 } & PromptInput;
 type LovableContentPart =
   { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
@@ -82,16 +84,60 @@ function readOpenSourceKey(): string {
 }
 
 function readOpenSourceModel(): string {
-  return (
+  const explicit =
     process.env["OPEN_SOURCE_AI_MODEL"] ||
     process.env["OPENROUTER_MODEL"] ||
     process.env["OLLAMA_MODEL"] ||
-    DEFAULT_OPEN_SOURCE_MODEL
-  ).trim();
+    "";
+  if (explicit.trim()) return explicit.trim();
+  // OpenRouter has a documented free default. Self-hosted endpoints must name
+  // the exact served model so a missing env var cannot silently route to a
+  // different model.
+  return /(^|\.)openrouter\.ai($|\/)/i.test(readOpenSourceBaseUrl())
+    ? DEFAULT_OPEN_SOURCE_MODEL
+    : "";
 }
 
 function usesOpenSourceAi() {
   return Boolean(readOpenSourceBaseUrl());
+}
+
+function openSourceReady(): boolean {
+  return usesOpenSourceAi() && Boolean(readOpenSourceModel());
+}
+
+function isLoopbackUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname.toLowerCase())
+    );
+  } catch {
+    return false;
+  }
+}
+
+function assertOpenSourceEndpoint(baseUrl: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    throw new AiProviderError("configuration_missing");
+  }
+  if (parsed.protocol !== "https:" && !isLoopbackUrl(baseUrl)) {
+    throw new AiProviderError("configuration_missing");
+  }
+}
+
+function assertServedModel(responseModel: unknown, requestedModel: string): void {
+  if (
+    typeof responseModel === "string" &&
+    responseModel.trim() &&
+    responseModel.trim() !== requestedModel
+  ) {
+    throw new AiProviderError("model_unavailable");
+  }
 }
 
 function usesLovableGateway() {
@@ -112,12 +158,14 @@ function usesGeminiSdk() {
 
 type RuntimeProvider = "open-source" | "lovable" | "vercel" | "gemini";
 
-function configuredRuntimeProviders(): RuntimeProvider[] {
+function configuredRuntimeProviders(route: AiProviderRoute = "auto"): RuntimeProvider[] {
   const providers: RuntimeProvider[] = [];
-  if (usesOpenSourceAi()) providers.push("open-source");
-  if (usesLovableGateway()) providers.push("lovable");
-  if (usesVercelGateway()) providers.push("vercel");
-  if (readGeminiKey()) providers.push("gemini");
+  if (route !== "hosted" && openSourceReady()) providers.push("open-source");
+  if (route !== "open-source") {
+    if (usesLovableGateway()) providers.push("lovable");
+    if (usesVercelGateway()) providers.push("vercel");
+    if (readGeminiKey()) providers.push("gemini");
+  }
   return providers;
 }
 
@@ -126,11 +174,12 @@ function shouldFailoverProviderError(error: unknown): boolean {
   return category !== "invalid_response" && category !== "invalid_request";
 }
 
-export function getAiProviderConfiguration() {
-  const openSource = usesOpenSourceAi();
-  const lovable = usesLovableGateway();
-  const vercel = !lovable && usesVercelGateway();
-  const gemini = !openSource && !lovable && !vercel && Boolean(readGeminiKey());
+export function getAiProviderConfiguration(route: AiProviderRoute = "auto") {
+  const openSource = route !== "hosted" && openSourceReady();
+  const lovable = route !== "open-source" && usesLovableGateway();
+  const vercel = route !== "open-source" && !lovable && usesVercelGateway();
+  const gemini =
+    route !== "open-source" && !openSource && !lovable && !vercel && Boolean(readGeminiKey());
   const provider = openSource
     ? "Open-source AI"
     : lovable
@@ -506,6 +555,9 @@ async function* streamOpenSourceChat(
 ): AsyncGenerator<string, void, unknown> {
   const baseUrl = readOpenSourceBaseUrl();
   if (!baseUrl) throw new AiProviderError("configuration_missing");
+  assertOpenSourceEndpoint(baseUrl);
+  const requestedModel = options.model ?? readOpenSourceModel();
+  if (!requestedModel) throw new AiProviderError("configuration_missing");
   const key = readOpenSourceKey();
   const messages: { role: string; content: string }[] = [];
   if (options.instructions) messages.push({ role: "system", content: options.instructions });
@@ -528,7 +580,7 @@ async function* streamOpenSourceChat(
       "X-Title": "MealMate",
     },
     body: JSON.stringify({
-      model: options.model ?? readOpenSourceModel(),
+      model: requestedModel,
       messages,
       temperature: 0.4,
       max_tokens: 4096,
@@ -571,6 +623,7 @@ async function* streamOpenSourceChat(
         if (!payload) continue;
         if (payload === "[DONE]") return;
         let parsed: {
+          model?: unknown;
           choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
         };
         try {
@@ -578,6 +631,7 @@ async function* streamOpenSourceChat(
         } catch {
           continue;
         }
+        assertServedModel(parsed.model, requestedModel);
         const content =
           parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
         const text = typeof content === "string" ? content : openSourceText(content);
@@ -589,8 +643,10 @@ async function* streamOpenSourceChat(
       if (payload && payload !== "[DONE]") {
         try {
           const parsed = JSON.parse(payload) as {
+            model?: unknown;
             choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
           };
+          assertServedModel(parsed.model, requestedModel);
           const content =
             parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
           const text = typeof content === "string" ? content : openSourceText(content);
@@ -609,6 +665,9 @@ async function* streamOpenSourceChat(
 async function openSourceChat(options: AiRequestOptions): Promise<string> {
   const baseUrl = readOpenSourceBaseUrl();
   if (!baseUrl) throw new AiProviderError("configuration_missing");
+  assertOpenSourceEndpoint(baseUrl);
+  const requestedModel = options.model ?? readOpenSourceModel();
+  if (!requestedModel) throw new AiProviderError("configuration_missing");
   const key = readOpenSourceKey();
   const messages: { role: string; content: string }[] = [];
   if (options.instructions) messages.push({ role: "system", content: options.instructions });
@@ -631,7 +690,7 @@ async function openSourceChat(options: AiRequestOptions): Promise<string> {
       "X-Title": "MealMate",
     },
     body: JSON.stringify({
-      model: options.model ?? readOpenSourceModel(),
+      model: requestedModel,
       messages,
       temperature: 0.4,
       max_tokens: 4096,
@@ -656,8 +715,10 @@ async function openSourceChat(options: AiRequestOptions): Promise<string> {
     throw new AiProviderError(category, response.status);
   }
   const data = (await response.json()) as {
+    model?: unknown;
     choices?: { message?: { content?: string } }[];
   };
+  assertServedModel(data.model, requestedModel);
   const text = data.choices?.[0]?.message?.content?.trim() ?? "";
   if (!text) throw new AiProviderError("empty_response");
   return text;
@@ -665,7 +726,8 @@ async function openSourceChat(options: AiRequestOptions): Promise<string> {
 
 export async function generateAiText(options: AiRequestOptions): Promise<string> {
   const startedAt = Date.now();
-  const config = getAiProviderConfiguration();
+  const route = options.route ?? "auto";
+  const config = getAiProviderConfiguration(route);
   try {
     let text = "";
     if (options.modelOverride) {
@@ -674,7 +736,7 @@ export async function generateAiText(options: AiRequestOptions): Promise<string>
       );
       text = result.text.trim();
     } else {
-      const providers = configuredRuntimeProviders();
+      const providers = configuredRuntimeProviders(route);
       if (providers.length === 0) throw new AiProviderError("configuration_missing");
       let lastError: unknown;
       for (let i = 0; i < providers.length; i++) {
@@ -726,9 +788,10 @@ export async function* streamAiText(
   options: AiRequestOptions,
 ): AsyncGenerator<string, void, unknown> {
   const startedAt = Date.now();
-  const config = getAiProviderConfiguration();
+  const route = options.route ?? "auto";
+  const config = getAiProviderConfiguration(route);
   try {
-    if (usesOpenSourceAi() && !options.modelOverride) {
+    if (route !== "hosted" && openSourceReady() && !options.modelOverride) {
       let emitted = false;
       try {
         for await (const piece of streamOpenSourceChat(options)) {
@@ -744,11 +807,15 @@ export async function* streamAiText(
         });
         return;
       } catch (error) {
-        if (emitted) throw error;
+        if (emitted || route === "open-source") throw error;
         console.warn("[MealMate AI] open-source stream failed; falling back", {
           category: errorCategory(error),
         });
       }
+    }
+
+    if (route === "open-source") {
+      throw new AiProviderError("configuration_missing");
     }
 
     if (
@@ -787,7 +854,7 @@ export async function* streamAiText(
       return;
     }
 
-    const text = await generateAiText(options);
+    const text = await generateAiText({ ...options, route });
     if (text) yield text;
   } catch (error) {
     logFailure(options.feature, options.model ?? config.textModel, error, Date.now() - startedAt);
