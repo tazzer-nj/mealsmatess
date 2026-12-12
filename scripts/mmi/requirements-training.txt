@@ -1,7 +1,14 @@
-# CPU training/evaluation for the zero-budget MMI experiment.
-# Install PyTorch from the CPU wheel index first:
-#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+# GPU QLoRA training and evaluation for free Kaggle/Colab runtimes.
+# Kaggle images already include a CUDA-enabled torch build. Do not reinstall
+# torch unless the image lacks CUDA.
 torch>=2.5
-transformers>=4.45
+transformers>=4.45,<6
 peft>=0.13
-llama-cpp-python>=0.3
+bitsandbytes>=0.45
+accelerate>=1.0
+datasets>=3.0
+trl>=0.12
+sentencepiece>=0.2
+
+# Optional local CPU inference only:
+# llama-cpp-python>=0.3

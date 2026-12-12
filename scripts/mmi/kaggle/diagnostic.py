@@ -136,6 +136,30 @@ def main() -> None:
     except Exception as error:
         report["torch"] = {"error": f"{type(error).__name__}: {error}"}
 
+    numerics: dict = {}
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            for dtype_name in ("float16", "bfloat16"):
+                try:
+                    dtype = getattr(torch, dtype_name)
+                    left = torch.randn(128, 128, device="cuda", dtype=dtype)
+                    result = left @ left
+                    torch.cuda.synchronize()
+                    numerics[dtype_name] = {
+                        "ok": True,
+                        "checksum": round(float(result.float().sum().item()), 3),
+                    }
+                except Exception as error:
+                    numerics[dtype_name] = {
+                        "ok": False,
+                        "error": f"{type(error).__name__}: {error}",
+                    }
+    except Exception as error:
+        numerics["error"] = f"{type(error).__name__}: {error}"
+    report["numericsSmoke"] = numerics
+
     try:
         import bitsandbytes as bnb
 
@@ -158,7 +182,7 @@ def main() -> None:
         report["repoCommit"] = run("git log -1 --oneline 2>&1")
         report["requirements"] = run("cat scripts/mmi/requirements-training.txt 2>&1")
         report["trainerStaticChecks"] = run(
-            "grep -nE 'device_map|torchrun|accelerate|local_rank|ddp|distributed|per_device_train_batch_size|gradient_accumulation' scripts/mmi/train_qlora.py 2>&1"
+            "grep -nE 'device_map|torchrun|accelerate|local_rank|ddp|distributed|per_device_train_batch_size|gradient_accumulation|dtype' scripts/mmi/train_qlora.py 2>&1"
         )
         report["trainingImports"] = run(
             "python - <<'PY'\n"
@@ -325,6 +349,11 @@ def main() -> None:
         blockers.append("bitsandbytes failed to import")
     if not report.get("bitsandbytes", {}).get("has4bit"):
         blockers.append("bitsandbytes does not expose 4-bit linear layers")
+    numerics = report.get("numericsSmoke", {})
+    if numerics.get("float16", {}).get("ok") is not True:
+        blockers.append("float16 GPU matmul smoke test failed")
+    if numerics.get("bfloat16", {}).get("ok") is not True:
+        warnings.append("bfloat16 GPU matmul smoke test failed; force float16 training")
     if report.get("trainingImports", {}).get("returncode") != 0:
         blockers.append("Training dependency imports failed")
     if report.get("validateOnly", {}).get("returncode") != 0:
@@ -357,19 +386,23 @@ def main() -> None:
         )
     if str(report.get("packagesAfterInstall", {}).get("transformers", "")).startswith("5."):
         warnings.append("transformers 5.x is newer than the version the MMI code was written against; pin it for reproducibility")
-    if "llama-cpp-python" in report.get("requirements", {}).get("stdout", ""):
-        warnings.append("requirements-training.txt is a stale CPU-only file and omits bitsandbytes, accelerate, datasets and trl")
+    requirements_stdout = report.get("requirements", {}).get("stdout", "")
+    if not all(name in requirements_stdout for name in ("bitsandbytes", "accelerate", "datasets", "trl")):
+        warnings.append("requirements-training.txt omits GPU training dependencies")
     report["warnings"] = warnings
     report["blockers"] = blockers
     report["verdict"] = "PASS" if not blockers else "BLOCKED"
-    report["trainingReady"] = not blockers and not any("DDP" in item for item in warnings)
+    report["trainingReady"] = not blockers
+    report["multiGpuReady"] = not blockers and "torchrun" in report.get("trainerStaticChecks", {}).get("stdout", "")
 
     (OUT / "diagnostic.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({
         "verdict": report["verdict"],
         "trainingReady": report["trainingReady"],
+        "multiGpuReady": report["multiGpuReady"],
         "blockers": blockers,
         "warnings": warnings,
+        "numericsSmoke": report.get("numericsSmoke"),
         "torch": report.get("torch"),
         "bitsandbytes": report.get("bitsandbytes"),
         "model": report.get("model"),

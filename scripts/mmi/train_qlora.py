@@ -120,6 +120,8 @@ def main() -> None:
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--lora-dropout", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--dtype", choices=["auto", "float16", "bfloat16"], default="auto")
+    parser.add_argument("--device-map", choices=["auto", "none"], default="auto")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--resume-from-checkpoint", default="")
     parser.add_argument("--license-note", default="Data provenance must be reviewed before promotion.")
@@ -196,7 +198,10 @@ def main() -> None:
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    if args.dtype == "auto":
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    else:
+        dtype = getattr(torch, args.dtype)
     quantization = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
@@ -206,7 +211,7 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained(
         args.model,
         quantization_config=quantization,
-        device_map="auto",
+        device_map="auto" if args.device_map == "auto" else None,
         torch_dtype=dtype,
     )
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
@@ -298,8 +303,11 @@ def main() -> None:
         "gradAccum": args.grad_accum,
         "learningRate": args.lr,
         "lora": {"r": args.lora_r, "alpha": args.lora_alpha, "dropout": args.lora_dropout},
+        "dtype": str(dtype).replace("torch.", ""),
+        "deviceMap": args.device_map,
         "hardware": {
             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+            "gpuCount": torch.cuda.device_count() if torch.cuda.is_available() else 0,
             "vramGb": round(torch.cuda.get_device_properties(0).total_memory / 1024**3, 2)
             if torch.cuda.is_available()
             else None,
