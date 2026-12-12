@@ -124,9 +124,9 @@ host port; Caddy is the only public listener.
 ### 5.4 Verify before pointing Vercel at it
 
 ```bash
-# DNS and TLS
+# DNS and TLS (health requires the bearer key)
 dig +short mmi.example.com
-curl -fsS https://mmi.example.com/health
+curl -fsS -H "Authorization: Bearer $MMI_API_KEY" https://mmi.example.com/health
 
 # Auth must reject a missing key.
 curl -s -o /dev/null -w '%{http_code}\n' https://mmi.example.com/v1/models
