@@ -1,0 +1,87 @@
+{
+  "runId": "kaggle-mmi-phase-3-training-381798809",
+  "notebook": "https://www.kaggle.com/code/ttmine/mmi-phase-3-training",
+  "completedAt": "2026-12-12T14:38:09Z",
+  "status": "experimental",
+  "promotionEligible": false,
+  "licenseCleared": false,
+  "humanVerified": false,
+  "baseModel": {
+    "id": "Qwen/Qwen2.5-7B-Instruct",
+    "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "license": "Apache-2.0"
+  },
+  "adapter": {
+    "path": "/kaggle/working/mmi-artifacts/qlora-pilot/adapter",
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05
+    },
+    "dtype": "float16",
+    "deviceMap": "auto"
+  },
+  "dataset": {
+    "path": "data/mmi/training/sft.jsonl",
+    "sha256": "0f29ec5903a93efe0fa9c3705dd4742f188bd84a1ff6ab10ea068c9869c911f0",
+    "trainRows": 122,
+    "evalRows": 6,
+    "source": "Wikibooks Cookbook",
+    "license": "CC BY-SA 4.0",
+    "humanVerified": false
+  },
+  "training": {
+    "steps": 40,
+    "maxLength": 1024,
+    "batchSize": 1,
+    "gradAccum": 8,
+    "learningRate": 0.0002,
+    "elapsedSeconds": 445.7,
+    "trainLoss": 1.2905002936720849,
+    "evalLoss": 1.6094454526901245,
+    "epoch": 2.5245901639344264,
+    "trainRuntimeSeconds": 420.8077,
+    "evalRuntimeSeconds": 2.9124
+  },
+  "testLoss": {
+    "examples": 24,
+    "base": {
+      "meanLoss": 2.4334,
+      "perplexity": 11.3978
+    },
+    "adapter": {
+      "meanLoss": 1.3895,
+      "perplexity": 4.013
+    },
+    "delta": -1.0439
+  },
+  "toolCalling": {
+    "finalSummary": null,
+    "partialCases": 3,
+    "partialPassed": 3,
+    "partialFailed": 0,
+    "failureReason": "TypeError: sequence item 0: expected str instance, dict found",
+    "failureLocation": "scripts/mmi/run_tool_calling_eval.py compare_contains()",
+    "fixStatus": "Fixed to flatten nested argument objects and to continue after per-case errors; GPU rerun pending."
+  },
+  "hardware": {
+    "gpu": "Tesla T4",
+    "gpuCount": 1,
+    "vramGb": 14.56,
+    "torch": "2.11.0+cu130"
+  },
+  "artifacts": {
+    "training": "/kaggle/working/mmi-artifacts/phase3/phase3-training.json",
+    "comparison": "/kaggle/working/mmi-artifacts/phase3/phase3-comparison.json",
+    "manifest": "/kaggle/working/mmi-artifacts/phase3/phase3-manifest.json",
+    "smoke": "/kaggle/working/mmi-artifacts/phase3/phase3-smoke.json",
+    "adapter": "/kaggle/working/mmi-artifacts/qlora-pilot/adapter"
+  },
+  "caveats": [
+    "Training data is not human-verified.",
+    "CC BY-SA 4.0 training-text licence review is incomplete.",
+    "Tool-calling final summary was not produced by the original run; only 3 partial cases are available.",
+    "No production inference endpoint was configured.",
+    "No model is approved for production."
+  ]
+}

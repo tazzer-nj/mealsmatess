@@ -55,6 +55,22 @@ export const MMI_MODELS: readonly MmiModel[] = [
       "40-step CPU experiment; held-out loss 2.17 -> 1.92. Not human-verified; licence review required.",
   },
   {
+    id: "qwen2.5-7b-food-qlora",
+    family: "Qwen2.5 + QLoRA",
+    version: "7B-Instruct + food QLoRA r=16 (Phase 3)",
+    license: "Apache-2.0 base; CC BY-SA 4.0 training text",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    parametersB: 7.6,
+    contextWindow: 32_768,
+    modalities: ["text"],
+    tasks: ["food.qa", "cooking.assist", "recipe.generate", "ingredient.substitute"],
+    minVramGb: 16,
+    status: "evaluating",
+    sourceUrl: "https://www.kaggle.com/code/ttmine/mmi-phase-3-training",
+    notes:
+      "Kaggle T4 4-bit QLoRA pilot: 40 steps, 122 train / 6 eval rows. Test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling summary incomplete; no human review; not promotion eligible.",
+  },
+  {
     id: "qwen2.5-14b-instruct",
     family: "Qwen2.5",
     version: "14B-Instruct",

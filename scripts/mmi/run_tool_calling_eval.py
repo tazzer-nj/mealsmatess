@@ -84,6 +84,17 @@ def normalize(value) -> str:
     return re.sub(r"\s+", " ", str(value)).strip().lower()
 
 
+def _stringify(value) -> str:
+    """Flatten nested model output so argument checks cannot crash on dicts."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return " ".join(_stringify(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return " ".join(_stringify(item) for item in value)
+    return str(value)
+
+
 def parse_json_object(text: str) -> dict | None:
     cleaned = text.strip()
     cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
@@ -110,8 +121,8 @@ def compare_arguments(expected: dict, actual: dict) -> list[str]:
             if not isinstance(got, (int, float)) or abs(float(got) - float(wanted)) > 0.001:
                 failures.append(f"{key}: expected {wanted}, got {got}")
         elif isinstance(wanted, list):
-            if not isinstance(got, list) or {normalize(item) for item in got} != {
-                normalize(item) for item in wanted
+            if not isinstance(got, list) or {normalize(_stringify(item)) for item in got} != {
+                normalize(_stringify(item)) for item in wanted
             }:
                 failures.append(f"{key}: expected {wanted}, got {got}")
         elif normalize(got) != normalize(wanted):
@@ -126,7 +137,7 @@ def compare_contains(expected: dict, actual: dict) -> list[str]:
             failures.append(f"missing argument: {key}")
             continue
         got = actual[key]
-        joined = normalize(" ".join(got) if isinstance(got, list) else got)
+        joined = normalize(_stringify(got))
         for phrase in wanted:
             if normalize(phrase) not in joined:
                 failures.append(f"{key}: missing {phrase}")
@@ -249,6 +260,17 @@ def main() -> None:
         assert not score_case(case, '{"capability":"recipe.scaling","arguments":{"factor":3}}')["passed"]
         assert not score_case(case, "not json")["jsonValid"]
         assert parse_json_object('```json\n{"a":1}\n```') == {"a": 1}
+        shopping = {
+            "expected": {
+                "capability": "shopping.list",
+                "argumentContains": {"ingredients": ["flour", "salt", "eggs"]},
+            }
+        }
+        nested = (
+            '{"capability":"shopping.list","arguments":{"ingredients":'
+            '[{"name":"flour","qty":"2 cups"},{"item":"salt"},{"name":"eggs"}]}}'
+        )
+        assert score_case(shopping, nested)["passed"]
         print("self-test passed")
         return
 
@@ -334,32 +356,50 @@ def main() -> None:
         flush=True,
     )
 
-    for index, case in enumerate(pending, start=1):
-        context = f"\nContext: {json.dumps(case.get('context', {}), ensure_ascii=False)}" if case.get("context") else ""
-        prompt = tokenizer.apply_chat_template(
-            [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": case["input"] + context},
-            ],
-            tokenize=False,
-            add_generation_prompt=True,
-        )
-        inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048).to(
-            model.device if hasattr(model, "device") else device
-        )
-        started = time.perf_counter()
-        with torch.no_grad():
-            generated = model.generate(
-                **inputs,
-                max_new_tokens=args.max_new_tokens,
-                do_sample=False,
-                pad_token_id=tokenizer.pad_token_id,
+    for case in pending:
+        reply = ""
+        latency_ms = 0
+        error_text = ""
+        try:
+            context = (
+                f"\nContext: {json.dumps(case.get('context', {}), ensure_ascii=False)}"
+                if case.get("context")
+                else ""
             )
-        latency_ms = int((time.perf_counter() - started) * 1000)
-        reply = tokenizer.decode(
-            generated[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True
-        ).strip()
-        scored = score_case(case, reply)
+            prompt = tokenizer.apply_chat_template(
+                [
+                    {"role": "system", "content": SYSTEM},
+                    {"role": "user", "content": case["input"] + context},
+                ],
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+            inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048).to(
+                model.device if hasattr(model, "device") else device
+            )
+            started = time.perf_counter()
+            with torch.no_grad():
+                generated = model.generate(
+                    **inputs,
+                    max_new_tokens=args.max_new_tokens,
+                    do_sample=False,
+                    pad_token_id=tokenizer.pad_token_id,
+                )
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            reply = tokenizer.decode(
+                generated[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True
+            ).strip()
+            scored = score_case(case, reply)
+        except Exception as error:
+            error_text = f"{type(error).__name__}: {error}"
+            scored = {
+                "jsonValid": False,
+                "capabilityCorrect": False,
+                "argumentsCorrect": False,
+                "passed": False,
+                "failures": [f"evaluation error: {error_text}"],
+                "parsed": None,
+            }
         result = {
             "id": case["id"],
             "input": case["input"],
@@ -371,16 +411,20 @@ def main() -> None:
             "verifiedBy": case.get("verifiedBy", ""),
             **scored,
         }
+        if error_text:
+            result["error"] = error_text
         results.append(result)
         with partial.open("a") as handle:
             handle.write(json.dumps(result, ensure_ascii=False) + "\n")
             handle.flush()
+        status = "PASS" if result["passed"] else "ERROR" if error_text else "FAIL"
         print(
-            f"[{len(results)}/{len(cases)}] {'PASS' if result['passed'] else 'FAIL'} "
-            f"{case['id']} {latency_ms}ms",
+            f"[{len(results)}/{len(cases)}] {status} {case['id']} {latency_ms}ms",
             flush=True,
         )
 
+    if not results:
+        raise SystemExit("No results were produced.")
     latencies = [result["latency_ms"] for result in results]
     total = len(results)
     summary = {
@@ -394,6 +438,7 @@ def main() -> None:
         "capabilityCorrect": sum(1 for result in results if result["capabilityCorrect"]),
         "argumentsCorrect": sum(1 for result in results if result["argumentsCorrect"]),
         "passed": sum(1 for result in results if result["passed"]),
+        "errors": sum(1 for result in results if result.get("error")),
         "exactRate": round(sum(1 for result in results if result["passed"]) / total, 4),
         "jsonValidityRate": round(sum(1 for result in results if result["jsonValid"]) / total, 4),
         "capabilityAccuracy": round(

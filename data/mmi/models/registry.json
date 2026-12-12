@@ -38,6 +38,17 @@
       "evidence": "12-case benchmark: 9/12; validation loss 1.2682 -> 0.9313; test loss 1.3784 -> 0.8316. No pass-rate gain; not approved."
     },
     {
+      "id": "qwen2.5-7b-food-qlora",
+      "family": "Qwen2.5 + QLoRA",
+      "version": "7B-Instruct + food QLoRA r=16 (Phase 3)",
+      "license": "Apache-2.0 base; CC BY-SA 4.0 training text",
+      "parametersB": 7.6,
+      "hardware": "1x Tesla T4 14.56 GB, 4-bit QLoRA",
+      "status": "evaluating",
+      "tasks": ["food.qa", "cooking.assist", "recipe.generate", "ingredient.substitute"],
+      "evidence": "Kaggle T4 40-step 4-bit QLoRA: test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling summary incomplete. Not human-verified; licence review required; not approved."
+    },
+    {
       "id": "qwen2.5-1.5b-instruct",
       "family": "Qwen2.5",
       "version": "1.5B-Instruct",

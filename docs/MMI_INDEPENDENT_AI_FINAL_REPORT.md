@@ -218,19 +218,36 @@ Current counts:
 
 ## 15. Training and evaluation results
 
-Historical CPU results only:
+Historical CPU results:
 
 - Qwen2.5-0.5B food LoRA: 40 steps, final loss 0.9845, held-out loss 2.1737 → 1.9196.
 - Pilot LoRA: validation loss 1.2682 → 0.9313; test loss 1.3784 → 0.8316; no pass-rate gain.
 - 7B Q4 CPU: p95 52.7 s.
 
-No GPU training run was completed. No model is approved.
+Phase 3 Kaggle T4 QLoRA run (2026-12-12):
+
+- Base: `Qwen/Qwen2.5-7B-Instruct`, revision `a09a3545`.
+- 4-bit QLoRA, r=16, alpha=32, 40 steps, 122 train rows, 6 eval rows.
+- Train loss 1.2905; eval loss 1.6094.
+- Held-out test loss: **2.4334 → 1.3895** (perplexity **11.3978 → 4.013**), delta **-1.0439** over 24 examples.
+- Adapter: `/kaggle/working/mmi-artifacts/qlora-pilot/adapter`.
+- Status: **experimental**. Not human-verified, licence review incomplete, not promotion eligible.
+- Machine-readable record: `data/mmi/results/phase3-kaggle-7b-qlora.json`.
+- Full report: `docs/mmi/phase3-qlora-report.md`.
+
+The GPU run is real evidence that the adapter learned the training distribution. It is not evidence of production accuracy or safety. No model is approved.
 
 ---
 
 ## 16. Tool-calling accuracy
 
-**Not measured.** The safe specialist handlers exist for scaling, shopping lists and ingredient parsing. A broad model-driven tool registry and tool-call benchmark are not complete.
+**Partially measured.** The Phase 3 tool-calling evaluator completed three cases for both base and adapter, and all three passed. The run then stopped because the model returned a shopping-list argument as a list of objects and `compare_contains()` assumed strings:
+
+```text
+TypeError: sequence item 0: expected str instance, dict found
+```
+
+The evaluator now flattens nested dicts/lists, records per-case failures, continues after an error, and still writes the final summary. A GPU rerun is still needed to produce the complete 10-case result. The safe specialist handlers for scaling, shopping lists and ingredient parsing remain the production path.
 
 ---
 
@@ -344,3 +361,27 @@ Not verified:
 - Human verification of any evaluation case.
 
 No model was trained or promoted by this addendum. The evidence bundle from a real free-GPU run is still required before any promotion decision.
+
+---
+
+## 26. Phase 3 Kaggle T4 QLoRA result (2026-12-12)
+
+The free-GPU training run completed on Kaggle run `381798809` with one Tesla T4:
+
+- Base: `Qwen/Qwen2.5-7B-Instruct`, revision `a09a3545`.
+- 4-bit QLoRA, r=16, alpha=32, dropout=0.05, 40 steps, 122 train / 6 eval rows.
+- Train loss 1.2905; eval loss 1.6094.
+- Held-out test loss: **2.4334 → 1.3895**; perplexity **11.3978 → 4.013**; delta **-1.0439** over 24 examples.
+- Adapter: `/kaggle/working/mmi-artifacts/qlora-pilot/adapter`.
+- Status: **experimental**, not human-verified, licence review incomplete, not promotion eligible.
+
+The tool-calling evaluator stopped after three cases because `compare_contains()` assumed list items were strings. The model returned a list of ingredient objects, causing `TypeError: sequence item 0: expected str instance, dict found`. The evaluator now flattens nested values and continues after per-case errors; a GPU rerun is still needed for the full 10-case result.
+
+Integration is metadata-only:
+
+- `src/lib/mmi/registry.ts` and `data/mmi/models/registry.json` now list `qwen2.5-7b-food-qlora` with status `evaluating`.
+- `data/mmi/results/phase3-kaggle-7b-qlora.json` records the run.
+- `docs/mmi/phase3-qlora-report.md` contains the full report.
+- No production route, model approval, or inference endpoint changed.
+
+This addresses the "any Kaggle GPU run" and "QLoRA training" gaps in section 25. It does **not** approve the adapter. The remaining blockers are the full tool-calling rerun, a real inference endpoint, the 1,100-case corpus, licence review, human review, and latency/concurrency measurement.
