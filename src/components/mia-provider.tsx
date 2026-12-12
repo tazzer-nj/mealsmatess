@@ -39,7 +39,7 @@ function makeFreeLimitError(quota?: MiaQuotaSnapshot) {
   });
 }
 
-const MIA_HISTORY_TURNS = 16;
+const MIA_HISTORY_TURNS = 8;
 
 function lastConversationStorageKey(uid: string) {
   return `mealmate.mia.lastConversationId.${uid}`;
@@ -322,6 +322,7 @@ export function MiaProvider({ children }: { children: ReactNode }) {
         },
         {
           signal,
+          timeoutMs: voiceMode ? 60_000 : 90_000,
           onDelta: voiceMode ? undefined : (partial) => patch(turnId, { answer: partial }),
           onQuota: (nextQuota) => {
             quotaReceivedFromServer = true;

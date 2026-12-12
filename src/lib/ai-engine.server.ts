@@ -568,7 +568,8 @@ async function* streamOpenSourceChat(
         const trimmed = line.trim();
         if (!trimmed.startsWith("data:")) continue;
         const payload = trimmed.slice(5).trim();
-        if (!payload || payload === "[DONE]") continue;
+        if (!payload) continue;
+        if (payload === "[DONE]") return;
         let parsed: {
           choices?: { delta?: { content?: unknown }; message?: { content?: unknown } }[];
         };
@@ -600,6 +601,7 @@ async function* streamOpenSourceChat(
       }
     }
   } finally {
+    await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 }

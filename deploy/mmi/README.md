@@ -15,7 +15,18 @@ This directory prepares an independently hosted, OpenAI-compatible MMI inference
 
 The exact provider price must be checked at provisioning time. Do not commit a price estimate as a current fact.
 
-## Host setup
+## Choose a runtime
+
+| Runtime | File | Use it for |
+| --- | --- | --- |
+| vLLM on NVIDIA GPU | `docker-compose.yml` | Production quality; Qwen2.5-7B-Instruct on a 24 GB GPU |
+| Transformers on CPU | `docker-compose.cpu.yml` | Small hosts, smoke tests, and low-volume self-hosting |
+
+The application talks to either runtime through the same OpenAI-compatible
+`/v1/chat/completions` contract. The CPU runtime streams tokens and enforces the
+same bearer token as the GPU runtime, but generation is slower.
+
+## GPU host setup
 
 1. Choose a cloud GPU host with one NVIDIA GPU and at least the VRAM shown above.
 2. Install Docker and the NVIDIA container toolkit.
@@ -37,6 +48,23 @@ MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
 
 6. Put the service behind HTTPS. Do not expose port 8000 directly to the public internet without a TLS reverse proxy and firewall allow-list.
 
+## CPU host setup
+
+Use this when there is no NVIDIA GPU. It runs the same server with the
+Transformers backend.
+
+```bash
+cp env.example .env
+# Set MMI_API_KEY to a long random secret.
+# Optional: set MMI_CPU_MODEL_ID=Qwen/Qwen2.5-0.5B-Instruct on a low-memory host.
+docker compose -f docker-compose.cpu.yml --env-file .env up -d --build
+docker compose -f docker-compose.cpu.yml logs -f mmi-cpu
+```
+
+The first start downloads the model into the `mmi-cpu-models` volume. The
+health check waits up to five minutes for that download. Keep the host behind
+HTTPS and a firewall; do not expose port 8000 directly.
+
 ## MealMate configuration
 
 Set these **server-side** environment variables in the application deployment:
@@ -45,14 +73,34 @@ Set these **server-side** environment variables in the application deployment:
 OPEN_SOURCE_AI_BASE_URL=https://mmi.example.com/v1
 OPEN_SOURCE_AI_MODEL=qwen2.5-7b-instruct
 OPEN_SOURCE_AI_API_KEY=<same value as MMI_API_KEY>
+# Optional for slower CPU hosts or long meal plans.
+MMI_PARENT_TIMEOUT_MS=90000
 ```
+
+`OPEN_SOURCE_AI_MODEL` must match the served model name. For the GPU compose
+that is `qwen2.5-7b-instruct`; for the CPU compose the default is
+`qwen2.5-1.5b-instruct` (`MMI_CPU_MODEL_NAME`).
 
 Never put these values in client code or a `VITE_` variable.
 
 The existing provider chain remains available as a fallback. Removing the fallback is a separate decision that requires benchmark evidence.
 
+## Verify the endpoint
+
+```bash
+MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
+  --base-url https://mmi.example.com/v1 \
+  --model qwen2.5-7b-instruct
+```
+
+The script checks `/health`, `/v1/models` and one real chat completion. It never
+prints the API key.
+
 ## Operational limits
 
+- The CPU runtime loads one model per process and serialises generation with a
+  lock. Size the host for the chosen model and keep `MMI_LOCAL_THREADS` at or
+  below the available CPU cores.
 - `--max-model-len 8192` keeps memory bounded. Raise only after measuring VRAM.
 - `--max-num-seqs 16` bounds concurrency. Raise only with GPU headroom.
 - The service must have a request timeout at the reverse proxy.

@@ -1,0 +1,18 @@
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    HF_HOME=/models/huggingface \
+    MMI_LOCAL_HOST=0.0.0.0 \
+    MMI_LOCAL_PORT=8000
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir transformers
+
+COPY scripts/mmi/local_parent_server.py /app/local_parent_server.py
+
+EXPOSE 8000
+
+CMD ["python", "local_parent_server.py"]

@@ -29,6 +29,10 @@ import {
 // Keep Mia's preflight bounded so the chat never sits on "Mia is thinking…" forever.
 const MIA_PREFLIGHT_TIMEOUT_MS = 8_000;
 const MIA_CONTEXT_TIMEOUT_MS = 6_000;
+const MIA_PARENT_TIMEOUT_MS = Math.max(
+  15_000,
+  Number(process.env["MMI_PARENT_TIMEOUT_MS"] ?? "35000") || 35_000,
+);
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -173,8 +177,15 @@ export const Route = createFileRoute("/api/mia")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const requestStarted = Date.now();
+        const timing = (stage: string) => {
+          if (process.env["MIA_DEBUG_TIMING"] === "true") {
+            console.info("[Mia timing]", stage, Date.now() - requestStarted);
+          }
+        };
         const auth = await authenticateApiRequest(request, { allowFreeTier: true });
         if ("response" in auth) return auth.response;
+        timing("auth");
         const authUser = auth.user as {
           userId: string;
           email?: string | null;
@@ -215,6 +226,7 @@ export const Route = createFileRoute("/api/mia")({
           const messages =
             input.messages ??
             (input.message ? [{ role: "user" as const, content: input.message }] : []);
+          timing("parse");
 
           let savedProfile: Record<string, unknown> | null = null;
           let pantryRows: { name?: unknown; quantity?: unknown }[] = [];
@@ -253,6 +265,7 @@ export const Route = createFileRoute("/api/mia")({
             contextFailed = true;
             console.warn("[Mia API] Personal context timed out; continuing without it.");
           }
+          timing("context");
           const profile = contextFailed ? null : aiProfile(savedProfile);
           const pantryList = contextFailed ? [] : pantryRows;
           const pantrySummary =
@@ -364,6 +377,7 @@ export const Route = createFileRoute("/api/mia")({
             }
           }
 
+          timing("mmi");
           const credit = await withTimeout(
             requireAiCredit(authUser.userId, {
               allowFreeTier: authUser.isPremium === false,
@@ -387,6 +401,7 @@ export const Route = createFileRoute("/api/mia")({
                 }
               : undefined;
 
+          timing("credit");
           let documentContext = "";
           if (isMmiDocumentRetrievalEnabled()) {
             try {
@@ -431,6 +446,7 @@ export const Route = createFileRoute("/api/mia")({
             metadata: { voice: Boolean(input.voice), hasRecipeContext: Boolean(input.recipe) },
           });
 
+          timing("documents");
           if (input.stream) {
             const encoder = new TextEncoder();
             const stream = new ReadableStream({
@@ -442,7 +458,7 @@ export const Route = createFileRoute("/api/mia")({
                     message: lastUserMessage,
                     instructions,
                     messages,
-                    timeoutMs: 35_000,
+                    timeoutMs: MIA_PARENT_TIMEOUT_MS,
                   })) {
                     fullReply += delta;
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
@@ -501,7 +517,7 @@ export const Route = createFileRoute("/api/mia")({
                   }
                 : null,
             },
-            timeoutMs: 35_000,
+            timeoutMs: MIA_PARENT_TIMEOUT_MS,
             allowDeterministic: false,
           });
           void runMiaShadow({ messages, instructions });

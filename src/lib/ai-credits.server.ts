@@ -58,10 +58,11 @@ export async function requireAiCredit(
     feature?: AiFeature;
   },
 ): Promise<AiCreditOutcome> {
+  if (localModelUnmetered()) return { allowed: true, premium: false };
   const adminStatus = getFirebaseAdminConfigStatus();
-  if (!adminStatus.configured && (process.env.NODE_ENV !== "production" || localModelUnmetered())) {
+  if (!adminStatus.configured && process.env.NODE_ENV !== "production") {
     console.warn(
-      "[ai-credits] Firebase Admin is not configured; allowing the request without quota enforcement for the local open-source model.",
+      "[ai-credits] Firebase Admin is not configured; allowing the request without quota enforcement.",
     );
     return { allowed: true, premium: false };
   }
@@ -118,8 +119,9 @@ export async function assertAiCreditAvailable(
     deviceFingerprint?: string;
   },
 ): Promise<void> {
+  if (localModelUnmetered()) return;
   const adminStatus = getFirebaseAdminConfigStatus();
-  if (!adminStatus.configured && (process.env.NODE_ENV !== "production" || localModelUnmetered())) {
+  if (!adminStatus.configured && process.env.NODE_ENV !== "production") {
     return;
   }
   const { firebaseAdmin } = await import("@/server/firebase-admin");

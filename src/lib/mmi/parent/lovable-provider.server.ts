@@ -119,15 +119,19 @@ function parseLocalJson(text: string): unknown {
 async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise<string> {
   const endpoint = localEndpoint();
   if (!endpoint) throw new Error("local_parent_not_configured");
+  const apiKey = process.env["MMI_LOCAL_API_KEY"]?.trim();
   let response: Response;
   try {
     response = await fetch(`${endpoint}/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+      },
       body: JSON.stringify({
         model: localModel(),
         messages: localMessages(options),
-        max_tokens: jsonMode ? 512 : 256,
+        max_tokens: 512,
         temperature: 0,
         ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
       }),
@@ -155,8 +159,25 @@ async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise
   return text;
 }
 
+function hostedProviderConfigured(): boolean {
+  return getAiProviderConfiguration().configured;
+}
+
+function warnLocalFallback(error: unknown): void {
+  console.warn("[MMI parent] Local provider unavailable; using hosted provider", {
+    name: error instanceof Error ? error.name : "UnknownError",
+  });
+}
+
 export async function generateParentText(options: ParentTextOptions): Promise<string> {
-  if (usesLocalParent()) return localChat(options, false);
+  if (usesLocalParent()) {
+    try {
+      return await localChat(options, false);
+    } catch (error) {
+      if (!hostedProviderConfigured()) throw error;
+      warnLocalFallback(error);
+    }
+  }
   return generateAiText(textRequest(options));
 }
 
@@ -164,8 +185,13 @@ export async function generateParentObject<TSchema extends z.ZodTypeAny>(
   options: ParentTextOptions & { schema: TSchema },
 ): Promise<z.output<TSchema>> {
   if (usesLocalParent()) {
-    const text = await localChat(options, true);
-    return options.schema.parse(parseLocalJson(text));
+    try {
+      const text = await localChat(options, true);
+      return options.schema.parse(parseLocalJson(text));
+    } catch (error) {
+      if (!hostedProviderConfigured()) throw error;
+      warnLocalFallback(error);
+    }
   }
   return generateAiObject({ ...textRequest(options), schema: options.schema });
 }
@@ -174,8 +200,13 @@ export async function* streamParentText(
   options: ParentTextOptions,
 ): AsyncGenerator<string, void, unknown> {
   if (usesLocalParent()) {
-    yield await localChat(options, false);
-    return;
+    try {
+      yield await localChat(options, false);
+      return;
+    } catch (error) {
+      if (!hostedProviderConfigured()) throw error;
+      warnLocalFallback(error);
+    }
   }
   yield* streamAiText(textRequest(options));
 }
