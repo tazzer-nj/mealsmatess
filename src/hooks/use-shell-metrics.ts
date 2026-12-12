@@ -5,15 +5,47 @@ type ShellMode = "with-header" | "no-header";
 export function useShellMetrics(mode: ShellMode) {
   useEffect(() => {
     const root = document.documentElement;
-    const header = document.getElementById("app-header");
-    const nav = document.getElementById("app-nav");
+    let headerObserver: ResizeObserver | null = null;
+    let observedHeader: HTMLElement | null = null;
+    let navObserver: ResizeObserver | null = null;
+    let observedNav: HTMLElement | null = null;
+    let frame = 0;
 
     const update = () => {
-      const headerHeight =
-        mode === "with-header" && header ? header.getBoundingClientRect().height : 0;
+      const header = document.getElementById("app-header");
+      const nav = document.getElementById("app-nav");
+
+      if (header !== observedHeader) {
+        headerObserver?.disconnect();
+        observedHeader = header;
+        if (header) {
+          headerObserver = new ResizeObserver(update);
+          headerObserver.observe(header);
+        }
+      }
+      if (nav !== observedNav) {
+        navObserver?.disconnect();
+        observedNav = nav;
+        if (nav) {
+          navObserver = new ResizeObserver(update);
+          navObserver.observe(nav);
+        }
+      }
+
+      // Measure the live elements: the header/nav can mount after this effect
+      // when auth or the router resolves the shell.
+      const headerHeight = header?.getBoundingClientRect().height ?? 0;
       const navHeight = nav?.getBoundingClientRect().height ?? 0;
       root.style.setProperty("--app-header-h", `${headerHeight}px`);
       root.style.setProperty("--app-nav-h", `${navHeight}px`);
+    };
+
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
     };
 
     const viewport = window.visualViewport;
@@ -25,20 +57,26 @@ export function useShellMetrics(mode: ShellMode) {
       root.dataset["keyboard"] = open ? "open" : "closed";
       root.style.setProperty("--keyboard-inset", `${open ? inset : 0}px`);
     };
+
     update();
     updateKeyboard();
+    schedule();
+
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(document.body, { childList: true, subtree: true });
+
     viewport?.addEventListener("resize", updateKeyboard);
     viewport?.addEventListener("scroll", updateKeyboard);
-    const observer = new ResizeObserver(update);
-    if (header) observer.observe(header);
-    if (nav) observer.observe(nav);
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", schedule);
 
     return () => {
-      observer.disconnect();
+      cancelAnimationFrame(frame);
+      mutations.disconnect();
+      headerObserver?.disconnect();
+      navObserver?.disconnect();
       viewport?.removeEventListener("resize", updateKeyboard);
       viewport?.removeEventListener("scroll", updateKeyboard);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", schedule);
     };
   }, [mode]);
 }

@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { generateAiObject, getAiProviderConfiguration, streamAiText } from "@/lib/ai-engine.server";
+
+const KEYS = [
+  "OPEN_SOURCE_AI_BASE_URL",
+  "OPEN_SOURCE_AI_API_KEY",
+  "OPEN_SOURCE_AI_MODEL",
+  "OPENROUTER_API_KEY",
+  "OPENROUTER_BASE_URL",
+  "OPENROUTER_MODEL",
+  "OLLAMA_BASE_URL",
+  "OLLAMA_MODEL",
+];
+
+afterEach(() => {
+  for (const key of KEYS) delete process.env[key];
+  vi.unstubAllGlobals();
+});
+
+describe("open-source AI provider", () => {
+  it("uses an OpenAI-compatible endpoint when configured", () => {
+    process.env.OPEN_SOURCE_AI_BASE_URL = "http://127.0.0.1:11434/v1";
+    process.env.OPEN_SOURCE_AI_MODEL = "qwen2.5:0.5b";
+    const config = getAiProviderConfiguration();
+    expect(config.textProvider).toBe("Open-source AI");
+    expect(config.textModel).toBe("qwen2.5:0.5b");
+    expect(config.configured).toBe(true);
+  });
+
+  it("keeps the existing provider when no open-source endpoint is set", () => {
+    const config = getAiProviderConfiguration();
+    expect(config.textProvider).not.toBe("Open-source AI");
+  });
+
+  it("uses the open-source endpoint for structured output", async () => {
+    process.env.OPEN_SOURCE_AI_BASE_URL = "http://127.0.0.1:8000/v1";
+    process.env.OPEN_SOURCE_AI_MODEL = "qwen2.5-7b-instruct";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ choices: [{ message: { content: '{"reply":"Use tamari."}' } }] }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await generateAiObject({
+      feature: "test.object",
+      prompt: "Gluten-free soy sauce?",
+      schema: z.object({ reply: z.string() }),
+    });
+
+    expect(result.reply).toBe("Use tamari.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/v1/chat/completions");
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.model).toBe("qwen2.5-7b-instruct");
+    expect(body.messages[0].content).toContain("JSON Schema");
+  });
+
+  it("streams SSE chunks from the open-source endpoint", async () => {
+    process.env.OPEN_SOURCE_AI_BASE_URL = "http://127.0.0.1:8000/v1";
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Hel"}}]}\n\n'));
+        controller.enqueue(
+          encoder.encode('data: {"choices":[{"delta":{"content":"lo"}}]}\n\ndata: [DONE]\n\n'),
+        );
+        controller.close();
+      },
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const chunks: string[] = [];
+    for await (const chunk of streamAiText({ feature: "test.stream", prompt: "Hi" })) {
+      chunks.push(chunk);
+    }
+
+    expect(chunks.join("")).toBe("Hello");
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.stream).toBe(true);
+  });
+});

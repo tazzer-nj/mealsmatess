@@ -106,4 +106,10 @@ const manifest = {
 
 const output = "data/mmi/manifest.json";
 writeFileSync(join(root, output), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(JSON.stringify({ output, benchmarks: benchmarks.length, trainingRuns: trainingRuns.length }, null, 2));
+console.log(
+  JSON.stringify(
+    { output, benchmarks: benchmarks.length, trainingRuns: trainingRuns.length },
+    null,
+    2,
+  ),
+);

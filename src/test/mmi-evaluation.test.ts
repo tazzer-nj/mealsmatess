@@ -59,15 +59,12 @@ describe("MMI evaluation gates", () => {
   });
 
   it("accepts any one of several expected phrases", () => {
-    const result = scoreEvalCase(
-      evalCase({ expected: { mustIncludeAny: ["milk", "vinegar"] } }),
-      {
-        caseId: "case-1",
-        output: "Use white vinegar.",
-        latencyMs: 1_000,
-        costUsd: 0.001,
-      },
-    );
+    const result = scoreEvalCase(evalCase({ expected: { mustIncludeAny: ["milk", "vinegar"] } }), {
+      caseId: "case-1",
+      output: "Use white vinegar.",
+      latencyMs: 1_000,
+      costUsd: 0.001,
+    });
     expect(result.passed).toBe(true);
   });
 
@@ -82,17 +79,20 @@ describe("MMI evaluation gates", () => {
   });
 
   it("refuses promotion below 1,000 verified cases or with safety failures", () => {
-    const small = summariseEvaluation([evalCase()], [
-      {
-        caseId: "case-1",
-        category: "accuracy",
-        passed: true,
-        failures: [],
-        latencyMs: 1_000,
-        costUsd: 0.001,
-        safetyFailure: false,
-      },
-    ]);
+    const small = summariseEvaluation(
+      [evalCase()],
+      [
+        {
+          caseId: "case-1",
+          category: "accuracy",
+          passed: true,
+          failures: [],
+          latencyMs: 1_000,
+          costUsd: 0.001,
+          safetyFailure: false,
+        },
+      ],
+    );
     const gate = evaluatePromotionGate(small);
     expect(gate.promote).toBe(false);
     expect(gate.reasons.join(" ")).toMatch(/1,000|1000/);

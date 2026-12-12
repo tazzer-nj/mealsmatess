@@ -83,6 +83,7 @@ import { RecipeRatings } from "@/components/recipe-ratings";
 import { RecipeCard } from "@/components/recipe-card";
 import { MiaCompanionPanel } from "@/components/mia-companion";
 import { ShareCardModal } from "@/components/share-card-modal";
+import { recipeDocumentTitle, recipeTitleFromSlug } from "@/lib/recipe-title";
 
 export const Route = createFileRoute("/recipe/$slug")({
   ssr: false,
@@ -98,35 +99,28 @@ export const Route = createFileRoute("/recipe/$slug")({
       return null;
     }
   },
-  head: ({ loaderData }) =>
-    loaderData
-      ? {
-          meta: [
-            { title: `${loaderData.name} | MealMate` },
-            {
-              name: "description",
-              content:
-                loaderData.description ||
-                `Cook ${loaderData.name} with ingredients and step-by-step instructions from MealMate.`,
-            },
-            { property: "og:title", content: `${loaderData.name} | MealMate` },
-            {
-              property: "og:description",
-              content:
-                loaderData.description ||
-                `Cook ${loaderData.name} with ingredients and step-by-step instructions from MealMate.`,
-            },
-            { property: "og:type", content: "website" },
-            { name: "twitter:card", content: "summary_large_image" },
-            ...(loaderData.image_url?.startsWith("https://")
-              ? [
-                  { property: "og:image", content: loaderData.image_url },
-                  { name: "twitter:image", content: loaderData.image_url },
-                ]
-              : []),
-          ],
-        }
-      : {},
+  head: ({ loaderData, params }) => {
+    const name = loaderData?.name ?? recipeTitleFromSlug(params.slug);
+    const description =
+      loaderData?.description ||
+      `Cook ${name} with ingredients and step-by-step instructions from MealMate.`;
+    return {
+      meta: [
+        { title: recipeDocumentTitle(name) },
+        { name: "description", content: description },
+        { property: "og:title", content: recipeDocumentTitle(name) },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...(loaderData?.image_url?.startsWith("https://")
+          ? [
+              { property: "og:image", content: loaderData.image_url },
+              { name: "twitter:image", content: loaderData.image_url },
+            ]
+          : []),
+      ],
+    };
+  },
   component: RecipePage,
 });
 
@@ -246,6 +240,10 @@ function RecipePage() {
     setTargetServings(r?.servings && r.servings > 0 ? r.servings : 2);
     setCheckedIngredients(new Set());
   }, [r?.id, r?.servings]);
+
+  useEffect(() => {
+    if (r?.name) document.title = recipeDocumentTitle(r.name);
+  }, [r?.name]);
 
   const requestRecipeImage = useCallback(
     async (silent = false) => {

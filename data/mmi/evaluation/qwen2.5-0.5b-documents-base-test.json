@@ -1,0 +1,16 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "modelRevision": null,
+  "adapter": null,
+  "split": "test",
+  "examples": 68,
+  "meanLoss": 1.8072,
+  "perplexity": 6.0931,
+  "hardware": {
+    "device": "cpu",
+    "dtype": "float32",
+    "loadIn4bit": false,
+    "torch": "2.15.0+cpu",
+    "cudaAvailable": false
+  }
+}

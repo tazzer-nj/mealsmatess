@@ -1,6 +1,7 @@
 // Server-only: finds the most accurate real food photo for a recipe.
 // Providers (only those with a configured key are used, in priority order):
 //   Unsplash (UNSPLASH_ACCESS_KEY) -> Pexels (PEXELS_API_KEY) -> Bing (BING_IMAGE_SEARCH_KEY)
+//   -> Picjumbo (no key; scrapes its public search page and stores a local copy).
 // Candidates are ranked by metadata, then verified visually by Lovable AI.
 import { firebaseAdmin } from "@/server/firebase-admin";
 import { generateAiImage, generateAiObject } from "@/lib/ai-engine.server";
@@ -12,7 +13,7 @@ import {
   uploadRecipePhoto,
 } from "@/lib/recipe-photo-storage.server";
 
-export type ProviderName = "Unsplash" | "Pexels" | "Bing";
+export type ProviderName = "Unsplash" | "Pexels" | "Bing" | "Picjumbo";
 
 export interface ImageCandidate {
   provider: ProviderName;
@@ -51,6 +52,7 @@ export function configuredProviders(): ProviderName[] {
   if (process.env["UNSPLASH_ACCESS_KEY"]) list.push("Unsplash");
   if (process.env["PEXELS_API_KEY"]) list.push("Pexels");
   if (process.env["BING_IMAGE_SEARCH_KEY"]) list.push("Bing");
+  if (process.env["PICJUMBO_ENABLED"] !== "false") list.push("Picjumbo");
   return list;
 }
 
@@ -235,6 +237,91 @@ async function searchPexels(q: string): Promise<ImageCandidate[]> {
   }));
 }
 
+const PICJUMBO_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (compatible; MealMateImageSearch/1.0; +https://mealsmates.site/support)",
+  Accept: "text/html,application/xhtml+xml",
+};
+
+function decodeHtml(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Parses one Picjumbo search page into candidates. Exported for tests. */
+export function parsePicjumboSearch(html: string): ImageCandidate[] {
+  const blocks = html.split('class="masonry_item photo_item"').slice(1);
+  const seen = new Set<string>();
+  const out: ImageCandidate[] = [];
+  for (const block of blocks) {
+    const pageMatch = /<a[^>]+href="(https:\/\/picjumbo\.com\/[^"]+)"[^>]*class="image"/i.exec(
+      block,
+    );
+    const imgMatch = /<img[^>]+itemprop="contentUrl"[^>]*>/i.exec(block);
+    if (!pageMatch || !imgMatch) continue;
+    const src = /src="([^"]+)"/i.exec(imgMatch[0])?.[1];
+    if (!src) continue;
+    const pageUrl = pageMatch[1]!;
+    const id = pageUrl.replace(/\/$/, "").split("/").pop() ?? "";
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const title = decodeHtml(
+      /<h3[^>]*itemprop="name"[^>]*>([^<]+)<\/h3>/i.exec(block)?.[1] ??
+        /title="([^"]+)"/i.exec(imgMatch[0])?.[1] ??
+        id.replace(/-/g, " "),
+    );
+    const keywords = decodeHtml(/itemprop="keywords"\s+content="([^"]*)"/i.exec(block)?.[1] ?? "");
+    const base = src.startsWith("//") ? `https:${src}` : src;
+    const imageBase = base.split("?")[0]!;
+    out.push({
+      provider: "Picjumbo",
+      id,
+      url: `${imageBase}?w=1200&quality=80`,
+      thumb: `${imageBase}?w=400&quality=70`,
+      width: 1200,
+      height: 800,
+      title: [title, keywords].filter(Boolean).join(" "),
+      photographer: "picjumbo",
+      photographerUrl: "https://picjumbo.com/",
+      pageUrl,
+    });
+  }
+  return out;
+}
+
+async function searchPicjumbo(q: string): Promise<ImageCandidate[]> {
+  const url = `https://picjumbo.com/search/${encodeURIComponent(q).replace(/%20/g, "+")}/`;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: PICJUMBO_HEADERS,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.status === 429 || res.status >= 500) {
+        lastError = new Error(`Picjumbo HTTP ${res.status}`);
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 1_500));
+        continue;
+      }
+      if (!res.ok) return [];
+      return parsePicjumboSearch(await res.text());
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1_000));
+    }
+  }
+  console.warn("[MealMate images] Picjumbo search failed.", {
+    errorName: lastError instanceof Error ? lastError.name : "UnknownError",
+  });
+  return [];
+}
+
 async function searchBing(q: string): Promise<ImageCandidate[]> {
   const key = process.env["BING_IMAGE_SEARCH_KEY"]!;
   const u = `https://api.bing.microsoft.com/v7.0/images/search?q=${encodeURIComponent(q)}&count=${PER_PAGE}&imageType=Photo&aspect=Wide&safeSearch=Strict&license=Public`;
@@ -255,6 +342,7 @@ const SEARCHERS: Record<ProviderName, (q: string) => Promise<ImageCandidate[]>> 
   Unsplash: searchUnsplash,
   Pexels: searchPexels,
   Bing: searchBing,
+  Picjumbo: searchPicjumbo,
 };
 
 /** Search with a shared database cache so the same query never hits the API twice in a week. */
@@ -327,7 +415,7 @@ export function metaScore(c: ImageCandidate, r: RecipeForImage): number {
   s += px >= 2_000_000 ? 15 : px >= 800_000 ? 8 : 0;
   const ratio = c.width && c.height ? c.width / c.height : 1;
   s += ratio >= 0.95 && ratio <= 1.9 ? 10 : 0;
-  if (c.provider !== "Bing") s += 5; // clear licence from Unsplash/Pexels
+  if (c.provider !== "Bing") s += 5; // clear licence from Unsplash/Pexels/Picjumbo
   for (const [want, conflict] of CONFLICTS) {
     if (want.test(r.name) && conflict.test(hay) && !conflict.test(r.name)) s -= 40;
   }
@@ -487,22 +575,50 @@ export async function findAlternatives(r: RecipeForImage, limit = 8): Promise<Im
   return ranked.filter((c) => (c.score ?? 0) >= 40).slice(0, limit);
 }
 
+/**
+ * Picjumbo allows free commercial use but not hotlinking. Keep a copy in our
+ * own storage and fall back to the CDN URL only if storage is unavailable.
+ */
+async function cachePicjumboImage(c: ImageCandidate): Promise<string> {
+  try {
+    const res = await fetch(c.url, {
+      headers: PICJUMBO_HEADERS,
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const contentType = (res.headers.get("content-type") ?? "image/jpeg").split(";")[0]!.trim();
+    if (!contentType.startsWith("image/")) throw new Error("Not an image response");
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > 8_000_000) {
+      throw new Error("Unexpected image size");
+    }
+    const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+    return await uploadRecipePhoto(`picjumbo/${c.id}.${ext}`, bytes, contentType);
+  } catch (error) {
+    console.warn("[MealMate images] Could not cache Picjumbo photo; using its CDN URL.", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return c.url;
+  }
+}
+
 export async function saveImage(
   recipeId: string,
   c: ImageCandidate,
   query: string,
   opts: { locked?: boolean; signature: string },
-) {
+): Promise<string> {
   // Unsplash API terms: trigger a download event when a photo is used.
   if (c.provider === "Unsplash" && c.downloadLocation && process.env["UNSPLASH_ACCESS_KEY"]) {
     void fetch(c.downloadLocation, {
       headers: { Authorization: `Client-ID ${process.env["UNSPLASH_ACCESS_KEY"]}` },
     }).catch(() => {});
   }
+  const imageUrl = c.provider === "Picjumbo" ? await cachePicjumboImage(c) : c.url;
   const { error } = await firebaseAdmin
     .from("recipes")
     .update({
-      image_url: c.url,
+      image_url: imageUrl,
       image_source: c.provider,
       image_query: query,
       image_confidence: c.score ?? null,
@@ -510,6 +626,8 @@ export async function saveImage(
         photographer: c.photographer ?? null,
         photographerUrl: c.photographerUrl ?? null,
         pageUrl: c.pageUrl ?? null,
+        license: c.provider === "Picjumbo" ? "picjumbo free license" : null,
+        licenseUrl: c.provider === "Picjumbo" ? "https://picjumbo.com/faq-and-terms/" : null,
       },
       image_checked_at: new Date().toISOString(),
       image_signature: opts.signature,
@@ -517,6 +635,7 @@ export async function saveImage(
     })
     .eq("id", recipeId);
   if (error) throw error;
+  return imageUrl;
 }
 
 export async function markChecked(recipeId: string, signature: string) {

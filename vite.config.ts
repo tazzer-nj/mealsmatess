@@ -52,7 +52,9 @@ export default defineConfig(({ command }) => ({
     },
   },
   optimizeDeps: {
+    needsInterop: ["@vercel/oidc"],
     include: [
+      "@vercel/oidc",
       "react",
       "react-dom",
       "react-dom/client",

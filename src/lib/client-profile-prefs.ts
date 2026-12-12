@@ -1,5 +1,5 @@
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import {
   normalizePreferences,
   resolveOnboardingStatus,
@@ -10,17 +10,25 @@ export async function readClientProfilePreferences(
   userId: string,
 ): Promise<FoodPreferences | null> {
   if (!userId || auth.currentUser?.uid !== userId) return null;
-  const [userSnap, profileSnap, progressSnap] = await Promise.all([
-    getDoc(doc(db, "users", userId)),
-    getDoc(doc(db, "user_onboarding_profiles", userId)).catch(() => null),
-    getDoc(doc(db, "onboarding_progress", userId)).catch(() => null),
+  const [userResult, profileResult, progressResult] = await Promise.all([
+    firebaseData.from("profiles").select("*").eq("id", userId).maybeSingle(),
+    firebaseData
+      .from("user_onboarding_profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle()
+      .catch(() => ({ data: null })),
+    firebaseData
+      .from("onboarding_progress")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle()
+      .catch(() => ({ data: null })),
   ]);
 
-  const userData = userSnap.exists() ? (userSnap.data() as Record<string, unknown>) : null;
-  const onboardingProfile =
-    profileSnap && profileSnap.exists() ? (profileSnap.data() as Record<string, unknown>) : null;
-  const progressData =
-    progressSnap && progressSnap.exists() ? (progressSnap.data() as Record<string, unknown>) : null;
+  const userData = (userResult.data ?? null) as Record<string, unknown> | null;
+  const onboardingProfile = (profileResult.data ?? null) as Record<string, unknown> | null;
+  const progressData = (progressResult.data ?? null) as Record<string, unknown> | null;
 
   if (!userData && !onboardingProfile && !progressData) return null;
 
@@ -87,21 +95,23 @@ export async function readClientProfilePreferences(
 
   // Self-heal users/{uid} if another onboarding doc proves completion
   if (isCompleted && userData && userData["onboarding_completed"] !== true) {
-    void setDoc(
-      doc(db, "users", userId),
-      {
-        id: userId,
-        onboarding_completed: true,
-        preferences: {
-          ...rawPrefs,
+    void firebaseData
+      .from("profiles")
+      .upsert(
+        {
+          id: userId,
           onboarding_completed: true,
-          onboarding_status: "completed",
-          ...(completedAtStr ? { onboarding_completed_at: completedAtStr } : {}),
+          preferences: {
+            ...rawPrefs,
+            onboarding_completed: true,
+            onboarding_status: "completed",
+            ...(completedAtStr ? { onboarding_completed_at: completedAtStr } : {}),
+          },
+          updatedAt: new Date().toISOString(),
         },
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true },
-    ).catch(() => undefined);
+        { onConflict: "id" },
+      )
+      .catch(() => undefined);
   }
 
   return prefs;
@@ -113,13 +123,16 @@ export async function writeClientProfilePreferences(
   meta?: { platform?: string; country?: string },
 ): Promise<boolean> {
   if (!userId || auth.currentUser?.uid !== userId) return false;
-  const userRef = doc(db, "users", userId);
   let alreadyCompleted = false;
   let existingCompletedAt: string | null = null;
   try {
-    const snap = await getDoc(userRef);
-    if (snap.exists()) {
-      const existing = snap.data() as Record<string, unknown>;
+    const { data: existingRow } = await firebaseData
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+    if (existingRow) {
+      const existing = existingRow as Record<string, unknown>;
       const existingPrefs =
         existing["preferences"] &&
         typeof existing["preferences"] === "object" &&
@@ -164,8 +177,7 @@ export async function writeClientProfilePreferences(
     onboarding_restarted_at: finalCompleted ? null : (data.onboarding_restarted_at ?? null),
     updated_at: updatedAt,
   };
-  await setDoc(
-    userRef,
+  await firebaseData.from("profiles").upsert(
     {
       id: userId,
       preferences: payload,
@@ -178,7 +190,7 @@ export async function writeClientProfilePreferences(
       ...(meta?.country ? { country: meta.country } : {}),
       updatedAt,
     },
-    { merge: true },
+    { onConflict: "id" },
   );
   return true;
 }
@@ -186,9 +198,12 @@ export async function writeClientProfilePreferences(
 export async function restartClientProfileOnboarding(userId: string): Promise<boolean> {
   if (!userId || auth.currentUser?.uid !== userId) return false;
   const nowIso = new Date().toISOString();
-  const userRef = doc(db, "users", userId);
-  const snap = await getDoc(userRef);
-  const existing = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+  const { data: existingRow } = await firebaseData
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+  const existing = (existingRow ?? {}) as Record<string, unknown>;
   const existingPrefs =
     existing["preferences"] &&
     typeof existing["preferences"] === "object" &&
@@ -197,8 +212,7 @@ export async function restartClientProfileOnboarding(userId: string): Promise<bo
       : {};
 
   await Promise.all([
-    setDoc(
-      userRef,
+    firebaseData.from("profiles").upsert(
       {
         id: userId,
         onboarding_completed: false,
@@ -214,35 +228,39 @@ export async function restartClientProfileOnboarding(userId: string): Promise<bo
         },
         updatedAt: nowIso,
       },
-      { merge: true },
+      { onConflict: "id" },
     ),
-    setDoc(
-      doc(db, "user_onboarding_profiles", userId),
-      {
-        id: userId,
-        user_id: userId,
-        onboarding_completed: false,
-        onboarding_completed_at: null,
-        updated_at: nowIso,
-      },
-      { merge: true },
-    ).catch(() => undefined),
-    setDoc(
-      doc(db, "onboarding_progress", userId),
-      {
-        id: userId,
-        user_id: userId,
-        current_page: 1,
-        max_page_reached: 1,
-        completed_pages: [],
-        status: "in_progress",
-        started_at: nowIso,
-        last_active_at: nowIso,
-        completed_at: null,
-        updated_at: nowIso,
-      },
-      { merge: true },
-    ).catch(() => undefined),
+    firebaseData
+      .from("user_onboarding_profiles")
+      .upsert(
+        {
+          id: userId,
+          user_id: userId,
+          onboarding_completed: false,
+          onboarding_completed_at: null,
+          updated_at: nowIso,
+        },
+        { onConflict: "id" },
+      )
+      .catch(() => undefined),
+    firebaseData
+      .from("onboarding_progress")
+      .upsert(
+        {
+          id: userId,
+          user_id: userId,
+          current_page: 1,
+          max_page_reached: 1,
+          completed_pages: [],
+          status: "in_progress",
+          started_at: nowIso,
+          last_active_at: nowIso,
+          completed_at: null,
+          updated_at: nowIso,
+        },
+        { onConflict: "id" },
+      )
+      .catch(() => undefined),
   ]);
   return true;
 }

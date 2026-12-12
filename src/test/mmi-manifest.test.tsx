@@ -35,6 +35,7 @@ describe("MMI evidence manifest", () => {
         label: "Lovable AI",
         model: "test-model",
         serverOnly: true,
+        openSourceConfigured: false,
         lovableConfigured: true,
         vercelConfigured: false,
         geminiConfigured: false,

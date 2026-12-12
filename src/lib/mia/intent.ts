@@ -57,7 +57,7 @@ export function detectMiaIntent(question: string): MiaIntent {
 const GUIDANCE: Record<MiaIntent, string> = {
   substitution:
     "Intent: ingredient substitution. Give 2-3 safe options, the exact ratio, and the taste/texture change. Never suggest an allergen.",
-  "food_safety":
+  food_safety:
     "Intent: food safety or storage. Give the safe temperature, time limit, or storage window, and state when to throw food away rather than risk it.",
   meal_plan:
     "Intent: meal planning or shopping. Give a realistic plan that reuses ingredients, fits the stated budget and time, and ends with a consolidated shopping list.",

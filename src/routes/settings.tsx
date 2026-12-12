@@ -45,8 +45,7 @@ import { redeemPromoCode } from "@/lib/premium.functions";
 import { loadBillingStore } from "@/lib/billing-client";
 import { useCurrency } from "@/lib/currency";
 import { deleteUser, sendEmailVerification } from "firebase/auth";
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
-import { auth, db, sendPasswordReset as sendFirebasePasswordReset } from "@/lib/firebase";
+import { auth, sendPasswordReset as sendFirebasePasswordReset } from "@/lib/firebase";
 import { firebaseData } from "@/lib/firebase-data";
 import {
   deleteMyAccount,
@@ -327,15 +326,17 @@ function SettingsPage() {
         const msg = err instanceof Error ? err.message : String(err ?? "");
         if (/Firebase Admin is not configured/i.test(msg) && auth.currentUser?.uid === targetUid) {
           try {
-            const [userSnap, notifSnap] = await Promise.all([
-              getDoc(doc(db, "users", targetUid)),
-              getDoc(doc(db, "users", targetUid, "notification_settings", "preferences")),
+            const [userResult, notifResult] = await Promise.all([
+              firebaseData.from("profiles").select("*").eq("id", targetUid).maybeSingle(),
+              firebaseData
+                .from("notification_settings")
+                .select("*")
+                .eq("id", "preferences")
+                .maybeSingle(),
             ]);
             if (cancelled) return;
-            const userData = userSnap.exists() ? (userSnap.data() as Record<string, unknown>) : {};
-            const notifData = notifSnap.exists()
-              ? (notifSnap.data() as Record<string, unknown>)
-              : {};
+            const userData = (userResult.data ?? {}) as Record<string, unknown>;
+            const notifData = (notifResult.data ?? {}) as Record<string, unknown>;
             const storedVoice = (userData["voice_preferences"] as Record<string, unknown>) ?? {};
             const storedNotif =
               (userData["notification_preferences"] as Record<string, unknown>) ?? {};
@@ -539,15 +540,16 @@ function SettingsPage() {
           if (patch.notification_preferences !== undefined) {
             userPatch["notification_preferences"] = patch.notification_preferences;
           }
-          const writes: Promise<unknown>[] = [
-            setDoc(doc(db, "users", user.id), userPatch, { merge: true }),
+          const writes: PromiseLike<unknown>[] = [
+            firebaseData.from("profiles").upsert(userPatch, { onConflict: "id" }),
           ];
           if (patch.notification_preferences) {
             const np = patch.notification_preferences;
             writes.push(
-              setDoc(
-                doc(db, "users", user.id, "notification_settings", "preferences"),
+              firebaseData.from("notification_settings").upsert(
                 {
+                  id: "preferences",
+                  user_id: user.id,
                   mealReminders: np.mealReminders,
                   recipeAlerts: np.recipeAlerts,
                   planningReminders: np.planningReminders,
@@ -571,7 +573,7 @@ function SettingsPage() {
                     : {}),
                   updatedAt: nowIso,
                 },
-                { merge: true },
+                { onConflict: "id" },
               ),
             );
           }
@@ -790,31 +792,37 @@ function SettingsPage() {
       }
 
       if (!deletedOnServer) {
-        const subcollections = [
+        const tables = [
           "favorites",
-          "grocery",
-          "pantry",
-          "mealPlans",
-          "nutritionLogs",
+          "grocery_items",
+          "pantry_items",
+          "meal_plans",
+          "nutrition_logs",
           "conversations",
-          "plannerTemplates",
+          "planner_templates",
           "collections",
-          "weeklyGoals",
+          "weekly_goals",
           "notifications",
           "notification_settings",
         ];
         if (auth.currentUser?.uid === user.id) {
           await Promise.all(
-            subcollections.map(async (sub) => {
-              const snap = await getDocs(collection(db, "users", user.id, sub));
-              await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
-            }),
+            tables.map((table) => firebaseData.from(table).delete().eq("user_id", user.id)),
           );
           await Promise.all([
-            deleteDoc(doc(db, "user_onboarding_profiles", user.id)).catch(() => undefined),
-            deleteDoc(doc(db, "onboarding_answers", user.id)).catch(() => undefined),
-            deleteDoc(doc(db, "onboarding_progress", user.id)).catch(() => undefined),
-            deleteDoc(doc(db, "users", user.id)),
+            firebaseData
+              .from("user_onboarding_profiles")
+              .deleteById(user.id)
+              .catch(() => undefined),
+            firebaseData
+              .from("onboarding_answers")
+              .deleteById(user.id)
+              .catch(() => undefined),
+            firebaseData
+              .from("onboarding_progress")
+              .deleteById(user.id)
+              .catch(() => undefined),
+            firebaseData.from("profiles").deleteById(user.id),
           ]);
         } else {
           const tables = [
@@ -1169,22 +1177,22 @@ function SettingsPage() {
     if (exportingData) return;
     setExportingData(true);
     try {
-      const readSubcollection = async (sub: string) => {
+      const readTable = async (table: string) => {
         if (!user?.id || auth.currentUser?.uid !== user.id) return [];
         try {
-          const snap = await getDocs(collection(db, "users", user.id, sub));
-          return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const { data } = await firebaseData.from(table).select("*");
+          return Array.isArray(data) ? data : [];
         } catch {
           return [];
         }
       };
 
       const [favorites, pantry, mealPlans, collections, weeklyGoals] = await Promise.all([
-        readSubcollection("favorites"),
-        readSubcollection("pantry"),
-        readSubcollection("mealPlans"),
-        readSubcollection("collections"),
-        readSubcollection("weeklyGoals"),
+        readTable("favorites"),
+        readTable("pantry_items"),
+        readTable("meal_plans"),
+        readTable("collections"),
+        readTable("weekly_goals"),
       ]);
 
       const data = {

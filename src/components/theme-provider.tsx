@@ -31,9 +31,9 @@ import {
   type MealMateThemeId,
   type ThemeColorScheme,
 } from "@/lib/themes";
-import { doc, getDoc, setDoc } from "firebase/firestore";
 import * as preferencesFns from "@/lib/preferences.functions";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import { useSession } from "@/hooks/use-session";
 import { withTimeout } from "@/lib/async-timeout";
 
@@ -79,6 +79,15 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 function isAdminUnconfiguredError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
   return /Firebase Admin is not configured/i.test(msg);
+}
+
+function isThemeSyncUnavailableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return (
+    isAdminUnconfiguredError(err) ||
+    /database.*does not exist/i.test(msg) ||
+    /Subscription verification is temporarily unavailable/i.test(msg)
+  );
 }
 
 function systemPref(): "light" | "dark" {
@@ -355,12 +364,12 @@ export function ThemeProvider({
       );
     } catch (err) {
       if (isAdminUnconfiguredError(err) && auth.currentUser?.uid === userId) {
-        const snap = await withTimeout(
-          getDoc(doc(db, "users", userId)),
+        const { data: profile } = await withTimeout(
+          firebaseData.from("profiles").select("*").eq("id", userId).maybeSingle(),
           10_000,
           "Theme sync is taking too long.",
         );
-        const row = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+        const row = (profile ?? {}) as Record<string, unknown>;
         const raw = typeof row["theme"] === "string" ? row["theme"] : null;
         if (!raw) {
           return { themeId: null, scheme: null, updatedAt: null };
@@ -529,20 +538,22 @@ export function ThemeProvider({
               ? `${theme.id}:${nextScheme}`
               : theme.id;
           const updatedAt = new Date().toISOString();
-          await withTimeout(
-            setDoc(
-              doc(db, "users", user.id),
-              {
-                id: user.id,
-                theme: storedTheme,
-                theme_updated_at: updatedAt,
-                updatedAt,
-              },
-              { merge: true },
+          const { error } = await withTimeout(
+            Promise.resolve(
+              firebaseData.from("profiles").upsert(
+                {
+                  id: user.id,
+                  theme: storedTheme,
+                  theme_updated_at: updatedAt,
+                  updatedAt,
+                },
+                { onConflict: "id" },
+              ),
             ),
             15_000,
             "Saving your theme is taking too long. Please try again.",
           );
+          if (error) throw error;
           return { ok: true, themeId: theme.id, scheme: nextScheme, updatedAt };
         }
         throw err;
@@ -555,7 +566,7 @@ export function ThemeProvider({
     async (
       targetId: MealMateThemeId,
       explicitScheme?: ThemeColorScheme | null,
-    ): Promise<{ ok: boolean; error?: string }> => {
+    ): Promise<{ ok: boolean; error?: string; localOnly?: boolean }> => {
       const theme = getMealMateTheme(targetId);
       const nextScheme = theme.premium ? (explicitScheme ?? theme.colorScheme) : theme.colorScheme;
 
@@ -591,8 +602,25 @@ export function ThemeProvider({
         setPendingThemeId(null);
         return { ok: true };
       } catch (err) {
+        if (isThemeSyncUnavailableError(err)) {
+          // Keep the chosen theme usable on this device while account sync is down.
+          writeLocalThemeStorage(theme.id, undefined, nextScheme);
+          userHasEditedRef.current = true;
+          pendingSchemeRef.current = null;
+          setActiveThemeId(theme.id);
+          setPreviewThemeId(null);
+          setSchemeOverride(theme.premium ? nextScheme : null);
+          setModeState(deriveModeFromTheme(theme.id, nextScheme));
+          applyMealMateThemeToDom(theme.id, { animate: true, colorScheme: nextScheme });
+          setSaveStatus("saved");
+          setAccountSynced(false);
+          setSaveError("Saved on this device. Account sync is unavailable right now.");
+          setPendingThemeId(null);
+          return { ok: true, localOnly: true };
+        }
         const friendly = formatThemeSaveError(err);
         // Restore previous saved theme immediately so failed saves never leave an unsaved theme stuck.
+        writeLocalThemeStorage(previousTheme.id, undefined, previousScheme);
         setPreviewThemeId(null);
         setSchemeOverride(previousTheme.premium ? previousScheme : null);
         setModeState(deriveModeFromTheme(previousTheme.id, previousScheme));
@@ -615,7 +643,7 @@ export function ThemeProvider({
     async (
       id?: MealMateThemeId,
       explicitScheme?: ThemeColorScheme,
-    ): Promise<{ ok: boolean; error?: string }> => {
+    ): Promise<{ ok: boolean; error?: string; localOnly?: boolean }> => {
       const targetId = normalizeThemeId(id ?? previewThemeId ?? activeThemeId);
       const theme = getMealMateTheme(targetId);
       const targetScheme: ThemeColorScheme = theme.premium
@@ -655,11 +683,16 @@ export function ThemeProvider({
       setPreviewThemeId(targetId);
       setSchemeOverride(theme.premium ? targetScheme : null);
       applyMealMateThemeToDom(targetId, { animate: true, colorScheme: targetScheme });
+      // Keep free theme choices on this device even if account sync is slow or unavailable.
+      if (!theme.premium) writeLocalThemeStorage(targetId, undefined, targetScheme);
 
       const result = await persistToAccount(targetId, targetScheme);
       if (result.ok) {
         toast.success(`${theme.name} applied`, {
-          description: "Saved to your MealMate account.",
+          description:
+            "localOnly" in result && result.localOnly
+              ? "Saved on this device. Account sync is unavailable right now."
+              : "Saved to your MealMate account.",
         });
       } else {
         toast.error("Couldn't save theme to your account", {
@@ -682,7 +715,11 @@ export function ThemeProvider({
     applyMealMateThemeToDom(target, { animate: true, colorScheme: targetScheme });
     const result = await persistToAccount(target, targetScheme);
     if (result.ok) {
-      toast.success(`${theme.name} saved to your account`);
+      toast.success(
+        "localOnly" in result && result.localOnly
+          ? `${theme.name} saved on this device`
+          : `${theme.name} saved to your account`,
+      );
     } else {
       toast.error("Save still failed", { description: result.error });
     }
@@ -803,11 +840,13 @@ export function ThemeProvider({
       if (user && typeof preferencesFns.saveMyAppSettings === "function") {
         void preferencesFns.saveMyAppSettings({ data: { font: nextFont } }).catch((err) => {
           if (isAdminUnconfiguredError(err) && auth.currentUser?.uid === user.id) {
-            void setDoc(
-              doc(db, "users", user.id),
-              { id: user.id, font: nextFont, updatedAt: new Date().toISOString() },
-              { merge: true },
-            ).catch(() => undefined);
+            void firebaseData
+              .from("profiles")
+              .upsert(
+                { id: user.id, font: nextFont, updatedAt: new Date().toISOString() },
+                { onConflict: "id" },
+              )
+              .catch(() => undefined);
           }
         });
       }

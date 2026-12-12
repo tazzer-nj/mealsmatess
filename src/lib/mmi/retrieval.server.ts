@@ -1,7 +1,7 @@
 import { evaluateRecipeAllergens, preferenceScore, type FoodPreferences } from "@/lib/preferences";
 import recipes from "./retrieval-recipes.json";
 
-type RetrievalRecipe = (typeof recipes)[number];
+export type RetrievalRecipe = (typeof recipes)[number] & { time_known?: boolean };
 
 export type MmiRetrievalIntent =
   "ingredients" | "cuisine" | "time" | "recipe" | "about" | "search" | "allergen";
@@ -163,7 +163,7 @@ function fuzzyMatch(token: string, candidates: Set<string>): boolean {
   return false;
 }
 
-function extractDietaryFilters(message: string): string[] {
+export function extractDietaryFilters(message: string): string[] {
   const filters: string[] = [];
   if (/\bvegetarian\b/i.test(message)) filters.push("vegetarian");
   if (/\bvegan\b/i.test(message)) filters.push("vegan");
@@ -174,7 +174,7 @@ function extractDietaryFilters(message: string): string[] {
   return filters;
 }
 
-function extractMaxMinutes(message: string): number | null {
+export function extractMaxMinutes(message: string): number | null {
   const match = message.match(/\b(\d{1,3})\s*(?:-|\s)?\s*(?:minute|min|minutes)\b/i);
   if (!match) return null;
   const value = Number(match[1]);
@@ -208,6 +208,34 @@ function safetyFor(
   };
 }
 
+const NON_MEAL_PATTERN =
+  /\b(dessert|drink|cocktail|mocktail|smoothie|sauce|dressing|condiment|dip|spread|marinade|seasoning|syrup|jam)\b/;
+
+function mealCategoryMatches(recipe: RetrievalRecipe, meal: string): boolean {
+  const category = normalise(recipe.meal_category ?? "");
+  const isBreakfast = /\b(breakfast|brunch)\b/.test(category);
+  const isDessert = /\b(dessert|baking|sweet|pudding|cake)\b/.test(category);
+  const isMain = /\b(main|dinner|lunch|supper|entree)\b/.test(category);
+  const isSoupOrSalad = /\b(soup|salad)\b/.test(category);
+  const isSnack = /\b(snack|side)\b/.test(category);
+
+  if (meal === "breakfast" || meal === "brunch") return isBreakfast || isMain;
+  if (meal === "dessert") return isDessert;
+  if (meal === "snack") return isSnack || isDessert || isMain;
+  return isMain || isSoupOrSalad;
+}
+
+/** Time/diet-only requests need a meal, not an alphabetically convenient condiment. */
+function genericMealScore(recipe: RetrievalRecipe): number {
+  const haystack = normalise(`${recipe.name} ${recipe.meal_category ?? ""}`);
+  let score = 0;
+  if (/\b(dinner|lunch|supper|main|entree)\b/.test(haystack)) score += 3;
+  else if (/\b(breakfast|brunch)\b/.test(haystack)) score += 2;
+  else if (/\b(snack|side)\b/.test(haystack)) score += 1;
+  if (NON_MEAL_PATTERN.test(haystack)) score -= 4;
+  return score;
+}
+
 function scoreRecipe(
   recipe: RetrievalRecipe,
   message: string,
@@ -227,15 +255,28 @@ function scoreRecipe(
     return 0;
   }
 
+  const hasKnownTime =
+    recipe.time_known ?? (recipe.prep_time_minutes != null || recipe.cook_time_minutes != null);
   const totalMinutes = (recipe.prep_time_minutes ?? 0) + (recipe.cook_time_minutes ?? 0);
-  if (maxMinutes !== null && totalMinutes > maxMinutes) return 0;
+  if (maxMinutes !== null && (!hasKnownTime || totalMinutes > maxMinutes)) return 0;
 
   let score = filters.length > 0 || maxMinutes !== null ? 2 : 0;
   if (queryNormalised === nameNormalised) score += 120;
   else if (nameNormalised.length >= 4 && queryNormalised.includes(nameNormalised)) score += 80;
   else if (queryNormalised.length >= 4 && nameNormalised.includes(queryNormalised)) score += 50;
 
+  const requestedMeal = queryNormalised.match(
+    /\b(breakfast|brunch|lunch|dinner|supper|snack|dessert)\b/,
+  )?.[0];
+  if (requestedMeal) {
+    if (!mealCategoryMatches(recipe, requestedMeal)) return 0;
+    score += 4;
+  }
+
   const queryTokens = tokenise(message);
+  const asksForNonMeal = /\b(dessert|drink|cocktail|mocktail|smoothie|beverage)\b/i.test(message);
+  if (queryTokens.length === 0 && !asksForNonMeal) score += genericMealScore(recipe);
+
   const nameTokens = new Set(tokenise(recipe.name));
   const ingredientTokens = new Set(tokenise(recipe.ingredients.join(" ")));
   const cuisineTokens = new Set(tokenise(recipe.cuisine ?? ""));
@@ -279,7 +320,8 @@ export function retrieveMmiRecipes(
   return retrieveMmiRecipesScored(query, limit, context).map((entry) => entry.recipe);
 }
 
-export function retrieveMmiRecipesScored(
+export function rankMmiRecipes(
+  candidates: RetrievalRecipe[],
   query: string,
   limit = 5,
   context: MmiRetrievalContext = {},
@@ -287,7 +329,11 @@ export function retrieveMmiRecipesScored(
   const filters = extractDietaryFilters(query);
   const maxMinutes = extractMaxMinutes(query);
   const pantry = context.pantry ?? [];
-  const scored = recipes
+  const hasQueryTerms = tokenise(query).length > 0;
+  const hasConstraints = filters.length > 0 || maxMinutes !== null || pantry.length > 0;
+  if (!hasQueryTerms && !hasConstraints) return [];
+  const minimumScore = hasQueryTerms ? (hasConstraints ? 2 : 4) : 0;
+  const scored = candidates
     .map((recipe) => {
       const preferenceBonus = context.preferences
         ? Math.max(0, preferenceScore(context.preferences, recipe.name, recipe.ingredients)) / 4
@@ -300,7 +346,7 @@ export function retrieveMmiRecipesScored(
         safety: safetyFor(recipe, context.preferences),
       };
     })
-    .filter((entry) => entry.score >= (filters.length > 0 || maxMinutes !== null ? 2 : 4))
+    .filter((entry) => entry.score >= minimumScore)
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -309,6 +355,14 @@ export function retrieveMmiRecipesScored(
     );
 
   return scored.slice(0, Math.max(1, Math.min(limit, 10)));
+}
+
+export function retrieveMmiRecipesScored(
+  query: string,
+  limit = 5,
+  context: MmiRetrievalContext = {},
+): ScoredRetrievalRecipe[] {
+  return rankMmiRecipes(recipes, query, limit, context);
 }
 
 function detectIntent(message: string): MmiRetrievalIntent | "unsupported" {
@@ -339,6 +393,7 @@ function detectIntent(message: string): MmiRetrievalIntent | "unsupported" {
   if (/\b(which cuisine|what cuisine|where .* from)\b/.test(lower)) return "cuisine";
   if (/\b(how long|take to cook|cooking time|prep time)\b/.test(lower)) return "time";
   if (/\b(tell me about|what is)\b/.test(lower)) return "about";
+  if (/\bwhat should i (cook|make|eat)\b/.test(lower)) return "search";
   if (/\b(recipe|make|cook)\b/.test(lower)) return "recipe";
   return "search";
 }
@@ -348,20 +403,20 @@ function formatRecipe(recipe: RetrievalRecipe): string {
   const source = provenance?.source_name ?? "MealMate MMI recipe set";
   const verification = provenance?.human_verified ? "human-verified" : "not human-verified";
   return [
-    recipe.name,
+    `**${recipe.name}**`,
     recipe.description ?? "",
-    `Cuisine: ${recipe.cuisine ?? "not recorded"}`,
-    `Time: ${recipe.prep_time_minutes ?? "?"} min prep + ${recipe.cook_time_minutes ?? "?"} min cook`,
-    `Serves: ${recipe.servings ?? "not recorded"}`,
-    `Allergens declared: ${(recipe.allergens ?? []).join(", ") || "none declared"}`,
-    `Source: ${source} (${verification})`,
-    "Ingredients:",
+    `**Cuisine:** ${recipe.cuisine ?? "not recorded"}`,
+    `**Time:** ${recipe.prep_time_minutes ?? "?"} min prep + ${recipe.cook_time_minutes ?? "?"} min cook`,
+    `**Serves:** ${recipe.servings ?? "not recorded"}`,
+    `**Allergens declared:** ${(recipe.allergens ?? []).join(", ") || "none declared"}`,
+    `**Source:** ${source} (${verification})`,
+    "**Ingredients**",
     ...recipe.ingredients.map((ingredient) => `- ${ingredient}`),
-    "Method:",
+    "**Method**",
     ...recipe.instructions.map((step, index) => `${index + 1}. ${step}`),
   ]
     .filter(Boolean)
-    .join("\n");
+    .join("\n\n");
 }
 
 function answerAllergen(
@@ -413,6 +468,7 @@ function answerAllergen(
 export function answerMmiRetrieval(
   message: string,
   context: MmiRetrievalContext = {},
+  candidates?: RetrievalRecipe[],
 ): MmiRetrievalAnswer | null {
   const intent = detectIntent(message);
   if (intent === "unsupported") return null;
@@ -420,7 +476,9 @@ export function answerMmiRetrieval(
   // "Gluten-free" in an allergen question asks about the recipe, not a browse filter.
   const retrievalMessage =
     intent === "allergen" ? message.replace(/\b(gluten|dairy|egg|nut)[- ]free\b/gi, "$1") : message;
-  const matches = retrieveMmiRecipesScored(retrievalMessage, 5, context);
+  const matches = candidates
+    ? rankMmiRecipes(candidates, retrievalMessage, 5, context)
+    : retrieveMmiRecipesScored(retrievalMessage, 5, context);
   if (matches.length === 0) return null;
 
   if (intent === "allergen") return answerAllergen(message, matches, context);

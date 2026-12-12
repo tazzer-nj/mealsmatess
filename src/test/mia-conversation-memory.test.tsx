@@ -38,7 +38,7 @@ describe("Mia long conversations", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("keeps a bounded 16-turn context after a long back-and-forth", async () => {
+  it("keeps a bounded 8-turn context after a long back-and-forth", async () => {
     const fetchMock = vi.fn().mockImplementation(
       async () =>
         new Response(JSON.stringify({ reply: "A useful answer." }), {
@@ -71,8 +71,8 @@ describe("Mia long conversations", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(18);
     const body = JSON.parse(String(fetchMock.mock.calls.at(-1)?.[1]?.body ?? "{}"));
-    expect(body.messages).toHaveLength(33);
-    expect(body.messages[0].content).toBe("Question 2");
+    expect(body.messages).toHaveLength(17);
+    expect(body.messages[0].content).toBe("Question 10");
     expect(body.messages.at(-1).content).toBe("Question 18");
   });
 });

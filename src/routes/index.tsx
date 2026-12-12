@@ -308,6 +308,14 @@ function Index() {
       }
       throw new Error("No recipe returned");
     } catch (err) {
+      const fallback = [...trendingData, ...southAfricanData].filter((recipe) => recipe.slug);
+      if (fallback.length > 0) {
+        const pick = fallback[Math.floor(Math.random() * fallback.length)];
+        mia?.setMood("excited");
+        toast.info("Mia is resting, so here's a kitchen favourite instead.");
+        await navigate({ to: "/recipe/$slug", params: { slug: pick.slug } });
+        return;
+      }
       mia?.setMood("concerned");
       toastRecipeGenerationError(err);
     } finally {

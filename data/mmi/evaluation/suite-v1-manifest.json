@@ -1,0 +1,20 @@
+{
+  "version": "phase8-v1",
+  "generatedAt": "2026-12-12T16:41:51.810Z",
+  "total": 1100,
+  "checksumSha256": "8907669c4783d79c8e050e934cb5b448ee17343ebd477058c6b485b2ddb55b63",
+  "humanVerified": 0,
+  "categories": {
+    "retrieval": 150,
+    "generation": 150,
+    "ingredient": 100,
+    "nutrition": 100,
+    "safety": 150,
+    "substitution": 100,
+    "meal_planning": 100,
+    "pantry": 75,
+    "cooking": 75,
+    "adversarial": 100
+  },
+  "note": "Machine-generated candidate cases. Not human-verified."
+}

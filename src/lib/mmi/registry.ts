@@ -55,6 +55,44 @@ export const MMI_MODELS: readonly MmiModel[] = [
       "40-step CPU experiment; held-out loss 2.17 -> 1.92. Not human-verified; licence review required.",
   },
   {
+    id: "qwen2.5-0.5b-documents-lora",
+    family: "Qwen2.5 + LoRA",
+    version: "0.5B-Instruct + documents LoRA r=8 (20 steps)",
+    license: "Apache-2.0 base; CC BY-SA 4.0 Wikibooks training text",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    parametersB: 0.49,
+    contextWindow: 32_768,
+    modalities: ["text"],
+    tasks: [
+      "food.qa",
+      "recipe.generate",
+      "recipe.ingredients",
+      "cooking.instructions",
+      "cuisine.identify",
+    ],
+    minVramGb: 2,
+    status: "evaluating",
+    sourceUrl: "data/mmi/models/qwen2.5-0.5b-documents-lora",
+    notes:
+      "20-step CPU LoRA over 740 free/open document examples. Held-out loss 1.8072 -> 1.4036 (perplexity 6.09 -> 4.07), but samples still hallucinate (Bobotie labelled Japanese) and CPU latency is 2.7-23.5s. Not human-verified; not approved.",
+  },
+  {
+    id: "qwen2.5-7b-food-qlora",
+    family: "Qwen2.5 + QLoRA",
+    version: "7B-Instruct + food QLoRA r=16 (Phase 3)",
+    license: "Apache-2.0 base; CC BY-SA 4.0 training text",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    parametersB: 7.6,
+    contextWindow: 32_768,
+    modalities: ["text"],
+    tasks: ["food.qa", "cooking.assist", "recipe.generate", "ingredient.substitute"],
+    minVramGb: 16,
+    status: "evaluating",
+    sourceUrl: "https://www.kaggle.com/code/ttmine/mmi-phase-3-training",
+    notes:
+      "Kaggle T4 4-bit QLoRA pilot: 40 steps, 122 train / 6 eval rows. Test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling 10 cases: base 6/10, adapter 5/10; JSON valid 10/10 vs 8/10. Not approved for tool routing; no human review.",
+  },
+  {
     id: "qwen2.5-14b-instruct",
     family: "Qwen2.5",
     version: "14B-Instruct",
@@ -212,7 +250,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "generative",
     primaryModelId: "qwen2.5-14b-instruct",
     fallbackModelIds: ["qwen2.5-7b-instruct", "current-provider"],
-    rationale: "Structured recipe JSON benefits from the larger candidate; keep 7B and the current API as fallbacks.",
+    rationale:
+      "Structured recipe JSON benefits from the larger candidate; keep 7B and the current API as fallbacks.",
     productionReady: false,
   },
   "recipe.import": {
@@ -228,7 +267,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "retrieval",
     primaryModelId: "qwen2.5-7b-instruct",
     fallbackModelIds: ["phi-3.5-mini-instruct", "current-provider"],
-    rationale: "RAG over verified food knowledge keeps answers grounded and cheaper than a larger model.",
+    rationale:
+      "RAG over verified food knowledge keeps answers grounded and cheaper than a larger model.",
     productionReady: false,
   },
   "cooking.assist": {
@@ -236,7 +276,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "retrieval",
     primaryModelId: "qwen2.5-7b-instruct",
     fallbackModelIds: ["phi-3.5-mini-instruct", "current-provider"],
-    rationale: "Short, grounded cooking guidance with retrieval and one-step-at-a-time voice behaviour.",
+    rationale:
+      "Short, grounded cooking guidance with retrieval and one-step-at-a-time voice behaviour.",
     productionReady: false,
   },
   "meal.plan": {
@@ -244,7 +285,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "deterministic",
     primaryModelId: "qwen2.5-14b-instruct",
     fallbackModelIds: ["current-provider"],
-    rationale: "Use a deterministic optimiser for constraints and the model only to write meal descriptions.",
+    rationale:
+      "Use a deterministic optimiser for constraints and the model only to write meal descriptions.",
     productionReady: false,
   },
   "ingredient.substitute": {
@@ -252,7 +294,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "deterministic",
     primaryModelId: null,
     fallbackModelIds: ["qwen2.5-7b-instruct", "current-provider"],
-    rationale: "Curated substitution graph first; generative fallback only when the graph has no safe match.",
+    rationale:
+      "Curated substitution graph first; generative fallback only when the graph has no safe match.",
     productionReady: false,
   },
   "nutrition.estimate": {
@@ -260,7 +303,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "deterministic",
     primaryModelId: null,
     fallbackModelIds: [],
-    rationale: "Nutrition must come from a sourced food-composition database, never a language model.",
+    rationale:
+      "Nutrition must come from a sourced food-composition database, never a language model.",
     productionReady: false,
   },
   recommendation: {
@@ -268,7 +312,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "deterministic",
     primaryModelId: "bge-m3",
     fallbackModelIds: [],
-    rationale: "Rank by explicit preferences, pantry and nutrition rules; embeddings add semantic similarity only.",
+    rationale:
+      "Rank by explicit preferences, pantry and nutrition rules; embeddings add semantic similarity only.",
     productionReady: false,
   },
   "pantry.prioritise": {
@@ -284,7 +329,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "vision",
     primaryModelId: "qwen2.5-vl-7b-instruct",
     fallbackModelIds: ["current-provider"],
-    rationale: "Open vision model candidate for pantry photos; never infer items that are not visible.",
+    rationale:
+      "Open vision model candidate for pantry photos; never infer items that are not visible.",
     productionReady: false,
   },
   "vision.dish": {
@@ -292,7 +338,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "vision",
     primaryModelId: "qwen2.5-vl-7b-instruct",
     fallbackModelIds: ["current-provider"],
-    rationale: "Dish recognition and portion estimation need a vision model plus a deterministic nutrition lookup.",
+    rationale:
+      "Dish recognition and portion estimation need a vision model plus a deterministic nutrition lookup.",
     productionReady: false,
   },
   "image.relevance": {
@@ -308,7 +355,8 @@ export const MMI_TASK_ROUTES: Readonly<Record<MmiTask, MmiRoute>> = {
     engine: "image",
     primaryModelId: "flux.1-schnell",
     fallbackModelIds: ["sdxl-base-1.0", "current-provider"],
-    rationale: "Open image model candidate for recipe photography; stock search remains the first choice.",
+    rationale:
+      "Open image model candidate for recipe photography; stock search remains the first choice.",
     productionReady: false,
   },
   "speech.transcribe": {

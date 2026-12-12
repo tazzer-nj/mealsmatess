@@ -18,7 +18,8 @@ export function validateDatasetRecord(record: MmiDatasetRecord): string[] {
   const errors: string[] = [];
   if (!record.id.trim()) errors.push("id is required");
   if (!record.kind) errors.push("kind is required");
-  if (!record.payload || typeof record.payload !== "object") errors.push("payload must be an object");
+  if (!record.payload || typeof record.payload !== "object")
+    errors.push("payload must be an object");
   if (!record.source?.name?.trim()) errors.push("source.name is required");
   if (!/^https:\/\//i.test(record.source?.url ?? "")) errors.push("source.url must be https");
   if (!ALLOWED_LICENSES.has(record.source?.license ?? "")) {
@@ -27,7 +28,8 @@ export function validateDatasetRecord(record: MmiDatasetRecord): string[] {
   if (!CHECKSUM.test(record.source?.checksumSha256 ?? "")) {
     errors.push("source.checksumSha256 must be a 64-character SHA-256 digest");
   }
-  if (!ISO_DATE.test(record.source?.retrievedAt ?? "")) errors.push("source.retrievedAt is invalid");
+  if (!ISO_DATE.test(record.source?.retrievedAt ?? ""))
+    errors.push("source.retrievedAt is invalid");
   if (!ISO_DATE.test(record.createdAt ?? "")) errors.push("createdAt is invalid");
   if (record.provenance === "ai-generated" && record.validation.status !== "human-verified") {
     errors.push("AI-generated records must be human-verified before use");
@@ -42,7 +44,9 @@ export function validateDatasetRecord(record: MmiDatasetRecord): string[] {
 }
 
 export function canUseForTraining(record: MmiDatasetRecord): boolean {
-  return validateDatasetRecord(record).length === 0 && record.validation.status === "human-verified";
+  return (
+    validateDatasetRecord(record).length === 0 && record.validation.status === "human-verified"
+  );
 }
 
 export function assertTrainingSafe(records: MmiDatasetRecord[]): void {
@@ -60,9 +64,7 @@ export function assertTrainingSafe(records: MmiDatasetRecord[]): void {
 export function datasetReadiness(records: MmiDatasetRecord[]) {
   const total = records.length;
   const humanVerified = records.filter((record) => record.validation.status === "human-verified");
-  const machineChecked = records.filter(
-    (record) => record.validation.status === "machine-checked",
-  );
+  const machineChecked = records.filter((record) => record.validation.status === "machine-checked");
   const rejected = records.filter((record) => record.validation.status === "rejected");
   return {
     total,

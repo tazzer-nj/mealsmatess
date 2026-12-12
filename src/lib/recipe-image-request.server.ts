@@ -73,9 +73,11 @@ export function requestRecipeImage(userId: string, recipeId: string): Promise<Im
         if (images.configuredProviders().length === 0) throw error;
         const result = await images.findBestImage(recipe);
         if (!result.best || !result.query) throw error;
-        await images.saveImage(recipeId, result.best, result.query, { signature });
+        const savedUrl = await images.saveImage(recipeId, result.best, result.query, {
+          signature,
+        });
         return {
-          imageUrl: result.best.url,
+          imageUrl: savedUrl || result.best.url,
           source: result.best.provider,
           confidence: result.best.score ?? null,
           searched: true,

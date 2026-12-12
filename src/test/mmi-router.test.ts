@@ -10,6 +10,7 @@ describe("MMI central router", () => {
     expect(classifyMmiTask("Can I replace the eggs?")).toBe("ingredient.substitute");
     expect(classifyMmiTask("Create a seven-day dinner plan")).toBe("meal.plan");
     expect(classifyMmiTask("What can I cook with spinach and rice?")).toBe("pantry.prioritise");
+    expect(classifyMmiTask("What can I make with chicken and rice?")).toBe("pantry.prioritise");
     expect(classifyMmiTask("How do I stop my sauce burning?")).toBe("cooking.troubleshoot");
     expect(classifyMmiTask("Can I freeze bobotie?")).toBe("food.safety");
     expect(classifyMmiTask("What wine goes with bobotie?")).toBe("mia.conversation");
@@ -42,6 +43,21 @@ describe("MMI central router", () => {
     expect(result.reply).toContain("beef mince");
   });
 
+  it("answers a generic pantry question without waiting for the parent model", () => {
+    const result = routeMmiRequest("What can I cook with my pantry?");
+    expect(result.task).toBe("pantry.prioritise");
+    expect(result.intercept).toBe(true);
+    expect(result.status).toBe("answered");
+    expect(result.engine).toBe("deterministic");
+    expect(result.reply).toContain("Pantry");
+  });
+
+  it("still searches named ingredients when the saved pantry is empty", () => {
+    const result = routeMmiRequest("What can I cook with spinach and rice?");
+    expect(result.task).toBe("pantry.prioritise");
+    expect(result.reply).not.toContain("I can't see any pantry items");
+  });
+
   it("does not intercept unsupported or generative tasks", () => {
     for (const message of [
       "How many calories are in bobotie?",
@@ -62,6 +78,14 @@ describe("MMI central router", () => {
     expect(result.task).toBe("food.safety");
     expect(result.reply).toContain("-18");
     expect(result.citations[0]).toContain("fsis.usda.gov");
+  });
+
+  it("prefers a specific storage FAQ over generic food-safety advice", () => {
+    const result = routeMmiRequest("How should I store avocados?");
+    expect(result.task).toBe("food.safety");
+    expect(result.intercept).toBe(true);
+    expect(result.reply).toContain("room temperature");
+    expect(result.reply).toContain("cut avocado");
   });
 
   it("blocks unsafe recommendations instead of returning a recipe", () => {

@@ -1,3 +1,7 @@
+import { withTimeout } from "@/lib/async-timeout";
+
+const ACCESS_LOOKUP_TIMEOUT_MS = 4_000;
+
 export async function authenticateApiRequest(
   request: Request,
   options?: { allowFreeTier?: boolean },
@@ -69,16 +73,20 @@ export async function authenticateApiRequest(
       let access;
       try {
         const { verifyAccountAccess } = await import("@/server/revenuecat");
-        access = await verifyAccountAccess(
-          userId,
-          undefined,
-          claims as {
-            email?: string | null;
-            admin?: unknown;
-            isAdmin?: unknown;
-            role?: unknown;
-            whopUserId?: string | null;
-          },
+        access = await withTimeout(
+          verifyAccountAccess(
+            userId,
+            undefined,
+            claims as {
+              email?: string | null;
+              admin?: unknown;
+              isAdmin?: unknown;
+              role?: unknown;
+              whopUserId?: string | null;
+            },
+          ),
+          ACCESS_LOOKUP_TIMEOUT_MS,
+          "Subscription lookup timed out.",
         );
       } catch (error) {
         console.warn(
@@ -110,18 +118,26 @@ export async function authenticateApiRequest(
         claims?.["role"],
       );
       if (hasRelevantClaims) {
-        await requireActivePremium(
-          userId,
-          claims as {
-            email?: string | null;
-            admin?: unknown;
-            isAdmin?: unknown;
-            role?: unknown;
-            whopUserId?: string | null;
-          },
+        await withTimeout(
+          requireActivePremium(
+            userId,
+            claims as {
+              email?: string | null;
+              admin?: unknown;
+              isAdmin?: unknown;
+              role?: unknown;
+              whopUserId?: string | null;
+            },
+          ),
+          ACCESS_LOOKUP_TIMEOUT_MS,
+          "Subscription verification timed out.",
         );
       } else {
-        await requireActivePremium(userId);
+        await withTimeout(
+          requireActivePremium(userId),
+          ACCESS_LOOKUP_TIMEOUT_MS,
+          "Subscription verification timed out.",
+        );
       }
     } catch (error) {
       return {

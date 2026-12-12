@@ -1,5 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 
 export type PlannerTemplateSlot = {
   dayIndex: number; // 0 = Monday .. 6 = Sunday
@@ -19,10 +18,10 @@ export type PlannerTemplate = {
 };
 
 export async function listPlannerTemplates(userId: string): Promise<PlannerTemplate[]> {
-  const snap = await getDocs(collection(db, "users", userId, "plannerTemplates"));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }) as PlannerTemplate)
-    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+  const { data } = await firebaseData.from("planner_templates").select("*");
+  return ((Array.isArray(data) ? data : []) as PlannerTemplate[]).sort((a, b) =>
+    (b.updated_at ?? "").localeCompare(a.updated_at ?? ""),
+  );
 }
 
 export async function savePlannerTemplate(params: {
@@ -40,10 +39,13 @@ export async function savePlannerTemplate(params: {
     created_at: now,
     updated_at: now,
   };
-  await setDoc(doc(db, "users", params.userId, "plannerTemplates", id), payload);
+  const { error } = await firebaseData
+    .from("planner_templates")
+    .upsert(payload, { onConflict: "id" });
+  if (error) throw error;
   return payload;
 }
 
 export async function deletePlannerTemplate(userId: string, templateId: string) {
-  await deleteDoc(doc(db, "users", userId, "plannerTemplates", templateId));
+  await firebaseData.from("planner_templates").deleteById(templateId);
 }

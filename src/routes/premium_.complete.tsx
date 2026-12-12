@@ -8,7 +8,7 @@ import { verifyWhopCheckoutCompletion } from "@/lib/whop-client";
 import { withTimeout } from "@/lib/async-timeout";
 import { MealMateLogo } from "@/components/mealmate-logo";
 
-export const Route = createFileRoute("/premium/complete")({
+export const Route = createFileRoute("/premium_/complete")({
   head: () => ({ meta: [{ title: "Checkout Status | MealMate Premium" }] }),
   validateSearch: (s: Record<string, unknown>): { status?: string; payment?: string } => ({
     status: typeof s["status"] === "string" ? s["status"] : undefined,

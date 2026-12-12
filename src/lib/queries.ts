@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { collection, getDocs, getDoc, doc, limit, orderBy, query, where } from "firebase/firestore";
-import { auth, db, handleFirestoreError, OperationType } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 
 import { listRecipeCatalog, getRecipeCatalogEntry } from "@/lib/recipe-catalog.functions";
 export type FirestoreRecord = Record<string, any> & {
@@ -78,14 +78,25 @@ export type PantryRecord = FirestoreRecord & {
 };
 
 const list = async (
-  collectionName: string,
-  constraints: Parameters<typeof query>[1][] = [],
+  table: string,
+  options: { order?: { field: string; ascending?: boolean }; limit?: number } = {},
 ): Promise<FirestoreRecord[]> => {
   try {
-    const snapshot = await getDocs(query(collection(db, collectionName), ...constraints));
-    return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+    let builder = firebaseData.from(table).select("*");
+    if (options.order) {
+      builder = builder.order(options.order.field, {
+        ascending: options.order.ascending !== false,
+      });
+    }
+    if (options.limit != null) builder = builder.limit(options.limit);
+    const { data, error } = await builder;
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, collectionName);
+    console.error("[data] List failed", {
+      table,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return [];
   }
 };
@@ -126,9 +137,11 @@ export const southAfricanFavoritesQuery = () =>
 
 export const recipesByCategoryQuery = (category: string | undefined, search = "") =>
   queryOptions({
-    queryKey: ["recipes", "category", category ?? "all", search.trim().toLowerCase()],
+    queryKey: ["recipes", "category", "v3", category ?? "all", search.trim().toLowerCase()],
     queryFn: async () => {
-      const rows = await listRecipeCatalog({ data: { category, search } });
+      const rows = await listRecipeCatalog({
+        data: { category, search, limit: 5000, summary: true },
+      });
       return Array.isArray(rows) ? rows : [];
     },
     ...defaultSWROptions,
@@ -136,7 +149,7 @@ export const recipesByCategoryQuery = (category: string | undefined, search = ""
 
 export const recipeBySlugQuery = (slug: string) =>
   queryOptions({
-    queryKey: ["recipe", slug],
+    queryKey: ["recipe", "v2", slug],
     queryFn: () => getRecipeCatalogEntry({ data: { slug } }),
     ...defaultSWROptions,
   });
@@ -170,10 +183,12 @@ async function hydrateLinkedRecipes<
     await Promise.all(
       toFetch.map(async (id) => {
         try {
-          const snap = await getDoc(doc(db, "recipes", id));
-          if (snap.exists()) {
-            resolved.set(id, { id: snap.id, ...snap.data() } as unknown as RecipeRecord);
-          }
+          const { data } = await firebaseData
+            .from("recipes")
+            .select("*")
+            .eq("id", id)
+            .maybeSingle();
+          if (data) resolved.set(id, data as unknown as RecipeRecord);
         } catch {
           // Ignore individual missing/inaccessible recipe reads
         }
@@ -194,9 +209,9 @@ export const myFavoritesQuery = () =>
     queryFn: async (): Promise<FavoriteRecord[]> => {
       const user = auth.currentUser;
       if (!user) return [];
-      const rows = (await list(`users/${user.uid}/favorites`, [
-        orderBy("created_at", "desc"),
-      ])) as FavoriteRecord[];
+      const rows = (await list("favorites", {
+        order: { field: "created_at", ascending: false },
+      })) as FavoriteRecord[];
       return hydrateLinkedRecipes(Array.isArray(rows) ? rows : []);
     },
     ...defaultSWROptions,
@@ -207,9 +222,9 @@ export const myGroceryQuery = () =>
     queryKey: ["grocery"],
     queryFn: async (): Promise<GroceryRecord[]> =>
       auth.currentUser
-        ? ((await list(`users/${auth.currentUser.uid}/grocery`, [
-            orderBy("created_at", "desc"),
-          ])) as GroceryRecord[])
+        ? ((await list("grocery_items", {
+            order: { field: "created_at", ascending: false },
+          })) as GroceryRecord[])
         : [],
     ...defaultSWROptions,
   });
@@ -219,9 +234,9 @@ export const myPantryQuery = () =>
     queryKey: ["pantry"],
     queryFn: async (): Promise<PantryRecord[]> =>
       auth.currentUser
-        ? (((await list(`users/${auth.currentUser.uid}/pantry`, [
-            orderBy("created_at", "desc"),
-          ])) as PantryRecord[]) ?? [])
+        ? (((await list("pantry_items", {
+            order: { field: "created_at", ascending: false },
+          })) as PantryRecord[]) ?? [])
         : [],
     ...defaultSWROptions,
   });
@@ -231,12 +246,15 @@ export const myPlannerQuery = (fromISO: string, toISO: string) =>
     queryKey: ["planner", fromISO, toISO],
     queryFn: async (): Promise<MealPlanRecord[]> => {
       if (!auth.currentUser) return [];
-      const rows = (await list(`users/${auth.currentUser.uid}/mealPlans`, [
-        where("plan_date", ">=", fromISO),
-        where("plan_date", "<=", toISO),
-        orderBy("plan_date"),
-      ])) as MealPlanRecord[];
-      return hydrateLinkedRecipes(Array.isArray(rows) ? rows : []);
+      const { data, error } = await firebaseData
+        .from("meal_plans")
+        .select("*")
+        .gte("plan_date", fromISO)
+        .lte("plan_date", toISO)
+        .order("plan_date");
+      if (error) throw error;
+      const rows = (Array.isArray(data) ? data : []) as MealPlanRecord[];
+      return hydrateLinkedRecipes(rows);
     },
     ...defaultSWROptions,
   });
@@ -251,10 +269,14 @@ export const myProfileQuery = () =>
     } | null> => {
       const user = auth.currentUser;
       if (!user) return null;
-      const profile = await getDoc(doc(db, "users", user.uid));
+      const { data: profile } = await firebaseData
+        .from("profiles")
+        .select("*")
+        .eq("id", user.uid)
+        .maybeSingle();
       return {
         user,
-        profile: profile.exists() ? { id: profile.id, ...profile.data() } : null,
+        profile: profile ?? null,
         roles: [],
       };
     },
@@ -264,6 +286,10 @@ export const myProfileQuery = () =>
 export const announcementsQuery = () =>
   queryOptions({
     queryKey: ["announcements"],
-    queryFn: () => list("announcements", [orderBy("created_at", "desc"), limit(10)]),
+    queryFn: () =>
+      list("announcements", {
+        order: { field: "created_at", ascending: false },
+        limit: 10,
+      }),
     ...defaultSWROptions,
   });

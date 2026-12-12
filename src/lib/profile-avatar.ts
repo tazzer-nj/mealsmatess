@@ -1,7 +1,7 @@
 import { updateProfile } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { auth, db, storage } from "@/lib/firebase";
+import { auth, storage } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import mealmateChef from "@/assets/mealmate-chef.webp";
 
 const LEGACY_CHEF_AVATAR = /^\/assets\/mealmate-chef-[^/]+\.(?:png|webp)(?:\?.*)?$/i;
@@ -64,9 +64,13 @@ export async function fetchFirestoreProfileOverride(
 ): Promise<ProfileOverride | null> {
   if (!userId) return null;
   try {
-    const snap = await getDoc(doc(db, "users", userId));
-    if (!snap.exists()) return null;
-    const data = snap.data() as { displayName?: unknown; photoURL?: unknown };
+    const { data: row } = await firebaseData
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!row) return null;
+    const data = row as { displayName?: unknown; photoURL?: unknown };
     const override: ProfileOverride = {};
     if (typeof data.displayName === "string" || data.displayName === null) {
       override.displayName = data.displayName;
@@ -267,16 +271,16 @@ export async function saveUserProfile(input: {
     }
 
     const nowIso = new Date().toISOString();
-    await setDoc(
-      doc(db, "users", currentUser.uid),
+    const { error } = await firebaseData.from("profiles").upsert(
       {
         id: currentUser.uid,
         displayName: nextDisplayName ?? "",
         photoURL: nextPhotoURL ?? "",
         updatedAt: nowIso,
       },
-      { merge: true },
+      { onConflict: "id" },
     );
+    if (error) throw error;
   } else {
     const { saveMyAccountSettings } = await import("@/lib/account.functions");
     await saveMyAccountSettings({

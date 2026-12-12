@@ -69,3 +69,7 @@ Artifacts:
 - `data/mmi/results/loss-pilot-lora-test.json`
 - `data/mmi/results/pilot-base-64tok-cpu.json`
 - `data/mmi/results/pilot-lora-64tok-cpu.json`
+
+## Later GPU run
+
+The Phase 3 Kaggle T4 QLoRA run is separate from this CPU pilot. It used Qwen2.5-7B-Instruct, 40 steps and 122 train rows. Test loss fell from 2.4334 to 1.3895. It is still experimental and not promotion eligible. See `docs/mmi/phase3-qlora-report.md` and `data/mmi/results/phase3-kaggle-7b-qlora.json`.

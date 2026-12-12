@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   scan: vi.fn(),
   destination: vi.fn(),
   insertFavorite: vi.fn(),
+  catalog: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -45,6 +46,13 @@ vi.mock("@/lib/ai.functions", () => ({
 
 vi.mock("@/lib/recipe-catalog.functions", () => ({
   getRecipeCatalogEntry: mocks.getRecipe,
+}));
+
+vi.mock("@/lib/queries", () => ({
+  recipesByCategoryQuery: (category: string | undefined, search: string) => ({
+    queryKey: ["test-catalog", category ?? "all", search],
+    queryFn: () => mocks.catalog(category, search),
+  }),
 }));
 
 vi.mock("@/lib/analytics-events", () => ({
@@ -123,6 +131,7 @@ beforeEach(async () => {
     cached: false,
   });
   mocks.getRecipe.mockResolvedValue(generatedRecipe);
+  mocks.catalog.mockResolvedValue([]);
   mocks.scan.mockResolvedValue([]);
   mocks.destination.mockResolvedValue("/premium?onboarding=1");
   mocks.insertFavorite.mockResolvedValue({ error: null, data: [{ id: "fav-1" }] });
@@ -270,6 +279,32 @@ describe("three-step onboarding experience", () => {
       /couldn't finish|temporarily unavailable/i,
     );
     expect(screen.getByRole("button", { name: /Try Mia again/i })).toBeInTheDocument();
+  });
+
+  it("falls back to a catalog recipe when Mia is unavailable", async () => {
+    mocks.generateRecipe.mockRejectedValueOnce(new Error("Mia is temporarily unavailable."));
+    mocks.catalog.mockResolvedValue([{ slug: "catalog-chicken-rice" }]);
+    mocks.getRecipe.mockResolvedValue({
+      ...generatedRecipe,
+      slug: "catalog-chicken-rice",
+      name: "Catalog Chicken Rice",
+    });
+    renderWithQuery(<Page />);
+
+    await screen.findByRole("heading", { name: "What's your biggest struggle with food?" });
+    fireEvent.click(screen.getByRole("button", { name: /Waste less food/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+    await screen.findByRole("heading", { name: "How many home-cooked meals a week?" });
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+    await screen.findByRole("heading", { name: "Let's make something delicious." });
+    for (const name of ["+ chicken", "+ rice", "+ tomatoes"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Find my recipe/i }));
+
+    await screen.findByRole("heading", { name: "Catalog Chicken Rice" });
+    expect(screen.getByText("A MealMate kitchen favourite")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("resumes a saved step and selections", async () => {

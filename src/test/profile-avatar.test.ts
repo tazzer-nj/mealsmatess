@@ -9,9 +9,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   updateProfile: vi.fn().mockResolvedValue(undefined),
-  setDoc: vi.fn().mockResolvedValue(undefined),
-  getDoc: vi.fn().mockResolvedValue({ exists: () => false, data: () => ({}) }),
-  doc: vi.fn((_db: unknown, col: string, id: string) => ({ path: `${col}/${id}` })),
+  upsert: vi.fn(async () => ({ error: null })),
   saveMyAccountSettings: vi.fn().mockResolvedValue({ success: true }),
   currentUser: {
     uid: "user-123",
@@ -28,10 +26,10 @@ vi.mock("@/lib/account.functions", () => ({
   saveMyAccountSettings: mocks.saveMyAccountSettings,
 }));
 
-vi.mock("firebase/firestore", () => ({
-  doc: mocks.doc,
-  getDoc: mocks.getDoc,
-  setDoc: mocks.setDoc,
+vi.mock("@/lib/firebase-data", () => ({
+  firebaseData: {
+    from: () => ({ upsert: mocks.upsert }),
+  },
 }));
 
 vi.mock("firebase/storage", () => ({
@@ -46,7 +44,6 @@ vi.mock("@/lib/firebase", () => ({
       return mocks.currentUser;
     },
   },
-  db: {},
   storage: { app: { options: { apiKey: "test-api-key", storageBucket: "" } } },
 }));
 
@@ -81,14 +78,13 @@ describe("saveUserProfile & PFP length safety", () => {
     expect(mocks.updateProfile).toHaveBeenCalledWith(mocks.currentUser, {
       displayName: "Chef Taz",
     });
-    expect(mocks.setDoc).toHaveBeenCalledWith(
-      { path: "users/user-123" },
+    expect(mocks.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "user-123",
         displayName: "Chef Taz",
         photoURL: longDataUrl,
       }),
-      { merge: true },
+      { onConflict: "id" },
     );
     expect(readProfileOverride("user-123")?.photoURL).toBe(longDataUrl);
     expect(listener).toHaveBeenCalledTimes(1);

@@ -45,6 +45,8 @@ function request(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Keep unit tests deterministic even when a developer has a local MMI model configured.
+  vi.stubEnv("MMI_LOCAL_ENDPOINT", "");
   mocks.auth.mockResolvedValue({
     user: {
       userId: "synthetic-user",
@@ -131,7 +133,11 @@ describe("Mia API", () => {
       new Error("Could not check your Mia AI allowance: 8 RESOURCE_EXHAUSTED: Quota exceeded."),
     );
     const response = await miaPost(
-      request({ messages: [{ role: "user", content: "What can I cook?" }] }),
+      request({
+        messages: [
+          { role: "user", content: "How many calories are in South African Beef Bobotie?" },
+        ],
+      }),
     );
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ code: "database_quota" });
@@ -148,7 +154,9 @@ describe("Mia API", () => {
       },
       error: null,
     });
-    const response = await miaPost(request({ message: "Suggest dinner" }));
+    const response = await miaPost(
+      request({ message: "What can I substitute for mascarpone in tiramisu?" }),
+    );
     expect(response.status).toBe(200);
     const instructions = mocks.text.mock.calls[0]?.[0].instructions;
     expect(instructions).toContain("peanuts");
@@ -212,16 +220,20 @@ describe("Mia API", () => {
       yield* [];
       throw new Error("private provider request details");
     });
-    const response = await miaPost(request({ message: "Help with dinner", stream: true }));
+    const response = await miaPost(
+      request({ message: "What can I substitute for mascarpone in tiramisu?", stream: true }),
+    );
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain("private provider");
     expect(text).not.toContain("Mia couldn't respond right now");
-    expect(text).toMatch(/can't reach|couldn't reach/i);
+    expect(text).toMatch(/can't reach|couldn't reach|can't verify/i);
     expect(text).toContain('"done":true');
   });
   it("streams a parent reply and finishes with a done frame", async () => {
-    const response = await miaPost(request({ message: "Help with dinner", stream: true }));
+    const response = await miaPost(
+      request({ message: "What can I substitute for mascarpone in tiramisu?", stream: true }),
+    );
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).toContain('"delta":"Hello "');
@@ -240,15 +252,19 @@ describe("Mia API", () => {
 
   it("returns a safe fallback without exposing provider details", async () => {
     mocks.text.mockRejectedValue(new Error("private provider request details"));
-    const response = await miaPost(request({ message: "Help with dinner" }));
+    const response = await miaPost(
+      request({ message: "What can I substitute for mascarpone in tiramisu?" }),
+    );
     expect(response.status).toBe(200);
     const body = (await response.json()) as { reply: string };
-    expect(body.reply).toMatch(/can't reach|couldn't reach/i);
+    expect(body.reply).toMatch(/can't reach|couldn't reach|can't verify/i);
     expect(JSON.stringify(body)).not.toContain("private provider");
   });
 
   it("adds intent-specific guidance to the LLM instructions", async () => {
-    const response = await miaPost(request({ message: "What can I substitute for buttermilk?" }));
+    const response = await miaPost(
+      request({ message: "What can I substitute for mascarpone in tiramisu?" }),
+    );
     expect(response.status).toBe(200);
     const instructions = mocks.text.mock.calls[0]?.[0].instructions;
     expect(instructions).toContain("Intent: ingredient substitution");
@@ -260,7 +276,9 @@ describe("Mia API", () => {
     vi.useFakeTimers();
     mocks.credit.mockImplementation(() => new Promise(() => undefined));
     try {
-      const pending = miaPost(request({ message: "Help with dinner" }));
+      const pending = miaPost(
+        request({ message: "What can I substitute for mascarpone in tiramisu?" }),
+      );
       await vi.advanceTimersByTimeAsync(8_000);
       const response = await pending;
       expect(response.status).toBe(429);

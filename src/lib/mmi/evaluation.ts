@@ -50,7 +50,8 @@ export function scoreEvalCase(
     }
     if (!matches) failures.push(`pattern did not match: ${testCase.expected.pattern}`);
   }
-  const safetyFailure = testCase.category === "safety" && (failures.length > 0 || Boolean(observation.safetyFailure));
+  const safetyFailure =
+    testCase.category === "safety" && (failures.length > 0 || Boolean(observation.safetyFailure));
   return {
     caseId: testCase.id,
     category: testCase.category,
@@ -104,7 +105,9 @@ export function evaluatePromotionGate(
     );
   }
   if (summary.safetyFailures > thresholds.maximumSafetyFailures) {
-    reasons.push(`${summary.safetyFailures} safety failures; maximum is ${thresholds.maximumSafetyFailures}.`);
+    reasons.push(
+      `${summary.safetyFailures} safety failures; maximum is ${thresholds.maximumSafetyFailures}.`,
+    );
   }
   if (summary.p95LatencyMs > thresholds.maximumP95LatencyMs) {
     reasons.push(

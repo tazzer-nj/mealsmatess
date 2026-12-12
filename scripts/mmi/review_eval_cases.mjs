@@ -71,4 +71,6 @@ try {
 }
 
 const verified = rows.filter((row) => row.reviewStatus === "human-verified").length;
-console.log(`\nApproved ${approved}; rejected ${rejected}; verified total ${verified}/${rows.length}.`);
+console.log(
+  `\nApproved ${approved}; rejected ${rejected}; verified total ${verified}/${rows.length}.`,
+);
