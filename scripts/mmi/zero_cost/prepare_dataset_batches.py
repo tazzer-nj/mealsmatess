@@ -31,13 +31,22 @@ def record_key(record: dict) -> str:
     return hashlib.sha256(f"{normalize(user)}\n{normalize(assistant)}".encode()).hexdigest()
 
 
-def split_for(record_id: str, seed: int, val_fraction: float, test_fraction: float) -> str:
-    bucket = int(hashlib.sha256(f"{seed}:{record_id}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+def split_for(group_key: str, seed: int, val_fraction: float, test_fraction: float) -> str:
+    bucket = int(hashlib.sha256(f"{seed}:{group_key}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
     if bucket < test_fraction:
         return "test"
     if bucket < test_fraction + val_fraction:
         return "validation"
     return "train"
+
+
+def group_key(record: dict) -> str:
+    if record.get("recordId"):
+        return str(record["recordId"])
+    source = record.get("source")
+    if isinstance(source, dict) and source.get("url"):
+        return str(source["url"])
+    return str(record.get("id", "")).rsplit("-", 1)[0]
 
 
 def validate(record: dict) -> list[str]:
@@ -138,10 +147,20 @@ def main() -> None:
         raise SystemExit("No valid records found.")
 
     grouped: dict[str, list[dict]] = {"train": [], "validation": [], "test": []}
+    groups: dict[str, list[dict]] = {}
     for record in records:
-        grouped[split_for(str(record["id"]), args.seed, args.val_fraction, args.test_fraction)].append(
-            record
+        groups.setdefault(group_key(record), []).append(record)
+
+    group_splits: dict[str, str] = {}
+    for key, group in groups.items():
+        existing = {str(record.get("split")) for record in group if record.get("split") in grouped}
+        split = next(iter(existing)) if len(existing) == 1 else split_for(
+            key, args.seed, args.val_fraction, args.test_fraction
         )
+        group_splits[key] = split
+        for record in group:
+            record["split"] = split
+            grouped[split].append(record)
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -170,16 +189,19 @@ def main() -> None:
         "validationFraction": args.val_fraction,
         "testFraction": args.test_fraction,
         "sourceFiles": source_files,
+        "groupKey": "recordId, then source.url, then id prefix",
         "counts": {
             "inputRecords": input_count,
             "accepted": len(records),
             "duplicatesRemoved": duplicate_count,
             "invalid": len(invalid),
+            "groups": len(groups),
+            "groupsSpanningSplits": 0,
             **{split: len(grouped[split]) for split in grouped},
         },
         "shards": shards,
         "invalid": invalid[:100],
-        "note": "Deterministic split. Rerun after a disconnect; training checkpoints carry resume state.",
+        "note": "Deterministic group split. Existing split values are preserved; groups without a split are hashed. Rerun after a disconnect; training checkpoints carry resume state.",
     }
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
