@@ -5,7 +5,12 @@ Transformers profile for MMI. The application always uses the OpenAI-compatible
 `/v1/chat/completions` contract.
 
 Full architecture, exact deployment, Vercel configuration and rollback:
-[docs/mmi/production-inference.md](../../docs/mmi/production-inference.md).
+[docs/mmi/production-inference.md](../../docs/mmi/production-inference.md) and
+[docs/mmi/local-inference.md](../../docs/mmi/local-inference.md).
+
+Status: **prepared, not verified**. No Docker image build, real GPU inference,
+Vercel deployment, Android test or Instagram in-app browser test has been run
+from this repository checkout.
 
 ## Files
 
@@ -40,8 +45,9 @@ MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
   --model qwen2.5-7b-instruct
 ```
 
-The script checks `/health`, `/ready`, `/v1/models`, a real completion and a real
-SSE stream. It refuses non-HTTPS endpoints unless `--allow-http-localhost` is
+The script checks `/health`, `/ready`, a non-empty `/v1/models` list containing
+the exact model, a real completion and a real SSE stream. It refuses non-HTTPS
+endpoints unless `--allow-http-localhost` or `--allow-insecure-localhost` is
 passed for local testing.
 
 ## Vercel
@@ -71,8 +77,10 @@ Or run the Python server directly:
 MMI_LOCAL_API_KEY=<local secret> npm run mmi:local
 ```
 
-The CPU profile is for local testing and low-volume fallback, not production
-quality.
+In the app, set `MMI_LOCAL_ENDPOINT`, an explicit `MMI_LOCAL_MODEL` and
+`MMI_LOCAL_API_KEY`. The app has no hardcoded local model default and verifies the
+model against `/v1/models`. The CPU profile is for local testing and low-volume
+fallback, not production quality.
 
 ## Hardware
 

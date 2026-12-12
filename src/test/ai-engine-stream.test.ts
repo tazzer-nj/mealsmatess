@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamAiText } from "@/lib/ai-engine.server";
+import { clearServedModelCache } from "@/lib/mmi/local-endpoint.server";
 
 function sseResponse(chunks: string[]): Response {
   const encoder = new TextEncoder();
@@ -17,6 +18,7 @@ function sseResponse(chunks: string[]): Response {
 }
 
 afterEach(() => {
+  clearServedModelCache();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -39,7 +41,8 @@ describe("open-source streaming", () => {
     }
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
+      .mockResolvedValueOnce(Response.json({ data: [{ id: "qwen2.5-7b-instruct" }] }))
+      .mockResolvedValueOnce(
         sseResponse([
           'data: {"choices":[{"delta":{"content":"Miso "}}]}\n\n',
           'data: {"choices":[{"delta":{"content":"soup."}}]}\n\n',
@@ -57,8 +60,8 @@ describe("open-source streaming", () => {
     }
 
     expect(reply).toBe("Miso soup.");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0]!;
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [, init] = fetchMock.mock.calls[1]!;
     expect((init?.headers as Record<string, string>)["Authorization"]).toBe("Bearer test-key");
     expect(JSON.parse(String(init?.body)).stream).toBe(true);
   });

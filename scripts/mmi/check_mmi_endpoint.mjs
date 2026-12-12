@@ -9,7 +9,7 @@
  * The script never prints the API key. It checks health, readiness, model
  * listing, one real chat completion and one real SSE stream. Exit code 0 means
  * all required checks passed. Remote endpoints must use HTTPS; pass
- * --allow-http-localhost only for local tests.
+ * --allow-http-localhost (or --allow-insecure-localhost) only for local tests.
  */
 const args = process.argv.slice(2);
 const value = (name, fallback) => {
@@ -17,12 +17,15 @@ const value = (name, fallback) => {
   return index >= 0 ? args[index + 1] : fallback;
 };
 
-const baseUrl = String(value("--base-url", process.env.MMI_BASE_URL ?? "")).replace(/\/+$/, "");
+const baseUrl = String(value("--base-url", process.env.MMI_BASE_URL ?? ""))
+  .replace(/\/+$/, "")
+  .replace(/\/chat\/completions$/, "");
 const model = String(value("--model", process.env.MMI_MODEL ?? "")).trim();
 const apiKey = (process.env.MMI_API_KEY ?? process.env.OPEN_SOURCE_AI_API_KEY ?? "").trim();
 const timeoutMs = Number(value("--timeout-ms", "30000"));
 const output = value("--output", "");
-const allowHttpLocalhost = args.includes("--allow-http-localhost");
+const allowHttpLocalhost =
+  args.includes("--allow-http-localhost") || args.includes("--allow-insecure-localhost");
 const skipStream = args.includes("--skip-stream");
 
 if (!baseUrl) {
@@ -44,7 +47,7 @@ const origin = (() => {
 const localhost = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(baseUrl);
 if (!baseUrl.startsWith("https://") && !(allowHttpLocalhost && localhost)) {
   console.error(
-    "The MMI inference endpoint must use HTTPS. Use --allow-http-localhost only for local tests.",
+    "The MMI inference endpoint must use HTTPS. Use --allow-http-localhost (or --allow-insecure-localhost) only for local tests.",
   );
   process.exit(2);
 }
@@ -105,11 +108,12 @@ if (models.ok) {
 }
 checks.push({
   name: "models",
-  ok: models.ok && (listedModels.length === 0 || listedModels.includes(model)),
+  ok: models.ok && listedModels.length > 0 && listedModels.includes(model),
   status: models.status,
   latencyMs: models.latencyMs,
   url: modelsUrl,
   modelListed: listedModels.includes(model),
+  modelCount: listedModels.length,
   ...(models.error ? { error: models.error } : {}),
 });
 

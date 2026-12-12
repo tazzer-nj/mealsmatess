@@ -87,4 +87,6 @@ field in non-streaming responses and stream chunks.
   output.
 - Never bind the CPU server to `0.0.0.0` on a public machine.
 - Never set `MMI_LOCAL_ENDPOINT` or `MMI_LOCAL_UNMETERED` on Vercel.
+- The app has no hardcoded local model default; `MMI_LOCAL_MODEL` is required and
+  must match the server's served model. The app checks `/v1/models` before use.
 - The base weights are not committed; keep them outside git.

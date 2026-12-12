@@ -1,3 +1,5 @@
+import { isEndpointSecure } from "../local-endpoint.server";
+
 export type MmiInferenceProfile = "local-cpu" | "production-vllm" | "hosted";
 export type MmiModelRoute = "auto" | "open-source" | "hosted" | "local";
 
@@ -23,21 +25,7 @@ function withoutTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
 }
 
-function isLoopbackHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
-}
-
-export function isSecureInferenceEndpoint(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" || (url.protocol === "http:" && isLoopbackHostname(url.hostname))
-    );
-  } catch {
-    return false;
-  }
-}
+export const isSecureInferenceEndpoint = isEndpointSecure;
 
 function inferProfile(localEndpoint: string, openSourceBaseUrl: string): MmiInferenceProfile {
   if (localEndpoint) return "local-cpu";
@@ -91,7 +79,7 @@ export function getMmiInferenceConfig(): MmiInferenceConfig {
     route === "local" ? localEndpoint : route === "open-source" ? openSourceBaseUrl : null;
   const model =
     route === "local"
-      ? env("MMI_LOCAL_MODEL") || "qwen2.5-0.5b-instruct"
+      ? env("MMI_LOCAL_MODEL") || env("OPEN_SOURCE_AI_MODEL")
       : route === "open-source"
         ? env("OPEN_SOURCE_AI_MODEL")
         : null;
@@ -99,6 +87,7 @@ export function getMmiInferenceConfig(): MmiInferenceConfig {
 
   if (route === "local") {
     if (!localEndpoint) issues.push("missing_local_endpoint");
+    if (!model) issues.push("missing_local_model");
     if (localEndpoint && !secure) issues.push("insecure_local_endpoint");
     if (profile !== "local-cpu") issues.push("local_route_not_allowed");
   }

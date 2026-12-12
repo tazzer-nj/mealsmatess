@@ -29,11 +29,12 @@ export function MmiTab({ parentStatus }: { parentStatus?: MmiStatus | null }) {
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-950">
-        <p className="font-semibold">Phase 3 — local experiments, production still external</p>
+        <p className="font-semibold">Phase 3 — local experiments; self-hosted path prepared</p>
         <p className="mt-1 text-amber-900">
           A real 0.5B LoRA adapter was trained on CPU and measured against held-out data. It is not
-          promoted: the evaluation set has no human-verified cases yet. Mia and recipe generation
-          continue to use the existing Gemini/Lovable/Vercel Gateway path.
+          promoted: the evaluation set has no human-verified cases yet. The self-hosted GPU profile
+          is prepared but not approved or verified in production, so Mia and recipe generation keep
+          using the existing Gemini/Lovable/Vercel Gateway fallback.
         </p>
       </div>
 

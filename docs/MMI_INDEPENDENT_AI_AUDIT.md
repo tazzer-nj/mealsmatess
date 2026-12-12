@@ -158,7 +158,7 @@ The independent path is implemented in code. It becomes active only when `OPEN_S
 1. Fixed `generateAiObject` so an open-source endpoint is actually used for structured output. Previously the open-source provider fell through to the Gemini branch.
 2. Added real SSE streaming for the open-source OpenAI-compatible endpoint. Streaming falls back to the normal text path if the endpoint fails before the first token.
 3. Added `open-source` to the parent provider status and exposed `openSourceConfigured` without leaking the endpoint or key.
-4. Added `scripts/mmi/check_mmi_endpoint.mjs` to verify `/health`, `/v1/models` and a real chat completion.
+4. Added `scripts/mmi/check_mmi_endpoint.mjs` to verify `/health`, `/ready`, a non-empty `/v1/models` list containing the exact model, a real chat completion and a real SSE stream.
 5. Added GPU deployment artifacts under `deploy/mmi/`.
 6. Preserved the existing theme and empty-pantry fixes from the previous production-readiness work.
 
@@ -185,7 +185,7 @@ No RevenueCat, Whop, Firebase, Supabase or existing recipe-generation code was r
 | `npx tsc --noEmit`                                             | Pass                                                     |
 | `npx vitest run`                                               | **100 files, 606 tests passed**                          |
 | `npm run build`                                                | Pass (Nitro/PWA, `/sw.js` manifest synced)               |
-| `node scripts/mmi/check_mmi_endpoint.mjs` against a local mock | Pass: health, models and chat checks                     |
+| `node scripts/mmi/check_mmi_endpoint.mjs` against a local mock | Pass: health, readiness, models, chat and stream checks  |
 | End-to-end Mia request through a mock independent endpoint     | Blocked by Firestore quota before the chat screen loaded |
 | Firestore production reads                                     | **Blocked**: `RESOURCE_EXHAUSTED` free daily read quota  |
 

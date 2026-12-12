@@ -76,7 +76,7 @@ The application already used Firebase, Firestore, RevenueCat, Whop, Vercel and t
 | `src/test/ai-open-source.test.ts`               | Tests for structured output and SSE streaming                                    |
 | `src/test/mmi-local-provider.test.ts`           | Test for independent provider status                                             |
 | `src/test/mmi-manifest.test.tsx`                | Updated parent status fixture                                                    |
-| `scripts/mmi/check_mmi_endpoint.mjs`            | Health, models and chat verification for a real endpoint                         |
+| `scripts/mmi/check_mmi_endpoint.mjs`            | Health, readiness, exact model, chat and SSE verification for a real endpoint    |
 | `scripts/mmi/run_endpoint_benchmark.mjs`        | Candidate corpus benchmark for any OpenAI-compatible endpoint                    |
 | `deploy/mmi/docker-compose.yml`                 | vLLM service definition with auth and health check                               |
 | `deploy/mmi/env.example`                        | GPU host environment template                                                    |
@@ -99,7 +99,7 @@ No RevenueCat, Whop, Firebase, Supabase or existing recipe-generation code was r
 
 ### Verification and benchmarking
 
-- `check_mmi_endpoint.mjs` checks `/health`, `/v1/models` and a real chat completion.
+- `check_mmi_endpoint.mjs` checks `/health`, `/ready`, a non-empty `/v1/models` list containing the exact model, a real chat completion and a real SSE stream.
 - `run_endpoint_benchmark.mjs` runs the candidate corpus, scores deterministic expectations, and records pass rate, p50/p95 latency, token throughput and verification status.
 - Both scripts were tested against local mocks. They have not been run against a real GPU endpoint.
 
@@ -249,13 +249,13 @@ TypeError: sequence item 0: expected str instance, dict found
 
 The evaluator now flattens nested dicts/lists, records per-case failures, continues after an error, and still writes the final summary. The fixed evaluator was rerun on the same T4 session.
 
-| Metric | Base Qwen2.5-7B | Phase 3 adapter |
-|---|---:|---:|
-| Exact pass | 6/10 (60%) | 5/10 (50%) |
-| JSON valid | 10/10 (100%) | 8/10 (80%) |
-| Capability correct | 9/10 (90%) | 8/10 (80%) |
-| Arguments correct | 6/10 (60%) | 5/10 (50%) |
-| Runtime errors | 0 | 0 |
+| Metric             | Base Qwen2.5-7B | Phase 3 adapter |
+| ------------------ | --------------: | --------------: |
+| Exact pass         |      6/10 (60%) |      5/10 (50%) |
+| JSON valid         |    10/10 (100%) |      8/10 (80%) |
+| Capability correct |      9/10 (90%) |      8/10 (80%) |
+| Arguments correct  |      6/10 (60%) |      5/10 (50%) |
+| Runtime errors     |               0 |               0 |
 
 The adapter improved held-out loss but **did not improve tool-calling**. The base model is the better tool router. The safe specialist handlers for scaling, shopping lists and ingredient parsing remain the production path.
 
@@ -340,17 +340,17 @@ The MMI development path now uses free notebook GPUs only:
 
 New tooling:
 
-| File | Purpose |
-| --- | --- |
-| `scripts/mmi/zero_cost/check_environment.py` | Reports actual GPU, VRAM, RAM, disk and library versions; estimates 4-bit QLoRA fit. |
-| `scripts/mmi/zero_cost/prepare_dataset_batches.py` | Validates, deduplicates and deterministically shards SFT data. |
-| `scripts/mmi/train_qlora.py` | Real 4-bit QLoRA training with checkpoints, JSONL loss log and resume. |
-| `scripts/mmi/run_transformers_benchmark.py` | CPU/GPU benchmark with 4-bit loading, adapter support, batching and resumable results. |
-| `scripts/mmi/run_tool_calling_eval.py` | Tool-selection evaluation with JSON validity and argument scoring. |
-| `data/mmi/tool-calling/cases.jsonl` | 30 machine-written tool-selection cases across 14 capability families. |
-| `notebooks/mmi_kaggle_zero_cost.ipynb` | Kaggle workflow. |
-| `notebooks/mmi_colab_zero_cost.ipynb` | Colab workflow with optional Drive persistence. |
-| `docs/MMI_ZERO_COST_GPU_RUNBOOK.md` | Operating instructions, limits, artifact layout and troubleshooting. |
+| File                                               | Purpose                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `scripts/mmi/zero_cost/check_environment.py`       | Reports actual GPU, VRAM, RAM, disk and library versions; estimates 4-bit QLoRA fit.   |
+| `scripts/mmi/zero_cost/prepare_dataset_batches.py` | Validates, deduplicates and deterministically shards SFT data.                         |
+| `scripts/mmi/train_qlora.py`                       | Real 4-bit QLoRA training with checkpoints, JSONL loss log and resume.                 |
+| `scripts/mmi/run_transformers_benchmark.py`        | CPU/GPU benchmark with 4-bit loading, adapter support, batching and resumable results. |
+| `scripts/mmi/run_tool_calling_eval.py`             | Tool-selection evaluation with JSON validity and argument scoring.                     |
+| `data/mmi/tool-calling/cases.jsonl`                | 30 machine-written tool-selection cases across 14 capability families.                 |
+| `notebooks/mmi_kaggle_zero_cost.ipynb`             | Kaggle workflow.                                                                       |
+| `notebooks/mmi_colab_zero_cost.ipynb`              | Colab workflow with optional Drive persistence.                                        |
+| `docs/MMI_ZERO_COST_GPU_RUNBOOK.md`                | Operating instructions, limits, artifact layout and troubleshooting.                   |
 
 Verified locally:
 

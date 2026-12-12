@@ -7,24 +7,28 @@ import { getFirebaseAdminConfigStatus } from "@/server/firebase-admin";
 
 export type AiFeature = "mia" | "recipe";
 
-let warnedUnmeteredOnVercel = false;
+let warnedUnmeteredInProduction = false;
 
 function localModelUnmetered(): boolean {
   if (process.env["MMI_LOCAL_UNMETERED"] !== "true") return false;
   const productionRuntime =
     process.env["VERCEL"] === "1" ||
     Boolean(process.env["VERCEL_ENV"]) ||
+    process.env["NODE_ENV"] === "production" ||
     process.env["MMI_INFERENCE_PROFILE"] === "production-vllm";
   if (productionRuntime) {
-    if (!warnedUnmeteredOnVercel) {
-      warnedUnmeteredOnVercel = true;
+    if (!warnedUnmeteredInProduction) {
+      warnedUnmeteredInProduction = true;
       console.warn(
         "[ai-credits] Ignoring MMI_LOCAL_UNMETERED in production; quota enforcement stays enabled.",
       );
     }
     return false;
   }
-  return Boolean(process.env["MMI_LOCAL_ENDPOINT"]?.trim());
+  if (!process.env["MMI_LOCAL_ENDPOINT"]?.trim()) return false;
+  // A configured Firebase Admin instance means the real quota path is
+  // available. The escape hatch is only for a local runtime without it.
+  return !getFirebaseAdminConfigStatus().configured;
 }
 
 export type AiCreditOutcome = {

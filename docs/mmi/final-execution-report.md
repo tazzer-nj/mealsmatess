@@ -73,12 +73,12 @@ Status: **Experimental**, not promoted.
 
 Same 12 inputs:
 
-| System | Pass rate | Mean latency |
-|---|---:|---:|
-| Base Qwen2.5-0.5B | 75% | 9721.5 ms |
-| Existing LoRA | 50% | 9137 ms |
-| Pilot LoRA | 75% | 7525.7 ms |
-| Retrieval-enhanced MMI | **91.7%** | **0.89 ms** |
+| System                 | Pass rate | Mean latency |
+| ---------------------- | --------: | -----------: |
+| Base Qwen2.5-0.5B      |       75% |    9721.5 ms |
+| Existing LoRA          |       50% |      9137 ms |
+| Pilot LoRA             |       75% |    7525.7 ms |
+| Retrieval-enhanced MMI | **91.7%** |  **0.89 ms** |
 
 - `data/mmi/results/phase2-comparison.json`.
 - Cases are machine-generated and not human-verified.
@@ -130,16 +130,16 @@ Status: **Implemented and Unit Tested**; production traffic **Not enabled**.
 
 ## 11. Automated test report
 
-| Check | Result |
-|---|---|
-| Python pipeline | **41/41 passed** |
-| App Vitest | **510/510 passed**, 87 files |
-| TypeScript `tsc --noEmit` | **passed** |
-| Production build | **passed** |
-| Local preview HTTP | **200**, 27,085 bytes |
-| Headless Chromium homepage | **title: MealMate · Home** |
-| Phase 2 deterministic eval | **143/143** |
-| Phase 3 review completion | **500/500 per reviewer** |
+| Check                      | Result                       |
+| -------------------------- | ---------------------------- |
+| Python pipeline            | **41/41 passed**             |
+| App Vitest                 | **510/510 passed**, 87 files |
+| TypeScript `tsc --noEmit`  | **passed**                   |
+| Production build           | **passed**                   |
+| Local preview HTTP         | **200**, 27,085 bytes        |
+| Headless Chromium homepage | **title: MealMate · Home**   |
+| Phase 2 deterministic eval | **143/143**                  |
+| Phase 3 review completion  | **500/500 per reviewer**     |
 
 Not run:
 
@@ -189,3 +189,49 @@ Status: **Documented, not executed**.
 ## 16. Actual expenditure
 
 **R0.** No paid APIs, subscriptions, GPUs, databases or storage were activated. All training and evaluation ran on local CPU.
+
+## 13. Self-hosted inference (prepared, not verified)
+
+- Added `src/lib/mmi/local-endpoint.server.ts` as the single server-only endpoint
+  contract for both the text engine and the parent provider.
+- Non-loopback endpoints must use HTTPS; loopback HTTP is allowed only outside
+  production.
+- Self-hosted endpoints must name an explicit model id; there is no hardcoded
+  local model default.
+- `GET {base}/models` must return a non-empty list containing the exact configured
+  model before a completion is attempted. Successful checks are cached for ten
+  minutes; failures are cached briefly.
+- `MMI_LOCAL_UNMETERED` is ignored on Vercel, in production, when the production
+  vLLM profile is active, or when Firebase Admin is configured.
+- The parent status reports the real model and a tier (`smoke test`,
+  `production candidate` or `unclassified`), never a hardcoded 0.5B label.
+- The endpoint checker now fails when `/v1/models` is empty or does not list the
+  requested model.
+- Both GPU and CPU compose files avoid a public 8000 mapping. The GPU vLLM
+  container is internal-only behind Caddy; the CPU container binds loopback.
+
+Validation run in this environment:
+
+- `npx tsc --noEmit`: passed.
+- Targeted guard tests: passed.
+- Full `npm test`: 107 files passed, 1 skipped; 648 tests passed, 6 skipped.
+- `npm run build`: passed.
+- `docker compose config`: production, local GPU and CPU files passed. Production
+  vLLM has no host port; CPU and local GPU bind loopback.
+- `Caddyfile`: validated earlier with Caddy 2.11.9; the Caddy binary is not
+  installed in the current shell.
+- Real local 0.5B non-stream and stream generation passed through the app after
+  model preflight.
+- Endpoint checker passed against the local 0.5B endpoint and failed closed for an
+  empty model list and a plaintext remote URL.
+
+Not verified:
+
+- Docker image build for either profile.
+- Real GPU vLLM inference or concurrency latency.
+- Vercel preview or production deployment.
+- Real Android device or emulator.
+- Instagram in-app browser.
+- End-to-end Mia requests against a deployed HTTPS endpoint.
+
+Status: **Implemented and Tested locally; prepared, not verified in production**.

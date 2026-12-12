@@ -22,6 +22,7 @@ afterEach(() => {
 describe("MMI inference profile", () => {
   it("infers the local CPU profile from a loopback endpoint", () => {
     vi.stubEnv("MMI_LOCAL_ENDPOINT", "http://127.0.0.1:8000/v1");
+    vi.stubEnv("MMI_LOCAL_MODEL", "qwen2.5-0.5b-instruct");
     const config = getMmiInferenceConfig();
     expect(config.profile).toBe("local-cpu");
     expect(config.profileSource).toBe("inferred");
@@ -29,6 +30,24 @@ describe("MMI inference profile", () => {
     expect(config.ready).toBe(true);
     expect(config.secure).toBe(true);
     expect(config.model).toBe("qwen2.5-0.5b-instruct");
+  });
+
+  it("does not silently default the local CPU model", () => {
+    vi.stubEnv("MMI_LOCAL_ENDPOINT", "http://127.0.0.1:8000/v1");
+    const config = getMmiInferenceConfig();
+    expect(config.ready).toBe(false);
+    expect(config.model).toBeNull();
+    expect(config.issues).toContain("missing_local_model");
+  });
+
+  it("rejects loopback HTTP in a production runtime", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MMI_LOCAL_ENDPOINT", "http://127.0.0.1:8000/v1");
+    vi.stubEnv("MMI_LOCAL_MODEL", "qwen2.5-0.5b-instruct");
+    const config = getMmiInferenceConfig();
+    expect(config.ready).toBe(false);
+    expect(config.secure).toBe(false);
+    expect(config.issues).toContain("insecure_local_endpoint");
   });
 
   it("accepts a production HTTPS vLLM profile with an exact model", () => {

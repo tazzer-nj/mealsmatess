@@ -10,6 +10,15 @@ import {
   type MmiModelRoute,
   type MmiInferenceProfile,
 } from "./inference-profile.server";
+import {
+  describeLocalEndpoint,
+  modelTier,
+  modelTierLabel,
+  resolveLocalEndpoint,
+  verifyServedModel,
+  type LocalEndpointDescription,
+  type LocalModelTier,
+} from "../local-endpoint.server";
 
 export type ParentProviderId = "open-source" | "lovable" | "vercel" | "gemini" | "local" | "none";
 
@@ -29,15 +38,26 @@ export type ParentProviderStatus = {
   ready: boolean;
   issues: string[];
   secure: boolean;
+  tier: LocalModelTier;
+  endpoint: LocalEndpointDescription;
 };
 
-function localEndpoint(): string {
-  const inference = getMmiInferenceConfig();
-  return inference.profile === "local-cpu" ? (inference.endpoint ?? "") : "";
+function localModel(): string {
+  const endpoint = resolveLocalEndpoint("local");
+  return endpoint.ok ? endpoint.model : "";
 }
 
-function localModel(): string {
-  return getMmiInferenceConfig().model ?? "qwen2.5-0.5b-instruct";
+function endpointDescriptionFor(route: MmiModelRoute): LocalEndpointDescription {
+  if (route === "local") return describeLocalEndpoint("local");
+  if (route === "open-source") return describeLocalEndpoint("open-source");
+  return {
+    configured: false,
+    source: "hosted",
+    model: null,
+    tier: "unknown",
+    secure: true,
+    reason: null,
+  };
 }
 
 function providerId(label: string): ParentProviderId {
@@ -54,13 +74,16 @@ function providerId(label: string): ParentProviderId {
 export function getParentProviderStatus(): ParentProviderStatus {
   const inference = getMmiInferenceConfig();
   const config = getAiProviderConfiguration(inference.route === "local" ? "auto" : inference.route);
+  const endpoint = endpointDescriptionFor(inference.route);
   const local = inference.route === "local" && Boolean(inference.endpoint);
   if (local) {
+    const model = inference.model ?? localModel();
+    const tier = modelTier(model);
     return {
       configured: inference.ready,
       provider: "local",
-      label: "Local Qwen CPU (experimental)",
-      model: inference.model ?? localModel(),
+      label: `Local Qwen CPU (${modelTierLabel(tier)})`,
+      model,
       serverOnly: true,
       openSourceConfigured: /open.?source/i.test(config.textProvider),
       lovableConfigured: /lovable/i.test(config.textProvider),
@@ -72,15 +95,22 @@ export function getParentProviderStatus(): ParentProviderStatus {
       ready: inference.ready,
       issues: inference.issues,
       secure: inference.secure,
+      tier,
+      endpoint,
     };
   }
   const provider = providerId(config.textProvider);
+  const model =
+    inference.route === "open-source" ? (inference.model ?? config.textModel) : config.textModel;
+  const tier = inference.route === "open-source" ? modelTier(model) : "unknown";
   return {
     configured: config.configured && inference.ready,
     provider,
-    label: inference.route === "open-source" ? "Self-hosted open-source AI" : config.textProvider,
-    model:
-      inference.route === "open-source" ? (inference.model ?? config.textModel) : config.textModel,
+    label:
+      inference.route === "open-source"
+        ? `Self-hosted open-source AI (${modelTierLabel(tier)})`
+        : config.textProvider,
+    model,
     serverOnly: true,
     openSourceConfigured: /open.?source/i.test(config.textProvider),
     lovableConfigured: /lovable/i.test(config.textProvider),
@@ -92,6 +122,8 @@ export function getParentProviderStatus(): ParentProviderStatus {
     ready: inference.ready,
     issues: inference.issues,
     secure: inference.secure,
+    tier,
+    endpoint,
   };
 }
 
@@ -135,17 +167,21 @@ function parseLocalJson(text: string): unknown {
   return JSON.parse(withoutFence);
 }
 
-function localHeaders(): Record<string, string> {
-  const apiKey = process.env["MMI_LOCAL_API_KEY"]?.trim();
+function localHeaders(apiKey: string): Record<string, string> {
   return {
     "Content-Type": "application/json",
     ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
   };
 }
 
-function localBody(options: ParentTextOptions, jsonMode: boolean, stream: boolean): string {
+function localBody(
+  options: ParentTextOptions,
+  model: string,
+  jsonMode: boolean,
+  stream: boolean,
+): string {
   return JSON.stringify({
-    model: localModel(),
+    model,
     messages: localMessages(options),
     max_tokens: 512,
     temperature: 0,
@@ -159,14 +195,26 @@ function localSignal(options: ParentTextOptions): AbortSignal {
   return AbortSignal.timeout(Math.max(options.timeoutMs ?? 60_000, 120_000));
 }
 
-function assertLocalModel(responseModel: unknown): void {
+function assertLocalModel(responseModel: unknown, requestedModel: string): void {
   if (
     typeof responseModel === "string" &&
     responseModel.trim() &&
-    responseModel.trim() !== localModel()
+    responseModel.trim() !== requestedModel
   ) {
     throw new Error("local_parent_model_mismatch");
   }
+}
+
+async function verifiedLocalEndpoint() {
+  const endpoint = resolveLocalEndpoint("local");
+  if (!endpoint.ok) {
+    throw new Error(`local_parent_configuration_invalid: ${endpoint.reason}`);
+  }
+  const verification = await verifyServedModel(endpoint.baseUrl, endpoint.model, endpoint.apiKey);
+  if (!verification.ok) {
+    throw new Error(`local_parent_model_unavailable: ${verification.reason}`);
+  }
+  return endpoint;
 }
 
 async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise<string> {
@@ -174,15 +222,13 @@ async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise
   if (!inference.ready) {
     throw new Error(`inference_profile_invalid: ${inference.issues.join(",")}`);
   }
-  if (!inference.secure) throw new Error("local_parent_insecure_endpoint");
-  const endpoint = localEndpoint();
-  if (!endpoint) throw new Error("local_parent_not_configured");
+  const endpoint = await verifiedLocalEndpoint();
   let response: Response;
   try {
-    response = await fetch(`${endpoint}/chat/completions`, {
+    response = await fetch(`${endpoint.baseUrl}/chat/completions`, {
       method: "POST",
-      headers: localHeaders(),
-      body: localBody(options, jsonMode, false),
+      headers: localHeaders(endpoint.apiKey),
+      body: localBody(options, endpoint.model, jsonMode, false),
       signal: localSignal(options),
     });
   } catch (error) {
@@ -199,7 +245,7 @@ async function localChat(options: ParentTextOptions, jsonMode: boolean): Promise
   } catch {
     throw new Error("local_parent_invalid_response");
   }
-  assertLocalModel((result as { model?: unknown }).model);
+  assertLocalModel((result as { model?: unknown }).model, endpoint.model);
   const content = (result as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]
     ?.message?.content;
   const text = typeof content === "string" ? content.trim() : "";
@@ -212,16 +258,14 @@ async function* localStream(options: ParentTextOptions): AsyncGenerator<string, 
   if (!inference.ready) {
     throw new Error(`inference_profile_invalid: ${inference.issues.join(",")}`);
   }
-  if (!inference.secure) throw new Error("local_parent_insecure_endpoint");
-  const endpoint = localEndpoint();
-  if (!endpoint) throw new Error("local_parent_not_configured");
+  const endpoint = await verifiedLocalEndpoint();
 
   let response: Response;
   try {
-    response = await fetch(`${endpoint}/chat/completions`, {
+    response = await fetch(`${endpoint.baseUrl}/chat/completions`, {
       method: "POST",
-      headers: localHeaders(),
-      body: localBody(options, false, true),
+      headers: localHeaders(endpoint.apiKey),
+      body: localBody(options, endpoint.model, false, true),
       signal: localSignal(options),
     });
   } catch (error) {
@@ -259,7 +303,7 @@ async function* localStream(options: ParentTextOptions): AsyncGenerator<string, 
         } catch {
           continue;
         }
-        assertLocalModel(parsed.model);
+        assertLocalModel(parsed.model, endpoint.model);
         const content =
           parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
         if (typeof content === "string" && content) {

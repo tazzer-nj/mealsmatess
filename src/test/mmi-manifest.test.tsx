@@ -45,6 +45,15 @@ describe("MMI evidence manifest", () => {
         ready: true,
         issues: [],
         secure: true,
+        tier: "unknown",
+        endpoint: {
+          configured: false,
+          source: "open-source",
+          model: null,
+          tier: "unknown",
+          secure: true,
+          reason: null,
+        },
       },
       routerEnabled: true,
       capabilities: [
@@ -88,7 +97,7 @@ describe("MMI evidence manifest", () => {
 
   it("renders the admin evidence without inventing verification", () => {
     render(<MmiTab />);
-    expect(screen.getByText("Phase 3 — local experiments, production still external")).toBeTruthy();
+    expect(screen.getByText("Phase 3 — local experiments; self-hosted path prepared")).toBeTruthy();
     expect(screen.getByText("Training and data provenance")).toBeTruthy();
     expect(screen.getByText(/validated recipes/)).toBeTruthy();
     expect(screen.getByText(/No evaluation case is human-verified yet/)).toBeTruthy();

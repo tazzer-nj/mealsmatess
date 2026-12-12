@@ -55,9 +55,22 @@ data/mmi/evaluation/           deterministic evaluation cases/results
 - CPU generative inference is ~7.5-10 s mean and not suitable for production chat.
 - The existing provider fallback remains the production inference path.
 
+## Self-hosted inference status (2026-12-12)
+
+- The GPU 7B vLLM profile, Caddy TLS proxy and compose files are prepared.
+- The application enforces HTTPS for non-loopback endpoints, requires an explicit
+  model id, and checks `GET {base}/models` before inference.
+- `MMI_LOCAL_UNMETERED` is ignored on Vercel, in production, when the production
+  profile is active, or when Firebase Admin is configured.
+- No Docker image build, real GPU inference, Vercel deployment, Android test or
+  Instagram in-app browser test has been completed in this environment.
+- See [local-inference.md](./local-inference.md) and
+  [production-inference.md](./production-inference.md).
+
 ## Deployment
 
 - Production build passes.
 - No Vercel deployment was attempted because no deployment authorization/token was provided in this phase.
 - Local production preview returned HTTP 200; headless Chromium loaded `MealMate · Home`.
 - No domain, project or previous deployment was changed.
+- Self-hosted inference is **prepared, not verified** in the target environment.

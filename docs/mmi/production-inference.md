@@ -39,7 +39,7 @@ The browser never receives the inference URL, API key or model endpoint.
 
 | Profile           | Endpoint source           | Default route | Requirements                                                         |
 | ----------------- | ------------------------- | ------------- | -------------------------------------------------------------------- |
-| `local-cpu`       | `MMI_LOCAL_ENDPOINT`      | `local`       | Loopback HTTP or HTTPS; CPU model; optional hosted fallback          |
+| `local-cpu`       | `MMI_LOCAL_ENDPOINT`      | `local`       | Loopback HTTP or HTTPS; explicit model; optional hosted fallback     |
 | `production-vllm` | `OPEN_SOURCE_AI_BASE_URL` | `open-source` | HTTPS, exact `OPEN_SOURCE_AI_MODEL`, no local endpoint, no unmetered |
 | `hosted`          | existing provider chain   | `hosted`      | Lovable, Vercel AI Gateway or Gemini credentials                     |
 
@@ -56,6 +56,7 @@ or `local`. Invalid combinations fail closed:
 - production with `MMI_LOCAL_UNMETERED=true` → blocked
 - production with an HTTP public endpoint → blocked
 - production without `OPEN_SOURCE_AI_MODEL` → blocked
+- `/v1/models` is empty or does not contain the requested model → blocked
 - response `model` differs from the requested model → blocked
 
 ## 4. Model identity contract
@@ -121,6 +122,10 @@ docker compose -f docker-compose.production.yml logs -f mmi
 Caddy obtains a certificate automatically. The vLLM container has no published
 host port; Caddy is the only public listener.
 
+The Caddyfile was adapted and exercised locally with Caddy 2.11.9, including SSE
+flushing and the 1 MB body limit. The Docker image build and real GPU deployment
+remain unverified.
+
 ### 5.4 Verify before pointing Vercel at it
 
 ```bash
@@ -137,9 +142,10 @@ MMI_API_KEY=... node scripts/mmi/check_mmi_endpoint.mjs \
   --model qwen2.5-7b-instruct
 ```
 
-`check_mmi_endpoint.mjs` exits non-zero unless health, readiness, model listing,
-a real completion and a real SSE stream all pass. It refuses non-HTTPS endpoints
-except when `--allow-http-localhost` is explicitly used for local tests.
+`check_mmi_endpoint.mjs` exits non-zero unless health, readiness, a non-empty
+model listing containing the exact model, a real completion and a real SSE stream
+all pass. It refuses non-HTTPS endpoints except when `--allow-http-localhost` or
+`--allow-insecure-localhost` is explicitly used for local tests.
 
 ### 5.5 Vercel configuration
 
@@ -162,8 +168,9 @@ MMI_LOCAL_UNMETERED=true
 MMI_LOCAL_API_KEY
 ```
 
-`MMI_LOCAL_UNMETERED` is ignored on Vercel and when
-`MMI_INFERENCE_PROFILE=production-vllm`; quota enforcement stays enabled.
+`MMI_LOCAL_UNMETERED` is ignored on Vercel, when `NODE_ENV=production`, when
+`MMI_INFERENCE_PROFILE=production-vllm`, or when Firebase Admin is configured;
+quota enforcement stays enabled.
 
 Redeploy after changing variables. Verify:
 
@@ -192,7 +199,8 @@ MMI_LOCAL_API_KEY=<local secret>
 MMI_LOCAL_FALLBACK=true
 ```
 
-The CPU server binds to `127.0.0.1` by default. Never expose it publicly.
+`MMI_LOCAL_MODEL` is required; there is no hardcoded local model default. The CPU
+server binds to `127.0.0.1` by default. Never expose it publicly.
 
 ## 6. Health and readiness
 
@@ -314,3 +322,8 @@ complete only after `check_mmi_endpoint.mjs` and the real-inference integration
 suite pass against the actual HTTPS GPU endpoint, and a Vercel Mia request
 completes against it. Do not claim production deployment from CPU or local
 tests alone.
+
+Status in this environment: **prepared, not verified**. The Docker image build,
+real GPU vLLM inference, Vercel deployment, Android test and Instagram in-app
+browser test have not been run. See
+[local-inference.md](./local-inference.md) for the shared contract.
