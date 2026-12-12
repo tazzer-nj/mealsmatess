@@ -1,29 +1,31 @@
 # MMI Kaggle GPU Enablement Report
 
-Date: 2026-12-12
+Date: 2026-12-03
 Branch: `feat/mmi-independent-ai`
-Kernel: `ttmine/mmi-gpu-diagnostic`
+Kernel: `ttmine/mmi-gpu-diagnostic` (version 3)
 
 ## Result
 
-The Kaggle T4 x2 environment passes the pre-flight checks. Qwen2.5-7B fits on one T4 with 4-bit QLoRA. No paid resources were started and no training was run.
+The Kaggle T4 x2 environment passes the pre-flight checks. Qwen2.5-7B fits on one T4 with 4-bit QLoRA. The float16 and bfloat16 matmul smoke tests both passed. No paid resources were started and no training was run.
 
 - Environment verdict: `PASS`
 - Single-GPU training ready: `yes`
 - Multi-GPU DDP ready: `no`
 - Training started: `no`
 - Paid resources started: `0`
+- Float16 smoke test: `ok`, checksum `-104.011`
+- Bfloat16 smoke test: `ok`, checksum `-514.504`
 
 ## Hardware
 
 | Item | Value |
 | --- | --- |
 | GPUs | 2 x Tesla T4 |
-| VRAM per GPU | 15,360 MiB total, about 14,912 MiB free |
+| VRAM per GPU | 15,360 MiB (14.56 GiB) total, about 14.46 GiB free |
 | Compute capability | 7.5 |
 | Driver | 580.178.04 |
 | GPU interconnect | PCIe host bridge (`PHB`), no NVLink |
-| Peer access | `True` |
+| Peer access | `False` (`peerAccess01: false`) |
 | CPU | 4 vCPU |
 | RAM | 31 GiB total, about 30 GiB available |
 | `/kaggle/working` | 20 GB, about 20 GB free |
@@ -54,7 +56,7 @@ The Kaggle T4 x2 environment passes the pre-flight checks. Qwen2.5-7B fits on on
 - Hugging Face revision: `a09a35458c702b33eeacc393d103063234e8bc28`
 - Weight download: about 14.19 GB
 - Estimated 4-bit QLoRA footprint: 8.11 GB
-- Usable VRAM per T4: about 13.1 GB
+- Usable VRAM per T4: about 14.4 GB
 - Fit result: fits on one T4
 
 The model cache lives on the overlay filesystem, so the 14.19 GB download does not consume the 20 GB `/kaggle/working` disk. A fresh session still downloads the weights again unless the cache is saved as a Kaggle Dataset.
@@ -96,20 +98,26 @@ The chat template is stable and no row loses its assistant target at 1024 tokens
 
 ## Checks that passed
 
+- Diagnostic verdict `PASS` with no blockers.
+- Float16 matmul smoke test passed with checksum `-104.011`.
+- Bfloat16 matmul smoke test passed with checksum `-514.504`.
 - `train_qlora.py --validate-only`: 122 train rows, 6 eval rows, LoRA r=16, alpha=32, max length 1024, batch size 1, gradient accumulation 8.
 - `trainingImports`: PyTorch, Transformers, PEFT, Datasets, TRL and bitsandbytes imports succeeded.
-- `check_environment.py`: pre-flight fit passed at 8.11 GB of 13.1 GB usable.
+- `check_environment.py`: pre-flight fit passed at 8.11 GB of 14.4 GB usable.
 - `prepare_dataset_batches.py`: 152 accepted rows, 76 groups, 122/6/24 split, zero groups spanning splits.
 - `run_tool_calling_eval.py --self-test`: passed.
 - MMI pipeline unit tests: 41 passed.
 
+Version 3 was executed in an interactive Kaggle session. The queued batch version of the same kernel was still waiting in Kaggle's GPU queue when this report was written.
+
 ## Remaining risks
 
-1. `torch.cuda.is_bf16_supported()` reports `True` on the T4. The T4 is a Turing GPU and does not have native bfloat16. A bfloat16 matmul smoke test is in diagnostic version 3, but that run was still queued when this report was written. Use `--dtype float16` for the first training run even if the smoke test passes.
-2. `train_qlora.py` still uses `device_map="auto"`. That is a single-process layout, not DDP. The second T4 stays idle. Multi-GPU training needs a `torchrun` launcher, `device_map=None`, and a per-device batch size plan before it can be called ready.
+1. `torch.cuda.is_bf16_supported()` and the bfloat16 matmul smoke test both pass on the T4, but Turing has no native bfloat16. Use `--dtype float16` for the first training run; it is the safer and faster path on this hardware.
+2. `train_qlora.py` still uses `device_map="auto"`. That is a single-process layout, not DDP. The diagnostic reports `multiGpuReady: false`, `peerAccess01: false`, and no direct peer access. The second T4 stays idle. Multi-GPU training needs a `torchrun` launcher, `device_map=None`, and a per-device batch size plan before it can be called ready.
 3. Transformers 5.x is newer than the version the MMI scripts were written against. The import test passes, but pin exact versions for a reproducible run.
 4. The dataset is a 152-row pilot, not a production training set. It also has no cleared licence, so `promotionEligible` is `false`.
 5. A fresh Kaggle session downloads about 14.19 GB of weights. Save the adapter and evaluation output, not the full model, and consider a Kaggle Dataset for the model cache.
+6. `bitsandbytes` reports `CUDA_SPEC=None` while `Linear4bit` is present. The 4-bit path has not been exercised with a model load yet, so the first training run must watch for quantization errors.
 
 ## Exact next-stage commands
 
