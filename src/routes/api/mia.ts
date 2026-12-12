@@ -298,21 +298,20 @@ export const Route = createFileRoute("/api/mia")({
               "pantry.prioritise",
               "expiry.recommend",
             ]);
-            const preferNeon = mmi.task !== "pantry.prioritise" && mmi.task !== "expiry.recommend";
             const deterministicAnswer = mmi.intercept && mmi.engine === "deterministic";
-            if (
-              retrievalTasks.has(mmi.task) &&
-              isNeonMmiEnabled() &&
-              !deterministicAnswer &&
-              (preferNeon || !mmi.intercept)
-            ) {
+            const hasStaticAnswer =
+              mmi.intercept && mmi.status === "answered" && Boolean(mmi.reply);
+            if (retrievalTasks.has(mmi.task) && isNeonMmiEnabled() && !deterministicAnswer) {
               try {
                 const neonAnswer = await withTimeout(
                   answerMmiFromNeon(lastUserMessage, mmiContext),
                   2_500,
                   "Neon MMI retrieval timed out.",
                 );
-                if (neonAnswer) {
+                if (
+                  neonAnswer &&
+                  (!hasStaticAnswer || neonAnswer.confidence > mmi.confidence + 0.1)
+                ) {
                   mmi = {
                     ...mmi,
                     status: neonAnswer.safety.safe ? "answered" : "blocked",

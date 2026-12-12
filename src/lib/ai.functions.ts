@@ -511,12 +511,18 @@ export const regenerateRecipeImage = createServerFn({ method: "POST" })
 
     await enforceRateLimit("ai_image", context.userId, 5);
 
-    const { data: recipe, error: rErr } = await firebaseAdmin
+    const { data: storedRecipe, error: rErr } = await firebaseAdmin
       .from("recipes")
       .select("id, slug, name, cuisine, country, ingredients, steps")
       .eq("slug", data.slug)
       .single();
-    if (rErr || !recipe) throw new Error("Recipe not found");
+    let recipe = storedRecipe;
+    if (rErr || !recipe) {
+      // Seeded recipes live in public.recipes rather than the documents store.
+      const { findNeonRecipeBySlug } = await import("@/server/neon-recipes.server");
+      recipe = (await findNeonRecipeBySlug(data.slug)) as typeof storedRecipe;
+    }
+    if (!recipe) throw new Error("Recipe not found");
 
     const t0 = Date.now();
     try {

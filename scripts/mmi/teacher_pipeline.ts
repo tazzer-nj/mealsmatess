@@ -27,7 +27,10 @@ if (!process.env["LOVABLE_API_KEY"] && !process.env["LOVABLE_AI_API_KEY"]) {
   process.exit(2);
 }
 
-const candidates = await generateTeacherCandidates(category, Number.isFinite(countArg) ? countArg : 10);
+const candidates = await generateTeacherCandidates(
+  category,
+  Number.isFinite(countArg) ? countArg : 10,
+);
 const { validated, quarantined } = partitionTeacherCandidates(candidates);
 const directory = resolve("data/mmi/teacher");
 mkdirSync(directory, { recursive: true });

@@ -1,5 +1,4 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import type { MiaRecipe, MiaTurn } from "@/hooks/use-mia";
 
 export type SavedMiaConversation = {
@@ -28,18 +27,24 @@ function deriveTitle(turns: MiaTurn[]): string {
 }
 
 export async function listMiaConversations(userId: string): Promise<SavedMiaConversation[]> {
-  const snap = await getDocs(collection(db, "users", userId, "conversations"));
-  const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as SavedMiaConversation);
-  return items.sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")).slice(0, 30);
+  const { data } = await firebaseData.from("conversations").select("*");
+  const items = (Array.isArray(data) ? data : []) as SavedMiaConversation[];
+  return items
+    .filter((item) => item.user_id === userId || !item.user_id)
+    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""))
+    .slice(0, 30);
 }
 
 export async function loadMiaConversation(
   userId: string,
   conversationId: string,
 ): Promise<SavedMiaConversation | null> {
-  const snap = await getDoc(doc(db, "users", userId, "conversations", conversationId));
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() } as SavedMiaConversation;
+  const { data } = await firebaseData
+    .from("conversations")
+    .select("*")
+    .eq("id", conversationId)
+    .maybeSingle();
+  return (data ?? null) as SavedMiaConversation | null;
 }
 
 export async function saveMiaConversation(params: {
@@ -65,10 +70,11 @@ export async function saveMiaConversation(params: {
     updated_at: now,
   };
 
-  await setDoc(doc(db, "users", params.userId, "conversations", params.conversationId), payload);
+  const { error } = await firebaseData.from("conversations").upsert(payload, { onConflict: "id" });
+  if (error) throw error;
   return payload;
 }
 
 export async function deleteMiaConversation(userId: string, conversationId: string) {
-  await deleteDoc(doc(db, "users", userId, "conversations", conversationId));
+  await firebaseData.from("conversations").deleteById(conversationId);
 }

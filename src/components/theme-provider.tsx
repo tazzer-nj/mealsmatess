@@ -31,9 +31,9 @@ import {
   type MealMateThemeId,
   type ThemeColorScheme,
 } from "@/lib/themes";
-import { doc, getDoc, setDoc } from "firebase/firestore";
 import * as preferencesFns from "@/lib/preferences.functions";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import { useSession } from "@/hooks/use-session";
 import { withTimeout } from "@/lib/async-timeout";
 
@@ -364,12 +364,12 @@ export function ThemeProvider({
       );
     } catch (err) {
       if (isAdminUnconfiguredError(err) && auth.currentUser?.uid === userId) {
-        const snap = await withTimeout(
-          getDoc(doc(db, "users", userId)),
+        const { data: profile } = await withTimeout(
+          firebaseData.from("profiles").select("*").eq("id", userId).maybeSingle(),
           10_000,
           "Theme sync is taking too long.",
         );
-        const row = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+        const row = (profile ?? {}) as Record<string, unknown>;
         const raw = typeof row["theme"] === "string" ? row["theme"] : null;
         if (!raw) {
           return { themeId: null, scheme: null, updatedAt: null };
@@ -538,20 +538,22 @@ export function ThemeProvider({
               ? `${theme.id}:${nextScheme}`
               : theme.id;
           const updatedAt = new Date().toISOString();
-          await withTimeout(
-            setDoc(
-              doc(db, "users", user.id),
-              {
-                id: user.id,
-                theme: storedTheme,
-                theme_updated_at: updatedAt,
-                updatedAt,
-              },
-              { merge: true },
+          const { error } = await withTimeout(
+            Promise.resolve(
+              firebaseData.from("profiles").upsert(
+                {
+                  id: user.id,
+                  theme: storedTheme,
+                  theme_updated_at: updatedAt,
+                  updatedAt,
+                },
+                { onConflict: "id" },
+              ),
             ),
             15_000,
             "Saving your theme is taking too long. Please try again.",
           );
+          if (error) throw error;
           return { ok: true, themeId: theme.id, scheme: nextScheme, updatedAt };
         }
         throw err;
@@ -838,11 +840,13 @@ export function ThemeProvider({
       if (user && typeof preferencesFns.saveMyAppSettings === "function") {
         void preferencesFns.saveMyAppSettings({ data: { font: nextFont } }).catch((err) => {
           if (isAdminUnconfiguredError(err) && auth.currentUser?.uid === user.id) {
-            void setDoc(
-              doc(db, "users", user.id),
-              { id: user.id, font: nextFont, updatedAt: new Date().toISOString() },
-              { merge: true },
-            ).catch(() => undefined);
+            void firebaseData
+              .from("profiles")
+              .upsert(
+                { id: user.id, font: nextFont, updatedAt: new Date().toISOString() },
+                { onConflict: "id" },
+              )
+              .catch(() => undefined);
           }
         });
       }

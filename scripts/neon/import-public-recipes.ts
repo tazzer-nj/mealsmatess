@@ -70,9 +70,7 @@ function instructionSteps(text: string): string[] {
     .replace(/\n{2,}/g, "\n")
     .trim();
   const normalizeStep = (line: string) =>
-    line
-      .replace(/^\s*(?:step\s*\d+\s*[:.)-]?|\d+[.)]|[-*#])\s*/i, "")
-      .trim();
+    line.replace(/^\s*(?:step\s*\d+\s*[:.)-]?|\d+[.)]|[-*#])\s*/i, "").trim();
   const byLine = cleaned
     .split(/\n+/)
     .map(normalizeStep)
@@ -165,7 +163,11 @@ function parseMinutes(raw: string | null): number | null {
 function parseWikibooks(page: Record<string, unknown>): PublicRecipe | null {
   const pageId = String(page["pageid"] ?? "").trim();
   const title = String(page["title"] ?? "").trim();
-  if (!pageId || !title || /^Cookbook:(?:Table of Contents|Recipes|Ingredients|Equipment)/i.test(title)) {
+  if (
+    !pageId ||
+    !title ||
+    /^Cookbook:(?:Table of Contents|Recipes|Ingredients|Equipment)/i.test(title)
+  ) {
     return null;
   }
   const revision = (page["revisions"] as Array<Record<string, any>> | undefined)?.[0];
@@ -173,11 +175,11 @@ function parseWikibooks(page: Record<string, unknown>): PublicRecipe | null {
   if (!raw || /^#redirect/i.test(raw.trim())) return null;
   if (!/==\s*ingredients?\s*==/i.test(raw)) return null;
 
-  const ingredientsBlock =
-    raw.match(/==\s*ingredients?\s*==([\s\S]*?)(?=\n==|$)/i)?.[1] ?? "";
+  const ingredientsBlock = raw.match(/==\s*ingredients?\s*==([\s\S]*?)(?=\n==|$)/i)?.[1] ?? "";
   const procedureBlock =
-    raw.match(/==\s*(?:procedure|directions|method|instructions|preparation)\s*==([\s\S]*?)(?=\n==|$)/i)?.[1] ??
-    "";
+    raw.match(
+      /==\s*(?:procedure|directions|method|instructions|preparation)\s*==([\s\S]*?)(?=\n==|$)/i,
+    )?.[1] ?? "";
 
   const ingredients = ingredientsBlock
     .split(/\n/)
@@ -187,7 +189,9 @@ function parseWikibooks(page: Record<string, unknown>): PublicRecipe | null {
     .filter((line) => line.length > 1)
     .slice(0, 40)
     .map((line) => {
-      const match = line.match(/^([\d.,/½¼¾\s-]+(?:cups?|tbsp|tsp|g|kg|ml|l|oz|lb|pounds?|cloves?|cans?|slices?|pieces?)?)\s+(.*)$/i);
+      const match = line.match(
+        /^([\d.,/½¼¾\s-]+(?:cups?|tbsp|tsp|g|kg|ml|l|oz|lb|pounds?|cloves?|cans?|slices?|pieces?)?)\s+(.*)$/i,
+      );
       return match
         ? { quantity: match[1].trim(), name: match[2].trim() }
         : { quantity: "", name: line };
@@ -224,9 +228,7 @@ function parseWikibooks(page: Record<string, unknown>): PublicRecipe | null {
   const description =
     descriptionRaw.slice(0, 240) ||
     `A ${cuisine ?? "traditional"} recipe from the Wikibooks Cookbook.`;
-  const time = parseMinutes(
-    firstMatch(summary, [/\|\s*time\s*=\s*([^\n|}]+)/i]),
-  );
+  const time = parseMinutes(firstMatch(summary, [/\|\s*time\s*=\s*([^\n|}]+)/i]));
   const servingsRaw = firstMatch(summary, [/\|\s*servings\s*=\s*([^\n|}]+)/i]);
   const servings = servingsRaw ? Number(servingsRaw.match(/\d+/)?.[0] ?? 0) || null : null;
   const image = String((page["thumbnail"] as { source?: string } | undefined)?.source ?? "")
@@ -337,7 +339,10 @@ async function fetchWikibooks(limit?: number): Promise<PublicRecipe[]> {
       }
       console.log(`[Wikibooks] batch ${index + 1}/${batches.length}: ${results.length} recipes`);
     } catch (error) {
-      console.warn(`[Wikibooks] batch ${index + 1} failed`, error instanceof Error ? error.message : error);
+      console.warn(
+        `[Wikibooks] batch ${index + 1} failed`,
+        error instanceof Error ? error.message : error,
+      );
     }
   }
   return results;

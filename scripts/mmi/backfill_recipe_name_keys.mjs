@@ -51,6 +51,4 @@ for (;;) {
   last = snapshot.docs.at(-1);
   console.log(`Scanned ${scanned}; ${dryRun ? "would update" : "updated"} ${updated}.`);
 }
-console.log(
-  JSON.stringify({ dryRun, scanned, updated, table: "recipes" }, null, 2),
-);
+console.log(JSON.stringify({ dryRun, scanned, updated, table: "recipes" }, null, 2));

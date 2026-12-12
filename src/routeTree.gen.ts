@@ -39,6 +39,7 @@ import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as ApiDataRouteImport } from './routes/api/data'
 import { Route as ApiEmailRouteImport } from './routes/api/email'
 import { Route as ApiMiaRouteImport } from './routes/api/mia'
 import { Route as ApiRecipeImageRouteImport } from './routes/api/recipe-image'
@@ -49,7 +50,7 @@ import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as OrderIdRouteImport } from './routes/order.$id'
 import { Route as PartnerDashboardRouteImport } from './routes/partner.dashboard'
-import { Route as PremiumCompleteRouteImport } from './routes/premium.complete'
+import { Route as PremiumCompleteRouteImport } from './routes/premium_.complete'
 import { Route as RecipeSlugRouteImport } from './routes/recipe.$slug'
 import { Route as RestaurantSlugRouteImport } from './routes/restaurant.$slug'
 import { Route as RewardsHistoryRouteImport } from './routes/rewards_.history'
@@ -222,6 +223,11 @@ const WelcomeRoute = WelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDataRoute = ApiDataRouteImport.update({
+  id: '/api/data',
+  path: '/api/data',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEmailRoute = ApiEmailRouteImport.update({
   id: '/api/email',
   path: '/api/email',
@@ -273,9 +279,9 @@ const PartnerDashboardRoute = PartnerDashboardRouteImport.update({
   getParentRoute: () => PartnerRoute,
 } as any)
 const PremiumCompleteRoute = PremiumCompleteRouteImport.update({
-  id: '/complete',
-  path: '/complete',
-  getParentRoute: () => PremiumRoute,
+  id: '/premium_/complete',
+  path: '/premium/complete',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const RecipeSlugRoute = RecipeSlugRouteImport.update({
   id: '/recipe/$slug',
@@ -407,7 +413,7 @@ export interface FileRoutesByFullPath {
   '/partner': typeof PartnerRouteWithChildren
   '/phone': typeof PhoneRoute
   '/planner': typeof PlannerRoute
-  '/premium': typeof PremiumRouteWithChildren
+  '/premium': typeof PremiumRoute
   '/premium-offer': typeof PremiumOfferRoute
   '/profile': typeof ProfileRoute
   '/recipes': typeof RecipesRoute
@@ -418,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/support': typeof SupportRoute
   '/welcome': typeof WelcomeRoute
+  '/api/data': typeof ApiDataRoute
   '/api/email': typeof ApiEmailRoute
   '/api/mia': typeof ApiMiaRoute
   '/api/recipe-image': typeof ApiRecipeImageRoute
@@ -471,7 +478,7 @@ export interface FileRoutesByTo {
   '/partner': typeof PartnerRouteWithChildren
   '/phone': typeof PhoneRoute
   '/planner': typeof PlannerRoute
-  '/premium': typeof PremiumRouteWithChildren
+  '/premium': typeof PremiumRoute
   '/premium-offer': typeof PremiumOfferRoute
   '/profile': typeof ProfileRoute
   '/recipes': typeof RecipesRoute
@@ -482,6 +489,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/support': typeof SupportRoute
   '/welcome': typeof WelcomeRoute
+  '/api/data': typeof ApiDataRoute
   '/api/email': typeof ApiEmailRoute
   '/api/mia': typeof ApiMiaRoute
   '/api/recipe-image': typeof ApiRecipeImageRoute
@@ -536,7 +544,7 @@ export interface FileRoutesById {
   '/partner': typeof PartnerRouteWithChildren
   '/phone': typeof PhoneRoute
   '/planner': typeof PlannerRoute
-  '/premium': typeof PremiumRouteWithChildren
+  '/premium': typeof PremiumRoute
   '/premium-offer': typeof PremiumOfferRoute
   '/profile': typeof ProfileRoute
   '/recipes': typeof RecipesRoute
@@ -547,6 +555,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/support': typeof SupportRoute
   '/welcome': typeof WelcomeRoute
+  '/api/data': typeof ApiDataRoute
   '/api/email': typeof ApiEmailRoute
   '/api/mia': typeof ApiMiaRoute
   '/api/recipe-image': typeof ApiRecipeImageRoute
@@ -557,7 +566,7 @@ export interface FileRoutesById {
   '/legal/terms': typeof LegalTermsRoute
   '/order/$id': typeof OrderIdRoute
   '/partner/dashboard': typeof PartnerDashboardRoute
-  '/premium/complete': typeof PremiumCompleteRoute
+  '/premium_/complete': typeof PremiumCompleteRoute
   '/recipe/$slug': typeof RecipeSlugRoute
   '/restaurant/$slug': typeof RestaurantSlugRoute
   '/rewards_/history': typeof RewardsHistoryRoute
@@ -613,6 +622,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/welcome'
+    | '/api/data'
     | '/api/email'
     | '/api/mia'
     | '/api/recipe-image'
@@ -677,6 +687,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/welcome'
+    | '/api/data'
     | '/api/email'
     | '/api/mia'
     | '/api/recipe-image'
@@ -741,6 +752,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/welcome'
+    | '/api/data'
     | '/api/email'
     | '/api/mia'
     | '/api/recipe-image'
@@ -751,7 +763,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/order/$id'
     | '/partner/dashboard'
-    | '/premium/complete'
+    | '/premium_/complete'
     | '/recipe/$slug'
     | '/restaurant/$slug'
     | '/rewards_/history'
@@ -795,7 +807,7 @@ export interface RootRouteChildren {
   PartnerRoute: typeof PartnerRouteWithChildren
   PhoneRoute: typeof PhoneRoute
   PlannerRoute: typeof PlannerRoute
-  PremiumRoute: typeof PremiumRouteWithChildren
+  PremiumRoute: typeof PremiumRoute
   PremiumOfferRoute: typeof PremiumOfferRoute
   ProfileRoute: typeof ProfileRoute
   RecipesRoute: typeof RecipesRoute
@@ -806,6 +818,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SupportRoute: typeof SupportRoute
   WelcomeRoute: typeof WelcomeRoute
+  ApiDataRoute: typeof ApiDataRoute
   ApiEmailRoute: typeof ApiEmailRoute
   ApiMiaRoute: typeof ApiMiaRoute
   ApiRecipeImageRoute: typeof ApiRecipeImageRoute
@@ -813,6 +826,7 @@ export interface RootRouteChildren {
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
   OrderIdRoute: typeof OrderIdRoute
+  PremiumCompleteRoute: typeof PremiumCompleteRoute
   RecipeSlugRoute: typeof RecipeSlugRoute
   RestaurantSlugRoute: typeof RestaurantSlugRoute
   RewardsHistoryRoute: typeof RewardsHistoryRoute
@@ -1048,6 +1062,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/data': {
+      id: '/api/data'
+      path: '/api/data'
+      fullPath: '/api/data'
+      preLoaderRoute: typeof ApiDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/email': {
       id: '/api/email'
       path: '/api/email'
@@ -1118,12 +1139,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartnerDashboardRouteImport
       parentRoute: typeof PartnerRoute
     }
-    '/premium/complete': {
-      id: '/premium/complete'
-      path: '/complete'
+    '/premium_/complete': {
+      id: '/premium_/complete'
+      path: '/premium/complete'
       fullPath: '/premium/complete'
       preLoaderRoute: typeof PremiumCompleteRouteImport
-      parentRoute: typeof PremiumRoute
+      parentRoute: typeof rootRouteImport
     }
     '/recipe/$slug': {
       id: '/recipe/$slug'
@@ -1298,17 +1319,6 @@ const PartnerRouteChildren: PartnerRouteChildren = {
 const PartnerRouteWithChildren =
   PartnerRoute._addFileChildren(PartnerRouteChildren)
 
-interface PremiumRouteChildren {
-  PremiumCompleteRoute: typeof PremiumCompleteRoute
-}
-
-const PremiumRouteChildren: PremiumRouteChildren = {
-  PremiumCompleteRoute: PremiumCompleteRoute,
-}
-
-const PremiumRouteWithChildren =
-  PremiumRoute._addFileChildren(PremiumRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -1329,7 +1339,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartnerRoute: PartnerRouteWithChildren,
   PhoneRoute: PhoneRoute,
   PlannerRoute: PlannerRoute,
-  PremiumRoute: PremiumRouteWithChildren,
+  PremiumRoute: PremiumRoute,
   PremiumOfferRoute: PremiumOfferRoute,
   ProfileRoute: ProfileRoute,
   RecipesRoute: RecipesRoute,
@@ -1340,6 +1350,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SupportRoute: SupportRoute,
   WelcomeRoute: WelcomeRoute,
+  ApiDataRoute: ApiDataRoute,
   ApiEmailRoute: ApiEmailRoute,
   ApiMiaRoute: ApiMiaRoute,
   ApiRecipeImageRoute: ApiRecipeImageRoute,
@@ -1347,6 +1358,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
   OrderIdRoute: OrderIdRoute,
+  PremiumCompleteRoute: PremiumCompleteRoute,
   RecipeSlugRoute: RecipeSlugRoute,
   RestaurantSlugRoute: RestaurantSlugRoute,
   RewardsHistoryRoute: RewardsHistoryRoute,

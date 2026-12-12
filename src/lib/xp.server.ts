@@ -552,8 +552,18 @@ export async function validateClientXpAction(userId: string, action: string, ent
       .select("id")
       .eq("id", entityId)
       .maybeSingle();
-    if (!data) throw new Response("Recipe not found", { status: 400 });
-    return;
+    if (data) return;
+    // The seeded catalog lives in public.recipes; generated recipes use documents.
+    const { getNeonSql } = await import("@/server/neon.server");
+    const sql = getNeonSql();
+    if (sql) {
+      const rows =
+        (await sql`select id from public.recipes where id = ${entityId} limit 1`) as Array<{
+          id: string;
+        }>;
+      if (rows.length > 0) return;
+    }
+    throw new Response("Recipe not found", { status: 400 });
   }
   if (action === "planned_meal_completed") {
     if (!entityId) throw new Response("A planned meal is required", { status: 400 });

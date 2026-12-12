@@ -1,5 +1,6 @@
 import {
   answerMmiRetrieval,
+  extractDietaryFilters,
   type MmiRetrievalContext,
   type RetrievalRecipe,
 } from "@/lib/mmi/retrieval.server";
@@ -49,11 +50,14 @@ function mealType(message: string): string | null {
 }
 
 function maxMinutes(message: string): number | null {
-  const match = message.match(/\b(\d{1,3})\s*(?:min|mins|minute|minutes)\b/i);
+  const match = message.match(/\b(\d{1,3})\s*(?:-|\s)?\s*(?:min|mins|minute|minutes)\b/i);
   if (!match) return null;
   const value = Number(match[1]);
   return Number.isFinite(value) && value > 0 && value <= 240 ? value : null;
 }
+
+const NON_MEAL_CATEGORY_PATTERN =
+  /(sauce|dressing|condiment|dip|spread|marinade|seasoning|syrup|jam|salsa|\bside\b)/i;
 
 function asStringArray(value: unknown): string[] {
   return Array.isArray(value)
@@ -87,6 +91,10 @@ function mapRow(row: NeonRecipeRow): RetrievalRecipe {
     meal_category: [row.meal_type, row.category].filter(Boolean).join(" ") || "main",
     prep_time_minutes: row.prep_time_minutes ?? 0,
     cook_time_minutes: row.cook_time_minutes ?? row.cooking_time_minutes ?? 0,
+    time_known:
+      row.prep_time_minutes != null ||
+      row.cook_time_minutes != null ||
+      row.cooking_time_minutes != null,
     servings: row.servings ?? 0,
     difficulty: row.difficulty ?? "medium",
     ingredients: ingredientText(row.ingredients),
@@ -130,7 +138,17 @@ export async function answerMmiFromNeon(
   const terms = searchTerms(message);
   const limit = maxMinutes(message);
   const patterns = terms.map((term) => `%${term}%`);
+  const dietFilters = extractDietaryFilters(message);
+  const dietPatterns = dietFilters.map((filter) => `%${filter.replace(/-/g, " ")}%`);
   const meal = mealType(message);
+  const wantsDrinks =
+    /\b(drink|drinks|beverage|beverages|cocktail|mocktail|smoothie|shot|shots|juice|tea|coffee)\b/i.test(
+      message,
+    );
+  const wantsDessert =
+    /\b(dessert|desserts|sweet|sweets|pudding|cake|cakes|cookie|cookies|brownie|brownies|ice cream)\b/i.test(
+      message,
+    );
 
   let rows: NeonRecipeRow[] = [];
   try {
@@ -148,32 +166,125 @@ export async function answerMmiFromNeon(
         limit 80
       `) as NeonRecipeRow[];
     }
-    if (rows.length === 0 && patterns.length > 0) {
+    if (rows.length === 0 && dietPatterns.length > 0) {
+      rows = (await sql`
+        select ${sql.unsafe(SELECT_COLUMNS)}
+        from public.recipes
+        where replace(lower(diet_tags::text), '-', ' ') like any(${dietPatterns})
+          and (${wantsDrinks} or (
+            category not ilike 'drinks' and name not ilike '%cocktail%'
+            and name not ilike '%mocktail%' and name not ilike '%smoothie%'
+          ))
+          and (${wantsDessert} or (
+            category not ilike 'dessert' and name not ilike '%dessert%'
+            and name not ilike '%pudding%' and name not ilike '%cake%'
+          ))
+        order by rating desc nulls last, cooking_time_minutes asc nulls last, name
+        limit 200
+      `) as NeonRecipeRow[];
+    }
+    if (rows.length === 0 && terms.length > 0) {
+      // PostgreSQL full-text search over name, description and ingredients.
+      // Lexical ILIKE remains as a fallback for misspellings and short tokens.
+      const searchText = terms.join(" ");
       rows = (
         limit
           ? await sql`
             select ${sql.unsafe(SELECT_COLUMNS)}
             from public.recipes
-            where (name ilike any(${patterns}) or ingredients::text ilike any(${patterns}))
-              and (cooking_time_minutes is null or cooking_time_minutes <= ${limit})
-            order by rating desc nulls last, name
+            where to_tsvector('english', coalesce(name, '') || ' ' || coalesce(description, '') || ' ' || coalesce(ingredients::text, ''))
+              @@ websearch_to_tsquery('english', ${searchText})
+              and cooking_time_minutes is not null and cooking_time_minutes > 0
+              and cooking_time_minutes <= ${limit}
+              and (${wantsDrinks} or (
+                category not ilike 'drinks' and name not ilike '%cocktail%'
+                and name not ilike '%mocktail%' and name not ilike '%smoothie%'
+              ))
+              and (${wantsDessert} or (
+                category not ilike 'dessert' and name not ilike '%dessert%'
+                and name not ilike '%pudding%' and name not ilike '%cake%'
+              ))
+            order by ts_rank_cd(
+              to_tsvector('english', coalesce(name, '') || ' ' || coalesce(description, '') || ' ' || coalesce(ingredients::text, '')),
+              websearch_to_tsquery('english', ${searchText})
+            ) desc, rating desc nulls last, cooking_time_minutes asc, name
             limit 200
           `
           : await sql`
             select ${sql.unsafe(SELECT_COLUMNS)}
             from public.recipes
-            where name ilike any(${patterns}) or ingredients::text ilike any(${patterns})
+            where to_tsvector('english', coalesce(name, '') || ' ' || coalesce(description, '') || ' ' || coalesce(ingredients::text, ''))
+              @@ websearch_to_tsquery('english', ${searchText})
+              and (${wantsDrinks} or (
+                category not ilike 'drinks' and name not ilike '%cocktail%'
+                and name not ilike '%mocktail%' and name not ilike '%smoothie%'
+              ))
+              and (${wantsDessert} or (
+                category not ilike 'dessert' and name not ilike '%dessert%'
+                and name not ilike '%pudding%' and name not ilike '%cake%'
+              ))
+            order by ts_rank_cd(
+              to_tsvector('english', coalesce(name, '') || ' ' || coalesce(description, '') || ' ' || coalesce(ingredients::text, '')),
+              websearch_to_tsquery('english', ${searchText})
+            ) desc, rating desc nulls last, name
+            limit 200
+          `
+      ) as NeonRecipeRow[];
+    }
+    if (rows.length < 20 && patterns.length > 0) {
+      const lexicalRows = (
+        limit
+          ? await sql`
+            select ${sql.unsafe(SELECT_COLUMNS)}
+            from public.recipes
+            where (name ilike any(${patterns}) or ingredients::text ilike any(${patterns}))
+              and cooking_time_minutes is not null and cooking_time_minutes > 0
+              and cooking_time_minutes <= ${limit}
+              and (${wantsDrinks} or (
+                category not ilike 'drinks' and name not ilike '%cocktail%'
+                and name not ilike '%mocktail%' and name not ilike '%smoothie%'
+              ))
+              and (${wantsDessert} or (
+                category not ilike 'dessert' and name not ilike '%dessert%'
+                and name not ilike '%pudding%' and name not ilike '%cake%'
+              ))
+            order by rating desc nulls last, cooking_time_minutes asc, name
+            limit 200
+          `
+          : await sql`
+            select ${sql.unsafe(SELECT_COLUMNS)}
+            from public.recipes
+            where (name ilike any(${patterns}) or ingredients::text ilike any(${patterns}))
+              and (${wantsDrinks} or (
+                category not ilike 'drinks' and name not ilike '%cocktail%'
+                and name not ilike '%mocktail%' and name not ilike '%smoothie%'
+              ))
+              and (${wantsDessert} or (
+                category not ilike 'dessert' and name not ilike '%dessert%'
+                and name not ilike '%pudding%' and name not ilike '%cake%'
+              ))
             order by rating desc nulls last, name
             limit 200
           `
       ) as NeonRecipeRow[];
+      const seen = new Set(rows.map((row) => row.slug));
+      rows = [...rows, ...lexicalRows.filter((row) => !seen.has(row.slug))].slice(0, 200);
     }
     if (rows.length === 0 && limit !== null) {
       rows = (await sql`
         select ${sql.unsafe(SELECT_COLUMNS)}
         from public.recipes
-        where cooking_time_minutes is not null and cooking_time_minutes <= ${limit}
-        order by rating desc nulls last, name
+        where cooking_time_minutes is not null and cooking_time_minutes > 0
+          and cooking_time_minutes <= ${limit}
+          and (${wantsDrinks} or (
+            category not ilike 'drinks' and name not ilike '%cocktail%'
+            and name not ilike '%mocktail%' and name not ilike '%smoothie%'
+          ))
+          and (${wantsDessert} or (
+            category not ilike 'dessert' and name not ilike '%dessert%'
+            and name not ilike '%pudding%' and name not ilike '%cake%'
+          ))
+        order by rating desc nulls last, cooking_time_minutes asc, name
         limit 120
       `) as NeonRecipeRow[];
     }
@@ -185,7 +296,15 @@ export async function answerMmiFromNeon(
   }
 
   if (rows.length > 0) {
-    const ranked = answerMmiRetrieval(message, context, rows.map(mapRow));
+    const genericOnly = terms.length === 0 && !wantsDrinks && !wantsDessert;
+    const candidates = rows
+      .map(mapRow)
+      .filter(
+        (recipe) =>
+          !genericOnly ||
+          !NON_MEAL_CATEGORY_PATTERN.test(`${recipe.name} ${recipe.meal_category ?? ""}`),
+      );
+    const ranked = answerMmiRetrieval(message, context, candidates);
     if (ranked) return ranked;
   }
 

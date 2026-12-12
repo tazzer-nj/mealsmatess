@@ -36,10 +36,9 @@ const allCases = readFileSync(casesPath, "utf8")
   .split("\n")
   .filter(Boolean)
   .map((line) => JSON.parse(line));
-const selected = (stride > 0 ? allCases.filter((_, index) => index % stride === 0) : allCases).slice(
-  0,
-  limit,
-);
+const selected = (
+  stride > 0 ? allCases.filter((_, index) => index % stride === 0) : allCases
+).slice(0, limit);
 
 function score(testCase, reply) {
   const failures = [];
@@ -120,8 +119,7 @@ const summary = {
   passRate: results.length === 0 ? 0 : passed / results.length,
   p95LatencyMs: p95(results.map((result) => result.latencyMs)),
   httpFailures: results.filter((result) => result.status !== 200).length,
-  note:
-    "Hosted baseline. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
+  note: "Hosted baseline. Candidate cases are not human-verified unless their verifiedBy field is non-empty.",
 };
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, `${JSON.stringify({ summary, results }, null, 2)}\n`);

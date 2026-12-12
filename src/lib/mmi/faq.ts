@@ -453,6 +453,15 @@ const FAQ: MmiFaqEntry[] = [
       "Treat soft herbs like flowers: trim the stems, stand them in a little water, cover loosely and refrigerate. Basil prefers room temperature. Wrap hardy herbs in a damp paper towel inside a bag. Wash only before use.",
   },
   {
+    id: "avocado-storage",
+    patterns: [
+      /\b(store|storage|keep|refrigerat\w*|fridge)\b.*\bavocados?\b/,
+      /\bavocados?\b.*\b(store|storage|keep|refrigerat\w*|fridge)\b/,
+    ],
+    answer:
+      "Store uncut avocados at room temperature until they give slightly when pressed near the stem. Once ripe, move them to the fridge for 2–3 days. For a cut avocado, leave the stone in, brush the flesh with lemon or lime juice, wrap tightly and refrigerate; use within a day.",
+  },
+  {
     id: "avocado-ripen",
     patterns: [/\b(ripen|unripe|hard)\b.*\bavocado\b/],
     answer:

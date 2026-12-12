@@ -12,6 +12,10 @@ import { getDownloadURL, getStorage } from "firebase-admin/storage";
 import { getMessaging } from "firebase-admin/messaging";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import firebaseAppletConfig from "../../firebase-applet-config.json";
+import { isNeonConfigured } from "@/server/neon.server";
+import { NeonTableQuery } from "@/server/neon-table.server";
+import { getNeonFirestore } from "@/server/neon-firestore.server";
+import { queryDocuments, setDocument, updateDocument } from "@/server/neon-documents.server";
 
 type Filter = { field: string; operator: string; value: unknown };
 type DbResult<T = unknown> = { data: T; error: Error | null; count?: number | null };
@@ -161,6 +165,7 @@ export function getFirebaseAdminConfigStatus() {
     databaseIdConfigured: Boolean(databaseId),
     databaseIdSource,
     usesPreviewDatabaseFallback,
+    dataBackend: isNeonConfigured() ? "neon" : "firestore",
     error,
   };
 }
@@ -174,6 +179,36 @@ export async function incrementUserStats(
   increments: Record<string, number>,
   values: Record<string, unknown> = {},
 ) {
+  if (isNeonConfigured()) {
+    const now = new Date().toISOString();
+    const existing = await queryDocuments("user_stats", {
+      filters: [{ field: "user_id", operator: "eq", value: userId }],
+      limit: 1,
+    });
+    const current = existing.data[0];
+    if (current) {
+      const update: Record<string, unknown> = { ...values, updated_at: now };
+      for (const [field, amount] of Object.entries(increments)) {
+        update[field] = Number(current[field] ?? 0) + amount;
+      }
+      await updateDocument("user_stats", current.id, update);
+      return;
+    }
+    const create: Record<string, unknown> = {
+      user_id: userId,
+      total_xp: 0,
+      current_streak: 0,
+      longest_streak: 0,
+      created_at: now,
+      ...values,
+      updated_at: now,
+    };
+    for (const [field, amount] of Object.entries(increments)) {
+      create[field] = Number(create[field] ?? 0) + amount;
+    }
+    await setDocument("user_stats", randomUUID(), create, { merge: false });
+    return;
+  }
   const { db } = getServices();
   const collectionRef = db.collection("user_stats");
   const snapshot = await collectionRef.where("user_id", "==", userId).limit(1).get();
@@ -391,10 +426,12 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
     private readonly table: string,
     private readonly userId?: string,
     private readonly verifiedPremium = false,
+    private readonly enforcePremium = true,
   ) {}
 
   private get scopedFilters(): Filter[] {
     if (!this.userId) return this.filters;
+    if (USER_SUBCOLLECTIONS[this.table]) return this.filters;
     const ownerField = USER_OWNED_FIELDS[this.table];
     if (ownerField)
       return [...this.filters, { field: ownerField, operator: "eq", value: this.userId }];
@@ -405,6 +442,7 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
 
   private assertUserAccess(rows: Record<string, unknown>[]) {
     if (!this.userId) return;
+    if (USER_SUBCOLLECTIONS[this.table]) return;
     const ownerField = USER_OWNED_FIELDS[this.table];
     if (ownerField) {
       if (rows.some((row) => row[ownerField] !== this.userId)) {
@@ -554,6 +592,7 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
       const { db } = getServices();
       if (
         this.userId &&
+        this.enforcePremium &&
         !this.verifiedPremium &&
         (USER_SUBCOLLECTIONS[this.table] ||
           ["recipes", "recipe_ratings", "recently_viewed"].includes(this.table))
@@ -633,10 +672,7 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
           if (!hasPostFilters) {
             if (this.rowRange) {
               const [start, end] = this.rowRange;
-              const rangeLimit = Math.min(
-                end - start + 1,
-                this.maxRows ?? Number.MAX_SAFE_INTEGER,
-              );
+              const rangeLimit = Math.min(end - start + 1, this.maxRows ?? Number.MAX_SAFE_INTEGER);
               queryRef = queryRef.offset(start).limit(Math.max(0, rangeLimit));
             } else if (this.maxRows != null) {
               queryRef = queryRef.limit(this.maxRows);
@@ -695,7 +731,13 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
               const bv = comparable(b.row[ordering.field]);
               if (av == null || bv == null) {
                 if (av == null && bv == null) continue;
-                return av == null ? (ordering.nullsFirst === false ? 1 : -1) : ordering.nullsFirst === false ? -1 : 1;
+                return av == null
+                  ? ordering.nullsFirst === false
+                    ? 1
+                    : -1
+                  : ordering.nullsFirst === false
+                    ? -1
+                    : 1;
               }
               if (av < bv) return ordering.ascending ? -1 : 1;
               if (av > bv) return ordering.ascending ? 1 : -1;
@@ -705,9 +747,7 @@ class FirestoreTableQuery implements PromiseLike<DbResult<any>> {
         }
       }
 
-      entries = entries.filter(({ row }) =>
-        postFilters.every((filter) => matches(row, filter)),
-      );
+      entries = entries.filter(({ row }) => postFilters.every((filter) => matches(row, filter)));
       if (this.userId && (this.action === "update" || this.action === "delete")) {
         this.assertUserAccess(entries.map(({ row }) => row));
       }
@@ -902,6 +942,10 @@ async function premiumActive(userId: string) {
 }
 
 async function runRpc(name: string, args: Record<string, unknown>): Promise<DbResult<any>> {
+  if (isNeonConfigured()) {
+    const { runNeonRpc } = await import("@/server/neon-rpc.server");
+    return runNeonRpc(name, args);
+  }
   try {
     const { db } = getServices();
     switch (name) {
@@ -1248,19 +1292,25 @@ async function runRpc(name: string, args: Record<string, unknown>): Promise<DbRe
   }
 }
 
-export function getFirebaseAdminFirestore() {
-  return getServices().db;
+export function getFirebaseAdminFirestore(): Firestore {
+  return isNeonConfigured() ? (getNeonFirestore() as unknown as Firestore) : getServices().db;
 }
 
 export function getFirebaseAdminMessaging() {
   return getMessaging(getServices().app);
 }
 
-export function firebaseUserDb(userId: string, options?: { verifiedPremium?: boolean }) {
+export function firebaseUserDb(
+  userId: string,
+  options?: { verifiedPremium?: boolean; enforcePremium?: boolean },
+) {
   const verifiedPremium = options?.verifiedPremium === true;
+  const enforcePremium = options?.enforcePremium !== false;
   return {
     from(table: string) {
-      return new FirestoreTableQuery(table, userId, verifiedPremium);
+      return isNeonConfigured()
+        ? new NeonTableQuery(table, userId, verifiedPremium, enforcePremium)
+        : new FirestoreTableQuery(table, userId, verifiedPremium, enforcePremium);
     },
     async rpc(name: string, args: Record<string, unknown> = {}) {
       return runRpc(name, { ...args, _user_id: args["_user_id"] ?? userId });
@@ -1270,7 +1320,7 @@ export function firebaseUserDb(userId: string, options?: { verifiedPremium?: boo
 
 export const firebaseAdmin = {
   from(table: string) {
-    return new FirestoreTableQuery(table);
+    return isNeonConfigured() ? new NeonTableQuery(table) : new FirestoreTableQuery(table);
   },
   async rpc(name: string, args: Record<string, unknown> = {}) {
     return runRpc(name, args);

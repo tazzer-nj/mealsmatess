@@ -19,7 +19,11 @@ const token = process.env.MIA_BACKTEST_TOKEN?.trim();
 const timeoutMs = Number(process.env.MIA_BACKTEST_TIMEOUT_MS || 45_000);
 
 const CASES = [
-  { category: "identity", question: "Who are you and what can you do?", must: /mia|meal|recipe|cook/i },
+  {
+    category: "identity",
+    question: "Who are you and what can you do?",
+    must: /mia|meal|recipe|cook/i,
+  },
   { category: "greeting", question: "Hi Mia", must: /hello|hi|hey|cook|help/i },
   {
     category: "substitution",

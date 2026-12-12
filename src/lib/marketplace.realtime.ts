@@ -2,25 +2,38 @@ import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { listRestaurantOrders } from "@/lib/restaurants.functions";
-import {
-  collection,
-  doc,
-  onSnapshot,
-  query,
-  where,
-  type QueryConstraint,
-} from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 
-function watchCollection(
+type RealtimeRow = Record<string, any> & { id: string };
+type Filter = { field: string; value: unknown };
+
+const POLL_MS = 5_000;
+
+function watchTable(
   table: string,
-  constraints: QueryConstraint[],
-  onChange: (snapshot: unknown) => void,
+  filters: Filter[],
+  onChange: (rows: RealtimeRow[]) => void,
+  intervalMs = POLL_MS,
 ) {
-  const activeQuery = query(collection(db, table), ...constraints);
-  return onSnapshot(activeQuery, onChange, (error) =>
-    console.error(`[firebase realtime] ${table}`, error),
-  );
+  let cancelled = false;
+  const tick = async () => {
+    if (cancelled) return;
+    try {
+      let builder = firebaseData.from(table).select("*");
+      for (const filter of filters) builder = builder.eq(filter.field, filter.value);
+      const { data } = await builder;
+      if (!cancelled && Array.isArray(data)) onChange(data as RealtimeRow[]);
+    } catch (error) {
+      console.error(`[neon realtime] ${table}`, error);
+    }
+  };
+  void tick();
+  const timer = setInterval(tick, intervalMs);
+  return () => {
+    cancelled = true;
+    clearInterval(timer);
+  };
 }
 
 export function useRestaurantRealtime(restaurantId: string | undefined, slug?: string) {
@@ -33,29 +46,31 @@ export function useRestaurantRealtime(restaurantId: string | undefined, slug?: s
       void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
     };
     const unsubscribers = [
-      onSnapshot(
-        doc(db, "restaurants", restaurantId),
-        () => {
-          if (slug) void queryClient.invalidateQueries({ queryKey: ["restaurant", slug] });
-          void queryClient.invalidateQueries({ queryKey: ["restaurants", "approved"] });
-          void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
-        },
-        (error) => console.error("[firebase realtime] restaurant", error),
-      ),
-      watchCollection(
+      watchTable("restaurants", [{ field: "id", value: restaurantId }], () => {
+        if (slug) void queryClient.invalidateQueries({ queryKey: ["restaurant", slug] });
+        void queryClient.invalidateQueries({ queryKey: ["restaurants", "approved"] });
+        void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
+      }),
+      watchTable(
         "menu_items",
-        [where("restaurant_id", "==", restaurantId), where("is_hidden", "==", false)],
+        [
+          { field: "restaurant_id", value: restaurantId },
+          { field: "is_hidden", value: false },
+        ],
         invalidateMenu,
       ),
-      watchCollection(
+      watchTable(
         "restaurant_promotions",
-        [where("restaurant_id", "==", restaurantId), where("is_active", "==", true)],
+        [
+          { field: "restaurant_id", value: restaurantId },
+          { field: "is_active", value: true },
+        ],
         () => {
           void queryClient.invalidateQueries({ queryKey: ["restaurant-promotions", restaurantId] });
           void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
         },
       ),
-      watchCollection("restaurant_locations", [where("restaurant_id", "==", restaurantId)], () => {
+      watchTable("restaurant_locations", [{ field: "restaurant_id", value: restaurantId }], () => {
         void queryClient.invalidateQueries({ queryKey: ["restaurant-branches", restaurantId] });
       }),
     ];
@@ -69,22 +84,28 @@ export function useMarketplaceRealtime(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const unsubscribers = [
-      watchCollection(
+      watchTable(
         "restaurants",
-        [where("approval_status", "==", "approved"), where("is_demo", "==", false)],
+        [
+          { field: "approval_status", value: "approved" },
+          { field: "is_demo", value: false },
+        ],
         () => {
           void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
           void queryClient.invalidateQueries({ queryKey: ["restaurants", "approved"] });
         },
       ),
-      watchCollection(
+      watchTable(
         "menu_items",
-        [where("is_available", "==", true), where("is_hidden", "==", false)],
+        [
+          { field: "is_available", value: true },
+          { field: "is_hidden", value: false },
+        ],
         () => {
           void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
         },
       ),
-      watchCollection("restaurant_promotions", [where("is_active", "==", true)], () => {
+      watchTable("restaurant_promotions", [{ field: "is_active", value: true }], () => {
         void queryClient.invalidateQueries({ queryKey: ["marketplace-feed"] });
       }),
     ];
@@ -97,18 +118,14 @@ export function useOrderRealtime(orderId: string | undefined, onChange?: (status
 
   useEffect(() => {
     if (!orderId) return;
-    return onSnapshot(
-      doc(db, "restaurant_orders", orderId),
-      (snapshot) => {
-        if (!snapshot.exists()) return;
-        void queryClient.invalidateQueries({ queryKey: ["order", orderId] });
-        void queryClient.invalidateQueries({ queryKey: ["restaurant-order", orderId] });
-        void queryClient.invalidateQueries({ queryKey: ["my-orders"] });
-        const status = snapshot.data().status;
-        if (typeof status === "string") onChange?.(status);
-      },
-      (error) => console.error("[firebase realtime] order", error),
-    );
+    return watchTable("restaurant_orders", [{ field: "id", value: orderId }], (rows) => {
+      const order = rows[0];
+      if (!order) return;
+      void queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+      void queryClient.invalidateQueries({ queryKey: ["restaurant-order", orderId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-orders"] });
+      if (typeof order.status === "string") onChange?.(order.status);
+    });
     // The callback is intentionally excluded because callers pass inline handlers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, queryClient]);
@@ -150,7 +167,7 @@ export function useMyOrdersRealtime(userId: string | undefined) {
 
   useEffect(() => {
     if (!userId || auth.currentUser?.uid !== userId) return;
-    return watchCollection("restaurant_orders", [where("customer_id", "==", userId)], () => {
+    return watchTable("restaurant_orders", [{ field: "customer_id", value: userId }], () => {
       void queryClient.invalidateQueries({ queryKey: ["my-orders"] });
       void queryClient.invalidateQueries({ queryKey: ["my-restaurant-orders"] });
     });

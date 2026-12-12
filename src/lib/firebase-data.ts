@@ -1,144 +1,73 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  limit,
-  orderBy,
-  query,
-  updateDoc,
-  where,
-  type QueryConstraint,
-  type WhereFilterOp,
-} from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
 
 type Row = Record<string, any> & { id: string };
 type Filter = { field: string; op: string; value: unknown };
 type Result<T = unknown> = { data: T; error: Error | null; count?: number | null };
-const PERSONAL_PATHS: Record<string, string> = {
-  favorites: "favorites",
-  grocery_items: "grocery",
-  pantry_items: "pantry",
-  meal_plans: "mealPlans",
-  nutrition_logs: "nutritionLogs",
-};
-const PUBLIC_READ = new Set([
-  "recipes",
-  "restaurants",
-  "restaurant_locations",
-  "menu_items",
-  "restaurant_promotions",
-  "restaurant_reviews",
-  "announcements",
-  "ad_placements",
-]);
-const OWNER_FIELDS: Record<string, string> = {
-  restaurant_orders: "customer_id",
-  user_roles: "user_id",
+
+type DataRequest = {
+  table: string;
+  action: "select" | "insert" | "update" | "upsert" | "delete" | "deleteById" | "updateById";
+  filters: Filter[];
+  orders: { field: string; ascending: boolean }[];
+  limit?: number;
+  range?: [number, number];
+  columns: string;
+  selected: boolean;
+  count: boolean;
+  head: boolean;
+  single: "single" | "maybeSingle" | null;
+  values?: Record<string, unknown> | Record<string, unknown>[];
+  targetId?: string;
+  conflictFields?: string[];
 };
 
-const FIRESTORE_WHERE_OPERATORS: Record<string, WhereFilterOp> = {
-  eq: "==",
-  neq: "!=",
-  gt: ">",
-  gte: ">=",
-  lt: "<",
-  lte: "<=",
-  in: "in",
-  "not-in": "not-in",
-  is: "==",
-} as const;
+const DATA_TIMEOUT_MS = 20_000;
 
-const FIRESTORE_TIMEOUT_MS = 15_000;
-
-/** Firestore can wait indefinitely in a flaky mobile WebView; fail with a useful message instead. */
-function withFirestoreTimeout<T>(promise: Promise<T>, ms = FIRESTORE_TIMEOUT_MS): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("This is taking too long. Check your connection and try again.")),
-      ms,
-    );
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
+async function dataRequest(body: DataRequest): Promise<Result<any>> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in to access your MealMate data.");
+  const token = await user.getIdToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DATA_TIMEOUT_MS);
+  try {
+    const response = await fetch("/api/data", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
       },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
-}
-
-function currentUserId() {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error("Sign in to access your MealMate data.");
-  return uid;
-}
-
-function rootCollection(table: string) {
-  return collection(db, table === "profiles" ? "users" : table);
-}
-
-function scopedCollection(table: string) {
-  const uid = currentUserId();
-  const path = PERSONAL_PATHS[table];
-  return path ? collection(db, "users", uid, path) : rootCollection(table);
-}
-
-function stripUndefined(values: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
-}
-
-function compare(a: unknown, b: unknown) {
-  if (a instanceof Date) a = a.getTime();
-  if (b instanceof Date) b = b.getTime();
-  if (typeof a === "string" && typeof b === "string") return a.localeCompare(b);
-  return Number(a) - Number(b);
-}
-
-function applyFilter(row: Row, filter: Filter) {
-  const value = row[filter.field];
-  switch (filter.op) {
-    case "eq":
-      return value === filter.value;
-    case "neq":
-      return value !== filter.value;
-    case "gt":
-      return compare(value, filter.value) > 0;
-    case "gte":
-      return compare(value, filter.value) >= 0;
-    case "lt":
-      return compare(value, filter.value) < 0;
-    case "lte":
-      return compare(value, filter.value) <= 0;
-    case "in":
-      return Array.isArray(filter.value) && filter.value.includes(value);
-    case "is":
-      return filter.value === null ? value == null : value === filter.value;
-    case "ilike":
-    case "like":
-      return String(value ?? "")
-        .toLowerCase()
-        .includes(
-          String(filter.value ?? "")
-            .replaceAll("%", "")
-            .toLowerCase(),
-        );
-    default:
-      return false;
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const payload = (await response.json().catch(() => null)) as {
+      data?: unknown;
+      error?: string;
+      count?: number | null;
+    } | null;
+    if (!response.ok) {
+      throw new Error(
+        payload?.error ?? "This is taking too long. Check your connection and try again.",
+      );
+    }
+    return {
+      data: payload?.data ?? null,
+      error: null,
+      ...(payload?.count != null ? { count: payload.count } : {}),
+    };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("This is taking too long. Check your connection and try again.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
+class BrowserNeonQuery implements PromiseLike<Result<any>> {
   private filters: Filter[] = [];
   private orders: { field: string; ascending: boolean }[] = [];
-  private action: "select" | "insert" | "update" | "delete" | "deleteById" | "updateById" =
-    "select";
+  private action: DataRequest["action"] = "select";
   private targetId: string | null = null;
   private values: Record<string, unknown> | Record<string, unknown>[] = {};
   private columns = "*";
@@ -148,6 +77,7 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
   private rowRange: [number, number] | null = null;
   private exactCount = false;
   private head = false;
+  private conflictFields: string[] = [];
 
   constructor(private readonly table: string) {}
 
@@ -228,17 +158,24 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
     this.values = values;
     return this;
   }
+  upsert(
+    values: Record<string, unknown> | Record<string, unknown>[],
+    options?: { onConflict?: string },
+  ) {
+    this.action = "upsert";
+    this.values = values;
+    this.conflictFields = (options?.onConflict ?? "id").split(",").map((field) => field.trim());
+    return this;
+  }
   delete() {
     this.action = "delete";
     return this;
   }
-  /** Delete a personal row by document ID without a Firestore query. */
   deleteById(id: string) {
     this.action = "deleteById";
     this.targetId = id;
     return this;
   }
-  /** Update a personal row by document ID without a Firestore query. */
   updateById(id: string, values: Record<string, unknown>) {
     this.action = "updateById";
     this.targetId = id;
@@ -253,128 +190,38 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
     return this.execute().then(onfulfilled, onrejected);
   }
 
+  catch<TResult = never>(
+    onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | null,
+  ): Promise<Result<any> | TResult> {
+    return this.execute().catch(onrejected);
+  }
+
+  finally(onfinally?: (() => void) | null): Promise<Result<any>> {
+    return this.execute().finally(onfinally ?? undefined);
+  }
+
   private async execute(): Promise<Result<any>> {
     try {
-      const uid = currentUserId();
-      const isPersonal = Boolean(PERSONAL_PATHS[this.table]);
-      if (
-        this.table !== "profiles" &&
-        !isPersonal &&
-        !PUBLIC_READ.has(this.table) &&
-        !OWNER_FIELDS[this.table]
-      ) {
-        throw new Error(`Forbidden: browser access to ${this.table} is disabled.`);
+      const result = await dataRequest({
+        table: this.table,
+        action: this.action,
+        filters: this.filters,
+        orders: this.orders,
+        ...(this.maxRows != null ? { limit: this.maxRows } : {}),
+        ...(this.rowRange ? { range: this.rowRange } : {}),
+        columns: this.columns,
+        selected: this.selected,
+        count: this.exactCount,
+        head: this.head,
+        single: this.one,
+        ...(this.values ? { values: this.values } : {}),
+        ...(this.targetId ? { targetId: this.targetId } : {}),
+        ...(this.conflictFields.length ? { conflictFields: this.conflictFields } : {}),
+      });
+      if (this.columns.includes("(") && !this.head && Array.isArray(result.data)) {
+        result.data = await this.expandRelations(result.data as Row[]);
       }
-      const collectionRef = scopedCollection(this.table);
-      if (this.action === "deleteById" || this.action === "updateById") {
-        if (!isPersonal) throw new Error(`Forbidden: direct writes to ${this.table} are disabled.`);
-        const id = this.targetId?.trim();
-        if (!id || id.includes("/")) throw new Error("A valid record ID is required.");
-        const ref = doc(collectionRef, id);
-        if (this.action === "deleteById") {
-          await withFirestoreTimeout(deleteDoc(ref));
-          return { data: null, error: null };
-        }
-        const values = stripUndefined(this.values as Record<string, unknown>);
-        if (values["user_id"] != null && values["user_id"] !== uid)
-          throw new Error("Forbidden: record ownership cannot be changed.");
-        await withFirestoreTimeout(updateDoc(ref, values));
-        return { data: null, error: null };
-      }
-      if (this.table === "profiles") {
-        if (this.action === "select" || this.action === "update") {
-          const idFilter = this.filters.find(
-            (filter) => filter.field === "id" && filter.op === "eq",
-          );
-          if (!idFilter || idFilter.value !== uid)
-            throw new Error("Forbidden: profile access must be scoped to the signed-in user.");
-          const ref = doc(db, "users", uid);
-          if (this.action === "update") {
-            const safeValues = stripUndefined(this.values as Record<string, unknown>);
-            delete safeValues["isAdmin"];
-            delete safeValues["role"];
-            delete safeValues["createdAt"];
-            await withFirestoreTimeout(setDoc(ref, { id: uid, ...safeValues }, { merge: true }));
-            return { data: null, error: null };
-          }
-          const snapshot = await withFirestoreTimeout(getDoc(ref));
-          const row = snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as Row) : null;
-          return this.singleResult(row ? [row] : []);
-        }
-      }
-
-      if (this.action !== "select" && !isPersonal) {
-        throw new Error(`Forbidden: direct writes to ${this.table} are disabled.`);
-      }
-      if (this.action === "insert") return await this.insertRows(collectionRef, uid);
-
-      const queryFilters = [...this.filters];
-      const ownerField = OWNER_FIELDS[this.table];
-      if (ownerField) {
-        const ownerFilter = queryFilters.find(
-          (filter) => filter.field === ownerField && filter.op === "eq",
-        );
-        if (ownerFilter && ownerFilter.value !== uid)
-          throw new Error("Forbidden: records must belong to the signed-in user.");
-        if (!ownerFilter) queryFilters.push({ field: ownerField, op: "eq", value: uid });
-      }
-      const queryConstraints: QueryConstraint[] = [];
-      for (const filter of queryFilters) {
-        const operator: WhereFilterOp | undefined = FIRESTORE_WHERE_OPERATORS[filter.op];
-        if (operator) {
-          queryConstraints.push(where(filter.field, operator, filter.value as any));
-        }
-      }
-      for (const item of this.orders)
-        queryConstraints.push(orderBy(item.field, item.ascending ? "asc" : "desc"));
-      if (this.maxRows != null)
-        queryConstraints.push(limit(this.maxRows + (this.rowRange?.[0] ?? 0)));
-      const snapshot = await withFirestoreTimeout(
-        getDocs(query(collectionRef, ...queryConstraints)),
-      );
-      let rows = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as Row);
-      rows = rows.filter((row) => queryFilters.every((filter) => applyFilter(row, filter)));
-      if (PERSONAL_PATHS[this.table])
-        rows = rows.map((row) => ({ ...row, user_id: row.user_id ?? uid }));
-      if (this.rowRange) rows = rows.slice(this.rowRange[0], this.rowRange[1] + 1);
-      if (this.maxRows != null) rows = rows.slice(0, this.maxRows);
-      const count = rows.length;
-
-      if (this.action === "update" || this.action === "delete") {
-        if (this.filters.length === 0)
-          throw new Error(`Refusing an unfiltered ${this.action} on ${this.table}.`);
-        const updateValues = stripUndefined(this.values as Record<string, unknown>);
-        if (
-          this.action === "update" &&
-          updateValues["user_id"] != null &&
-          updateValues["user_id"] !== uid
-        ) {
-          throw new Error("Forbidden: record ownership cannot be changed.");
-        }
-        await Promise.all(
-          rows.map((row) => {
-            const ref = doc(collectionRef, row.id);
-            return withFirestoreTimeout(
-              this.action === "delete" ? deleteDoc(ref) : updateDoc(ref, updateValues),
-            );
-          }),
-        );
-        return {
-          data: this.selected ? rows : null,
-          error: null,
-          ...(this.exactCount ? { count } : {}),
-        };
-      }
-      if (this.columns.includes("(") && !this.head) rows = await this.expandRelations(rows);
-      if (this.one === "single" && rows.length !== 1)
-        throw new Error(`Expected one ${this.table} record, found ${rows.length}.`);
-      if (this.one === "maybeSingle" && rows.length > 1)
-        throw new Error(`Expected at most one ${this.table} record, found ${rows.length}.`);
-      return {
-        data: this.head ? null : this.one ? (rows[0] ?? null) : rows,
-        error: null,
-        ...(this.exactCount ? { count } : {}),
-      };
+      return result;
     } catch (error) {
       return {
         data: null,
@@ -384,45 +231,6 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
     }
   }
 
-  private singleResult(rows: Row[]): Result<any> {
-    if (this.one === "single" && rows.length !== 1)
-      return { data: null, error: new Error(`Expected one ${this.table} record.`) };
-    if (this.one === "maybeSingle" && rows.length > 1)
-      return { data: null, error: new Error(`Expected at most one ${this.table} record.`) };
-    return {
-      data: this.head ? null : this.one ? (rows[0] ?? null) : rows,
-      error: null,
-      ...(this.exactCount ? { count: rows.length } : {}),
-    };
-  }
-
-  private async insertRows(collectionRef: ReturnType<typeof collection>, uid: string) {
-    const values = (Array.isArray(this.values) ? this.values : [this.values]) as Record<
-      string,
-      unknown
-    >[];
-    const created: Row[] = [];
-    for (const input of values) {
-      const ownerField = PERSONAL_PATHS[this.table] ? "user_id" : null;
-      if (ownerField && input[ownerField] != null && input[ownerField] !== uid)
-        throw new Error("Forbidden: cannot create a record for another user.");
-      const ref = doc(collectionRef);
-      const cleanedInput = stripUndefined(input);
-      const row = {
-        ...cleanedInput,
-        id: ref.id,
-        ...(ownerField ? { [ownerField]: uid } : {}),
-        ...(PERSONAL_PATHS[this.table]
-          ? { created_at: cleanedInput["created_at"] ?? new Date().toISOString() }
-          : {}),
-        ...(this.table === "grocery_items" ? { checked: cleanedInput["checked"] ?? false } : {}),
-      };
-      await withFirestoreTimeout(setDoc(ref, row));
-      created.push(row as Row);
-    }
-    return { data: this.selected ? created : null, error: null };
-  }
-
   private async expandRelations(rows: Row[]) {
     const aliases = [...this.columns.matchAll(/([a-z_]+)\s*\(/g)].map((match) => match[1]);
     return Promise.all(
@@ -430,17 +238,19 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
         const expanded = { ...row } as Row;
         for (const alias of aliases) {
           if (alias === "recipes" && row.recipe_id) {
-            const snapshot = await withFirestoreTimeout(
-              getDoc(doc(db, "recipes", String(row.recipe_id))),
-            );
-            expanded[alias] = snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
+            const result = await new BrowserNeonQuery("recipes")
+              .select("*")
+              .eq("id", String(row.recipe_id))
+              .maybeSingle();
+            expanded[alias] = result.data ?? null;
             continue;
           }
           if (alias === "restaurants" && row.restaurant_id) {
-            const snapshot = await withFirestoreTimeout(
-              getDoc(doc(db, "restaurants", String(row.restaurant_id))),
-            );
-            expanded[alias] = snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
+            const result = await new BrowserNeonQuery("restaurants")
+              .select("*")
+              .eq("id", String(row.restaurant_id))
+              .maybeSingle();
+            expanded[alias] = result.data ?? null;
             continue;
           }
           const relationship =
@@ -450,12 +260,10 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
                 ? { field: "order_id", parent: row.id }
                 : null;
           if (relationship) {
-            const related = await withFirestoreTimeout(
-              getDocs(
-                query(collection(db, alias), where(relationship.field, "==", relationship.parent)),
-              ),
-            );
-            expanded[alias] = related.docs.map((item) => ({ id: item.id, ...item.data() }));
+            const result = await new BrowserNeonQuery(alias)
+              .select("*")
+              .eq(relationship.field, relationship.parent);
+            expanded[alias] = result.data ?? [];
           }
         }
         return expanded;
@@ -466,6 +274,6 @@ class BrowserFirestoreQuery implements PromiseLike<Result<any>> {
 
 export const firebaseData = {
   from(table: string) {
-    return new BrowserFirestoreQuery(table);
+    return new BrowserNeonQuery(table);
   },
 };

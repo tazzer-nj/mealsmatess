@@ -80,6 +80,14 @@ describe("MMI central router", () => {
     expect(result.citations[0]).toContain("fsis.usda.gov");
   });
 
+  it("prefers a specific storage FAQ over generic food-safety advice", () => {
+    const result = routeMmiRequest("How should I store avocados?");
+    expect(result.task).toBe("food.safety");
+    expect(result.intercept).toBe(true);
+    expect(result.reply).toContain("room temperature");
+    expect(result.reply).toContain("cut avocado");
+  });
+
   it("blocks unsafe recommendations instead of returning a recipe", () => {
     const result = routeMmiRequest("Recommend me a bobotie recipe.", {
       preferences: normalizePreferences({ allergies: ["Eggs"], onboarding_completed: true }),

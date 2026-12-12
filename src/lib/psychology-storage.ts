@@ -1,17 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  setDoc,
-  updateDoc,
-  writeBatch,
-} from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import { getCurrentWeekKey, type RecipeCollection, type WeeklyGoalState } from "@/lib/psychology";
 
 const LOCAL_COLLECTIONS_KEY = "mealmate.collections.v1";
@@ -59,10 +48,11 @@ export const myCollectionsQuery = () =>
       const uid = auth.currentUser?.uid;
       if (!uid) return readLocalCollections();
       try {
-        const snap = await getDocs(
-          query(collection(db, "users", uid, "collections"), orderBy("updated_at", "desc")),
-        );
-        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as RecipeCollection);
+        const { data } = await firebaseData
+          .from("collections")
+          .select("*")
+          .order("updated_at", { ascending: false });
+        const rows = (Array.isArray(data) ? data : []) as RecipeCollection[];
         writeLocalCollections(rows);
         return rows;
       } catch {
@@ -91,7 +81,7 @@ export async function createRecipeCollection(input: {
   };
 
   try {
-    await setDoc(doc(db, "users", uid, "collections", id), payload);
+    await firebaseData.from("collections").upsert(payload, { onConflict: "id" });
   } catch {
     // Keep local backup so UX remains responsive offline
   }
@@ -116,14 +106,15 @@ export async function toggleRecipeInCollection(
   };
 
   try {
-    await updateDoc(doc(db, "users", uid, "collections", collectionItem.id), {
+    await firebaseData.from("collections").updateById(collectionItem.id, {
       recipe_ids: nextIds,
       updated_at: nowIso,
     });
   } catch {
-    await setDoc(doc(db, "users", uid, "collections", collectionItem.id), next, {
-      merge: true,
-    }).catch(() => undefined);
+    await firebaseData
+      .from("collections")
+      .upsert(next, { onConflict: "id" })
+      .catch(() => undefined);
   }
 
   writeLocalCollections(readLocalCollections().map((c) => (c.id === collectionItem.id ? next : c)));
@@ -131,9 +122,9 @@ export async function toggleRecipeInCollection(
 }
 
 export async function deleteRecipeCollection(collectionId: string): Promise<void> {
-  const uid = requireUid();
+  requireUid();
   try {
-    await deleteDoc(doc(db, "users", uid, "collections", collectionId));
+    await firebaseData.from("collections").deleteById(collectionId);
   } catch {
     // Ignore delete failure if already removed
   }
@@ -147,10 +138,12 @@ export const myWeeklyGoalQuery = (weekKey: string = getCurrentWeekKey()) =>
       const uid = auth.currentUser?.uid;
       if (!uid) return null;
       try {
-        const snap = await getDoc(doc(db, "users", uid, "weeklyGoals", weekKey));
-        if (snap.exists()) {
-          return { id: snap.id, ...snap.data() } as WeeklyGoalState;
-        }
+        const { data } = await firebaseData
+          .from("weekly_goals")
+          .select("*")
+          .eq("id", weekKey)
+          .maybeSingle();
+        if (data) return data as WeeklyGoalState;
       } catch {
         // Fallback to local cache
       }
@@ -189,7 +182,7 @@ export async function upsertWeeklyGoal(input: {
   };
 
   try {
-    await setDoc(doc(db, "users", uid, "weeklyGoals", weekKey), payload, { merge: true });
+    await firebaseData.from("weekly_goals").upsert(payload, { onConflict: "id" });
   } catch {
     // Keep local cache synced
   }
@@ -207,9 +200,9 @@ export async function togglePlannedMealCompleted(
   mealId: string,
   completed: boolean,
 ): Promise<{ completed: boolean; completed_at: string | null }> {
-  const uid = requireUid();
+  requireUid();
   const completedAt = completed ? new Date().toISOString() : null;
-  await updateDoc(doc(db, "users", uid, "mealPlans", mealId), {
+  await firebaseData.from("meal_plans").updateById(mealId, {
     completed,
     completed_at: completedAt,
   });
@@ -217,19 +210,13 @@ export async function togglePlannedMealCompleted(
 }
 
 export async function clearWeekMealPlans(mealIds: string[]): Promise<number> {
-  const uid = requireUid();
+  requireUid();
   const cleanIds = mealIds.filter((id) => typeof id === "string" && id.trim().length > 0);
   if (cleanIds.length === 0) return 0;
 
-  let removed = 0;
-  for (let i = 0; i < cleanIds.length; i += 400) {
-    const batch = writeBatch(db);
-    const slice = cleanIds.slice(i, i + 400);
-    for (const id of slice) {
-      batch.delete(doc(db, "users", uid, "mealPlans", id));
-      removed += 1;
-    }
-    await batch.commit();
+  for (let i = 0; i < cleanIds.length; i += 25) {
+    const slice = cleanIds.slice(i, i + 25);
+    await Promise.all(slice.map((id) => firebaseData.from("meal_plans").deleteById(id)));
   }
-  return removed;
+  return cleanIds.length;
 }

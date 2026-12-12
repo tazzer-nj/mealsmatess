@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { firebaseData } from "@/lib/firebase-data";
 import type { AcquisitionAttribution, FoodPreferences } from "@/lib/preferences";
 import { buildPersonalisationProfile } from "@/lib/personalisation";
 
@@ -215,8 +215,7 @@ export async function dispatchAnalyticsEvent(input: {
 
   try {
     const nowIso = new Date().toISOString();
-    await setDoc(
-      doc(db, "analytics_events", eventId),
+    await firebaseData.from("analytics_events").upsert(
       {
         id: eventId,
         event_id: eventId,
@@ -229,12 +228,11 @@ export async function dispatchAnalyticsEvent(input: {
         metadata: input.metadata ?? {},
         created_at: nowIso,
       },
-      { merge: true },
+      { onConflict: "id" },
     );
 
     if (MEANINGFUL_ACTIVITY_TYPES.includes(input.eventName as MeaningfulActivityType)) {
-      await setDoc(
-        doc(db, "user_activity", eventId),
+      await firebaseData.from("user_activity").upsert(
         {
           id: eventId,
           activity_id: eventId,
@@ -244,7 +242,7 @@ export async function dispatchAnalyticsEvent(input: {
           platform,
           created_at: nowIso,
         },
-        { merge: true },
+        { onConflict: "id" },
       );
     }
   } catch {
@@ -274,16 +272,25 @@ export async function saveStructuredOnboardingClientFallback(input: {
   const p = input.preferences;
 
   try {
-    const [existingProgressSnap, existingProfileSnap] = await Promise.all([
-      getDoc(doc(db, "onboarding_progress", input.userId)).catch(() => null),
-      getDoc(doc(db, "user_onboarding_profiles", input.userId)).catch(() => null),
+    const [existingProgressResult, existingProfileResult] = await Promise.all([
+      firebaseData
+        .from("onboarding_progress")
+        .select("*")
+        .eq("id", input.userId)
+        .maybeSingle()
+        .catch(() => ({ data: null })),
+      firebaseData
+        .from("user_onboarding_profiles")
+        .select("*")
+        .eq("id", input.userId)
+        .maybeSingle()
+        .catch(() => ({ data: null })),
     ]);
-    const existingProgress = existingProgressSnap?.exists()
-      ? (existingProgressSnap.data() as Record<string, unknown>)
-      : null;
-    const existingProfile = existingProfileSnap?.exists()
-      ? (existingProfileSnap.data() as Record<string, unknown>)
-      : null;
+    const existingProgress = (existingProgressResult.data ?? null) as Record<
+      string,
+      unknown
+    > | null;
+    const existingProfile = (existingProfileResult.data ?? null) as Record<string, unknown> | null;
     const alreadyCompleted =
       existingProgress?.["status"] === "completed" ||
       existingProfile?.["onboarding_completed"] === true;
@@ -300,8 +307,7 @@ export async function saveStructuredOnboardingClientFallback(input: {
         ? buildPersonalisationProfile(p)
         : (p.personalisation_profile ?? null);
 
-    await setDoc(
-      doc(db, "onboarding_progress", input.userId),
+    await firebaseData.from("onboarding_progress").upsert(
       {
         id: input.userId,
         user_id: input.userId,
@@ -321,11 +327,10 @@ export async function saveStructuredOnboardingClientFallback(input: {
         country,
         updated_at: nowIso,
       },
-      { merge: true },
+      { onConflict: "id" },
     );
 
-    await setDoc(
-      doc(db, "onboarding_answers", input.userId),
+    await firebaseData.from("onboarding_answers").upsert(
       {
         id: input.userId,
         user_id: input.userId,
@@ -363,11 +368,10 @@ export async function saveStructuredOnboardingClientFallback(input: {
         },
         updated_at: nowIso,
       },
-      { merge: true },
+      { onConflict: "id" },
     );
 
-    await setDoc(
-      doc(db, "user_onboarding_profiles", input.userId),
+    await firebaseData.from("user_onboarding_profiles").upsert(
       {
         id: input.userId,
         user_id: input.userId,
@@ -400,16 +404,17 @@ export async function saveStructuredOnboardingClientFallback(input: {
         country,
         updated_at: nowIso,
       },
-      { merge: true },
+      { onConflict: "id" },
     );
 
     const acq = input.acquisition ?? p.acquisition;
     if (acq && (acq.self_reported_source || acq.utm_source || acq.referrer)) {
-      const acqRef = doc(db, "user_acquisition_sources", input.userId);
-      const existingAcqSnap = await getDoc(acqRef);
-      const existingData = existingAcqSnap.exists()
-        ? (existingAcqSnap.data() as Record<string, unknown>)
-        : null;
+      const { data: existingAcq } = await firebaseData
+        .from("user_acquisition_sources")
+        .select("*")
+        .eq("id", input.userId)
+        .maybeSingle();
+      const existingData = (existingAcq ?? null) as Record<string, unknown> | null;
       const lockedSource =
         typeof existingData?.["self_reported_source"] === "string" &&
         existingData["self_reported_source"]
@@ -420,8 +425,7 @@ export async function saveStructuredOnboardingClientFallback(input: {
           ? existingData["captured_at"]
           : (acq.captured_at ?? nowIso);
 
-      await setDoc(
-        acqRef,
+      await firebaseData.from("user_acquisition_sources").upsert(
         {
           id: input.userId,
           user_id: input.userId,
@@ -440,7 +444,7 @@ export async function saveStructuredOnboardingClientFallback(input: {
           captured_at: lockedCapturedAt,
           updated_at: nowIso,
         },
-        { merge: true },
+        { onConflict: "id" },
       );
     }
 

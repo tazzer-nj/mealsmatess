@@ -19,9 +19,8 @@ import {
   signUpWithEmail as signUpWithFirebaseEmail,
   sendPasswordReset as sendFirebasePasswordReset,
   ensureAuthPersistence,
-  db,
 } from "@/lib/firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { firebaseData } from "@/lib/firebase-data";
 import { sendEmailVerification } from "firebase/auth";
 import { isHardcodedAdminEmail } from "@/lib/admin-emails";
 import { adminIsAdmin } from "@/lib/premium.functions";
@@ -54,16 +53,18 @@ async function ensureUserProfile(user: {
   displayName: string | null;
   photoURL: string | null;
 }): Promise<{ isNewUser: boolean }> {
-  const userRef = doc(db, "users", user.uid);
-  const snap = await getDoc(userRef);
-  if (snap.exists()) {
-    const existing = snap.data() as Record<string, unknown>;
+  const { data: existing } = await firebaseData
+    .from("profiles")
+    .select("*")
+    .eq("id", user.uid)
+    .maybeSingle();
+  if (existing) {
+    const row = existing as Record<string, unknown>;
     // Never overwrite user-edited onboarding goal/displayName or server-managed preference docs.
-    if ("preferences" in existing || existing["goal"] || existing["displayName"]) {
+    if ("preferences" in row || row["goal"] || row["displayName"]) {
       return { isNewUser: false };
     }
-    await setDoc(
-      userRef,
+    await firebaseData.from("profiles").upsert(
       {
         id: user.uid,
         email: user.email ?? "",
@@ -71,15 +72,14 @@ async function ensureUserProfile(user: {
         photoURL: user.photoURL ?? "",
         goal: "healthy_cooking",
       },
-      { merge: true },
+      { onConflict: "id" },
     );
     return { isNewUser: false };
   }
 
   const nowIso = new Date().toISOString();
   const utm = captureInitialAttribution();
-  await setDoc(
-    userRef,
+  await firebaseData.from("profiles").upsert(
     {
       id: user.uid,
       email: user.email ?? "",
@@ -90,27 +90,29 @@ async function ensureUserProfile(user: {
       country: detectClientCountry(),
       createdAt: nowIso,
     },
-    { merge: true },
+    { onConflict: "id" },
   );
 
   // Best-effort initial UTM/referrer capture before Page 7 self-reported attribution.
   if (utm && (utm.utm_source || utm.referrer)) {
-    void setDoc(
-      doc(db, "user_acquisition_sources", user.uid),
-      {
-        id: user.uid,
-        user_id: user.uid,
-        utm_source: utm.utm_source,
-        utm_medium: utm.utm_medium,
-        utm_campaign: utm.utm_campaign,
-        referrer: utm.referrer,
-        platform: detectClientPlatform(),
-        country: detectClientCountry(),
-        captured_at: utm.captured_at || nowIso,
-        updated_at: nowIso,
-      },
-      { merge: true },
-    ).catch(() => undefined);
+    void firebaseData
+      .from("user_acquisition_sources")
+      .upsert(
+        {
+          id: user.uid,
+          user_id: user.uid,
+          utm_source: utm.utm_source,
+          utm_medium: utm.utm_medium,
+          utm_campaign: utm.utm_campaign,
+          referrer: utm.referrer,
+          platform: detectClientPlatform(),
+          country: detectClientCountry(),
+          captured_at: utm.captured_at || nowIso,
+          updated_at: nowIso,
+        },
+        { onConflict: "id" },
+      )
+      .catch(() => undefined);
   }
 
   return { isNewUser: true };

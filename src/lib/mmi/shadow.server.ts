@@ -12,8 +12,7 @@ type ShadowInput = {
  */
 export function isMmiShadowEnabled(): boolean {
   return (
-    process.env.MMI_SHADOW_ENABLED === "true" &&
-    Boolean(process.env.MMI_SHADOW_ENDPOINT?.trim())
+    process.env.MMI_SHADOW_ENABLED === "true" && Boolean(process.env.MMI_SHADOW_ENDPOINT?.trim())
   );
 }
 

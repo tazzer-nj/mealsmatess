@@ -5,17 +5,60 @@ const DATABASE = process.env.FIRESTORE_DATABASE_ID || "default";
 const COLLECTION = "recipes";
 const MAX_IMAGES = Math.max(1, Math.min(Number(process.env.OPENVERSE_MAX_IMAGES || 1000), 1000));
 const REQUEST_DELAY_MS = Number(process.env.OPENVERSE_REQUEST_DELAY_MS || 700);
-const MAX_SEARCHES = Math.max(1, Math.min(Number(process.env.OPENVERSE_MAX_SEARCHES || MAX_IMAGES), 1000));
+const MAX_SEARCHES = Math.max(
+  1,
+  Math.min(Number(process.env.OPENVERSE_MAX_SEARCHES || MAX_IMAGES), 1000),
+);
 const DRY_RUN = process.env.DRY_RUN === "1";
 const OPENVERSE_ENDPOINT = "https://api.openverse.org/v1/images/";
 const OPENVERSE_TOKEN = process.env.OPENVERSE_API_TOKEN || "";
 
 const ALLOWED_LICENSES = new Set(["cc0", "pdm", "by", "by-sa"]);
 const STOP_WORDS = new Set([
-  "a", "an", "and", "another", "best", "classic", "easy", "for", "from", "homemade",
-  "in", "of", "old", "on", "or", "simple", "the", "to", "traditional", "with",
-  "al", "avec", "com", "con", "da", "das", "de", "del", "do", "dos", "e", "el", "en",
-  "la", "las", "le", "les", "los", "para", "por", "sur", "um", "uma", "y",
+  "a",
+  "an",
+  "and",
+  "another",
+  "best",
+  "classic",
+  "easy",
+  "for",
+  "from",
+  "homemade",
+  "in",
+  "of",
+  "old",
+  "on",
+  "or",
+  "simple",
+  "the",
+  "to",
+  "traditional",
+  "with",
+  "al",
+  "avec",
+  "com",
+  "con",
+  "da",
+  "das",
+  "de",
+  "del",
+  "do",
+  "dos",
+  "e",
+  "el",
+  "en",
+  "la",
+  "las",
+  "le",
+  "les",
+  "los",
+  "para",
+  "por",
+  "sur",
+  "um",
+  "uma",
+  "y",
 ]);
 
 const auth = new GoogleAuth({
@@ -45,13 +88,15 @@ function titleScore(query, candidate) {
 function isUsableResult(result) {
   if (!result || result.mature) return false;
   if (!ALLOWED_LICENSES.has(String(result.license || "").toLowerCase())) return false;
-  if (!["jpg", "jpeg", "png", "webp"].includes(String(result.filetype || "").toLowerCase())) return false;
+  if (!["jpg", "jpeg", "png", "webp"].includes(String(result.filetype || "").toLowerCase()))
+    return false;
   if (!result.url || !/^https?:\/\//i.test(result.url)) return false;
   if (!result.width || !result.height || result.width < 500 || result.height < 350) return false;
   const aspect = result.width / result.height;
   if (aspect < 0.55 || aspect > 2.2) return false;
   const title = String(result.title || "").toLowerCase();
-  if (/\b(logo|map|menu|sign|label|packaging|book|page|scan|document|poster)\b/.test(title)) return false;
+  if (/\b(logo|map|menu|sign|label|packaging|book|page|scan|document|poster)\b/.test(title))
+    return false;
   return true;
 }
 
@@ -80,7 +125,8 @@ function firestoreValue(value) {
   if (value === null || value === undefined) return { nullValue: null };
   if (typeof value === "string") return { stringValue: value };
   if (typeof value === "boolean") return { booleanValue: value };
-  if (typeof value === "number") return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  if (typeof value === "number")
+    return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
   if (Array.isArray(value)) return { arrayValue: { values: value.map(firestoreValue) } };
   if (typeof value === "object") return { mapValue: { fields: firestoreFields(value) } };
   return { stringValue: String(value) };
@@ -201,11 +247,17 @@ async function main() {
     try {
       response = await searchOpenverse(query);
     } catch (error) {
-      console.warn(`Openverse search failed for "${recipe.name}": ${String(error.message).slice(0, 200)}`);
+      console.warn(
+        `Openverse search failed for "${recipe.name}": ${String(error.message).slice(0, 200)}`,
+      );
       skipped += 1;
       checked.push({
         id: recipe.id,
-        fields: { image_checked_at: new Date().toISOString(), image_query: query.slice(0, 300), image_confidence: 0 },
+        fields: {
+          image_checked_at: new Date().toISOString(),
+          image_query: query.slice(0, 300),
+          image_confidence: 0,
+        },
       });
       await sleep(REQUEST_DELAY_MS);
       continue;
@@ -219,9 +271,14 @@ async function main() {
       skipped += 1;
       checked.push({
         id: recipe.id,
-        fields: { image_checked_at: new Date().toISOString(), image_query: query.slice(0, 300), image_confidence: 0 },
+        fields: {
+          image_checked_at: new Date().toISOString(),
+          image_query: query.slice(0, 300),
+          image_confidence: 0,
+        },
       });
-      if (searched % 10 === 0) console.log(`searched ${searched}/${MAX_SEARCHES}; matched ${matched}; skipped ${skipped}`);
+      if (searched % 10 === 0)
+        console.log(`searched ${searched}/${MAX_SEARCHES}; matched ${matched}; skipped ${skipped}`);
       await sleep(REQUEST_DELAY_MS);
       continue;
     }
@@ -248,7 +305,9 @@ async function main() {
       },
     });
     matched += 1;
-    console.log(`matched ${matched}/${MAX_IMAGES}: ${recipe.name} -> ${result.title} (${Math.round(chosen.score * 100)}%)`);
+    console.log(
+      `matched ${matched}/${MAX_IMAGES}: ${recipe.name} -> ${result.title} (${Math.round(chosen.score * 100)}%)`,
+    );
     await sleep(REQUEST_DELAY_MS);
   }
 
@@ -261,7 +320,13 @@ async function main() {
   }
   console.log(
     JSON.stringify(
-      { searched, matched, skipped, written: DRY_RUN ? 0 : allUpdates.length, candidates: updates.length },
+      {
+        searched,
+        matched,
+        skipped,
+        written: DRY_RUN ? 0 : allUpdates.length,
+        candidates: updates.length,
+      },
       null,
       2,
     ),

@@ -199,6 +199,7 @@ export function routeMmiRequest(
       }
 
       case "food.safety": {
+        if (faq) return faqResult(task, faq, started);
         const answer = answerFoodSafety(message);
         if (!answer) {
           if (faq) return faqResult(task, faq, started);

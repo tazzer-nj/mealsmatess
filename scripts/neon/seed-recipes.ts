@@ -91,7 +91,9 @@ function splitIngredient(raw: string): Ingredient {
   const match = raw.match(
     /^((?:\d+(?:[.,/]\d+)?|[¼½¾⅓⅔⅛])(?:\s*(?:cups?|tbsp|tsp|g|kg|ml|l|oz|lb|cloves?|cans?|slices?|pieces?|whole|large|medium|small))?)\s+(.+)$/i,
   );
-  return match ? { quantity: match[1]!.trim(), name: match[2]!.trim() } : { name: raw, quantity: "" };
+  return match
+    ? { quantity: match[1]!.trim(), name: match[2]!.trim() }
+    : { name: raw, quantity: "" };
 }
 
 function titleCase(value: string): string {
