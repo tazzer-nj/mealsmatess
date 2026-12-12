@@ -48,13 +48,7 @@ The adapter reduces held-out loss by about 43%. This is evidence that the adapte
 
 ## Tool-calling evaluation
 
-The tool-calling evaluator stopped after three cases:
-
-- Base: 3 partial cases, 3 passed.
-- Adapter: 3 partial cases, 3 passed.
-- Final tool-calling summaries: **not produced**.
-
-Root cause: the model returned a shopping-list argument as a list of objects:
+The first run stopped after three cases. The model returned a shopping-list argument as a list of objects:
 
 ```json
 { "ingredients": [{ "name": "flour" }, { "item": "salt" }, { "name": "eggs" }] }
@@ -66,7 +60,17 @@ Root cause: the model returned a shopping-list argument as a list of objects:
 TypeError: sequence item 0: expected str instance, dict found
 ```
 
-The evaluator now flattens nested dicts and lists to text before comparing. It also catches per-case failures, records them as failed results, continues the run, and still writes the final summary. A GPU rerun is still needed to produce the complete 10-case tool-calling numbers.
+The evaluator now flattens nested dicts and lists to text before comparing. It also catches per-case failures, records them as failed results, continues the run, and still writes the final summary. The fixed evaluator was rerun on the same T4 session for both models.
+
+| Metric             |         Base |    Adapter |
+| ------------------ | -----------: | ---------: |
+| Exact pass         |   6/10 (60%) | 5/10 (50%) |
+| JSON valid         | 10/10 (100%) | 8/10 (80%) |
+| Capability correct |   9/10 (90%) | 8/10 (80%) |
+| Arguments correct  |   6/10 (60%) | 5/10 (50%) |
+| Runtime errors     |            0 |          0 |
+
+The adapter improved held-out loss but **did not improve tool-calling**. It is one case worse on exact match and two cases worse on JSON validity. The base model is the better tool router. The adapter is not approved for tool routing or production use.
 
 ## Integration changes
 
@@ -77,12 +81,13 @@ The evaluator now flattens nested dicts and lists to text before comparing. It a
 
 ## Remaining work
 
-1. Rerun the tool-calling evaluation on the GPU with the fixed evaluator.
-2. Add a real, authenticated inference endpoint for the adapter.
+1. Keep the base model for tool routing until an adapter beats it on the full corpus.
+2. Add a real, authenticated inference endpoint for any candidate model.
 3. Run the 1,100-case candidate corpus against base and adapter.
 4. Complete CC BY-SA licence review.
 5. Complete human review of training and evaluation data.
 6. Measure latency and concurrency on the target GPU before any promotion decision.
+7. Expand and clean the SFT data before retraining; the current adapter overfits the small distribution.
 
 ## Artifacts
 

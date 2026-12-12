@@ -56,13 +56,31 @@
     "delta": -1.0439
   },
   "toolCalling": {
-    "finalSummary": null,
-    "partialCases": 3,
-    "partialPassed": 3,
-    "partialFailed": 0,
-    "failureReason": "TypeError: sequence item 0: expected str instance, dict found",
-    "failureLocation": "scripts/mmi/run_tool_calling_eval.py compare_contains()",
-    "fixStatus": "Fixed to flatten nested argument objects and to continue after per-case errors; GPU rerun pending."
+    "cases": 10,
+    "base": {
+      "passed": 6,
+      "jsonValid": 10,
+      "capabilityCorrect": 9,
+      "argumentsCorrect": 6,
+      "exactRate": 0.6,
+      "jsonValidityRate": 1.0,
+      "capabilityAccuracy": 0.9,
+      "errors": 0
+    },
+    "adapter": {
+      "passed": 5,
+      "jsonValid": 8,
+      "capabilityCorrect": 8,
+      "argumentsCorrect": 5,
+      "exactRate": 0.5,
+      "jsonValidityRate": 0.8,
+      "capabilityAccuracy": 0.8,
+      "errors": 0
+    },
+    "deltaPassed": -1,
+    "originalFailure": "TypeError: sequence item 0: expected str instance, dict found in compare_contains()",
+    "fixStatus": "Fixed by flattening nested dicts/lists and continuing after per-case errors; rerun completed on the same T4 session.",
+    "conclusion": "The adapter did not improve tool-calling. The base model is better on exact match and JSON validity. The adapter is not approved for tool routing."
   },
   "hardware": {
     "gpu": "Tesla T4",

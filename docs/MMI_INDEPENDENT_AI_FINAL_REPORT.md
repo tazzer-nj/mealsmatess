@@ -241,13 +241,23 @@ The GPU run is real evidence that the adapter learned the training distribution.
 
 ## 16. Tool-calling accuracy
 
-**Partially measured.** The Phase 3 tool-calling evaluator completed three cases for both base and adapter, and all three passed. The run then stopped because the model returned a shopping-list argument as a list of objects and `compare_contains()` assumed strings:
+**Measured on 10 cases for both models.** The first run stopped because the model returned a shopping-list argument as a list of objects and `compare_contains()` assumed strings:
 
 ```text
 TypeError: sequence item 0: expected str instance, dict found
 ```
 
-The evaluator now flattens nested dicts/lists, records per-case failures, continues after an error, and still writes the final summary. A GPU rerun is still needed to produce the complete 10-case result. The safe specialist handlers for scaling, shopping lists and ingredient parsing remain the production path.
+The evaluator now flattens nested dicts/lists, records per-case failures, continues after an error, and still writes the final summary. The fixed evaluator was rerun on the same T4 session.
+
+| Metric | Base Qwen2.5-7B | Phase 3 adapter |
+|---|---:|---:|
+| Exact pass | 6/10 (60%) | 5/10 (50%) |
+| JSON valid | 10/10 (100%) | 8/10 (80%) |
+| Capability correct | 9/10 (90%) | 8/10 (80%) |
+| Arguments correct | 6/10 (60%) | 5/10 (50%) |
+| Runtime errors | 0 | 0 |
+
+The adapter improved held-out loss but **did not improve tool-calling**. The base model is the better tool router. The safe specialist handlers for scaling, shopping lists and ingredient parsing remain the production path.
 
 ---
 
@@ -375,7 +385,7 @@ The free-GPU training run completed on Kaggle run `381798809` with one Tesla T4:
 - Adapter: `/kaggle/working/mmi-artifacts/qlora-pilot/adapter`.
 - Status: **experimental**, not human-verified, licence review incomplete, not promotion eligible.
 
-The tool-calling evaluator stopped after three cases because `compare_contains()` assumed list items were strings. The model returned a list of ingredient objects, causing `TypeError: sequence item 0: expected str instance, dict found`. The evaluator now flattens nested values and continues after per-case errors; a GPU rerun is still needed for the full 10-case result.
+The first tool-calling run stopped because `compare_contains()` assumed list items were strings. The model returned a list of ingredient objects, causing `TypeError: sequence item 0: expected str instance, dict found`. The evaluator now flattens nested values and continues after per-case errors. The rerun completed on the same T4 session: base **6/10** exact, adapter **5/10**; base **10/10** JSON valid, adapter **8/10**. The adapter did not improve tool-calling.
 
 Integration is metadata-only:
 
@@ -384,4 +394,4 @@ Integration is metadata-only:
 - `docs/mmi/phase3-qlora-report.md` contains the full report.
 - No production route, model approval, or inference endpoint changed.
 
-This addresses the "any Kaggle GPU run" and "QLoRA training" gaps in section 25. It does **not** approve the adapter. The remaining blockers are the full tool-calling rerun, a real inference endpoint, the 1,100-case corpus, licence review, human review, and latency/concurrency measurement.
+This addresses the "any Kaggle GPU run" and "QLoRA training" gaps in section 25. It does **not** approve the adapter. The remaining blockers are a real inference endpoint, the 1,100-case corpus, licence review, human review, and latency/concurrency measurement.

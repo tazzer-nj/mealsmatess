@@ -46,7 +46,7 @@
       "hardware": "1x Tesla T4 14.56 GB, 4-bit QLoRA",
       "status": "evaluating",
       "tasks": ["food.qa", "cooking.assist", "recipe.generate", "ingredient.substitute"],
-      "evidence": "Kaggle T4 40-step 4-bit QLoRA: test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling summary incomplete. Not human-verified; licence review required; not approved."
+      "evidence": "Kaggle T4 40-step 4-bit QLoRA: test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling 10 cases: base 6/10, adapter 5/10; JSON valid 10/10 vs 8/10. Not approved for tool routing; not human-verified; licence review required."
     },
     {
       "id": "qwen2.5-1.5b-instruct",

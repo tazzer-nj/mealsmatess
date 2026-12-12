@@ -68,7 +68,7 @@ export const MMI_MODELS: readonly MmiModel[] = [
     status: "evaluating",
     sourceUrl: "https://www.kaggle.com/code/ttmine/mmi-phase-3-training",
     notes:
-      "Kaggle T4 4-bit QLoRA pilot: 40 steps, 122 train / 6 eval rows. Test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling summary incomplete; no human review; not promotion eligible.",
+      "Kaggle T4 4-bit QLoRA pilot: 40 steps, 122 train / 6 eval rows. Test loss 2.4334 -> 1.3895 (perplexity 11.40 -> 4.01). Tool-calling 10 cases: base 6/10, adapter 5/10; JSON valid 10/10 vs 8/10. Not approved for tool routing; no human review.",
   },
   {
     id: "qwen2.5-14b-instruct",
