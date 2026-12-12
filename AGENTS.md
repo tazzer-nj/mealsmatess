@@ -50,3 +50,7 @@
 
 - Local model dev mode: `MMI_LOCAL_UNMETERED=true` may skip Firebase quota only when `MMI_LOCAL_ENDPOINT` is also set and Admin is unavailable. It is a localhost/self-hosted escape hatch; never set it on Vercel. Production still enforces credits through Firebase Admin.
 - Neon meal requests (`dinner`, `breakfast`, `lunch`, `snack`, `dessert`) prefer `meal_type`/`category` rows before keyword fallback, then apply the normal allergen, pantry and dietary ranking. Keep meal-type matching in scoring so generic "what should I cook" requests return recipes instead of falling through to the parent model.
+
+- Kaggle GPU pre-flight is `scripts/mmi/kaggle/diagnostic.py` (kernel `ttmine/mmi-gpu-diagnostic`). It clones `feat/mmi-independent-ai`; update `REPO_BRANCH` after merge. Read `docs/mmi/kaggle-gpu-enablement.md` for results and exact commands.
+- On 2x T4, Qwen2.5-7B 4-bit QLoRA fits one GPU at about 8.11 GB of 14.4 GB usable. Use `--dtype float16`: bf16 smoke tests pass, but T4 has no native bf16. `device_map="auto"` is single-process, not DDP; the second T4 stays idle until a `torchrun` path is added.
+- `prepare_dataset_batches.py` groups by `recordId`, then `source.url`, then the `id` prefix. Keep all rows from one recipe in the same split; the current pilot is 122 train / 6 validation / 24 test with 0 groups spanning splits.
