@@ -210,7 +210,7 @@ def smoke_test(args: argparse.Namespace) -> dict:
             revision=MODEL_REVISION,
             quantization_config=quantization,
             device_map={"": 0},
-            torch_dtype=torch.float16,
+            dtype=torch.float16,
             low_cpu_mem_usage=True,
         )
         report["modelLoadSeconds"] = round(time.time() - load_started, 1)
@@ -525,6 +525,7 @@ def main() -> None:
     parser.add_argument("--eval", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--skip-smoke", action="store_true")
+    parser.add_argument("--smoke-only", action="store_true")
     args = parser.parse_args()
 
     os.environ["CUDA_VISIBLE_DEVICES"] = args.visible_devices
@@ -559,16 +560,59 @@ def main() -> None:
     )
 
     smoke_path = ARTIFACTS / "phase3-smoke.json"
-    if args.skip_smoke and smoke_path.exists():
-        smoke = json.loads(smoke_path.read_text())
-        print(json.dumps({"smoke": "skipped", "previousOk": smoke.get("ok")}, indent=2))
+    if args.smoke_only:
+        smoke = smoke_test(args)
+        if not smoke.get("ok"):
+            print(json.dumps({"smoke": "failed", "report": str(smoke_path)}, indent=2))
+            raise SystemExit(2)
+        print(json.dumps({"smoke": "passed", "report": str(smoke_path)}, indent=2))
+        return
+
+    if args.train:
+        if args.skip_smoke and smoke_path.exists():
+            smoke = json.loads(smoke_path.read_text())
+            print(json.dumps({"smoke": "skipped", "previousOk": smoke.get("ok")}, indent=2))
+        else:
+            # Run the smoke test in a child process. Loading and freeing a 7B
+            # model in this process leaves CUDA memory pinned, which starves
+            # the training child. The child exits and releases the GPU first.
+            smoke_command = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "--smoke-only",
+                "--max-length",
+                str(args.max_length),
+                "--lora-r",
+                str(args.lora_r),
+                "--lora-alpha",
+                str(args.lora_alpha),
+                "--lora-dropout",
+                str(args.lora_dropout),
+                "--visible-devices",
+                args.visible_devices,
+            ]
+            env = os.environ.copy()
+            env["CUDA_VISIBLE_DEVICES"] = args.visible_devices
+            returncode = run_logged(
+                smoke_command,
+                ARTIFACTS / "phase3-smoke.log",
+                env=env,
+                timeout=args.timeout,
+            )
+            smoke = (
+                json.loads(smoke_path.read_text()) if smoke_path.exists() else {"ok": False}
+            )
+            if returncode != 0 or not smoke.get("ok"):
+                print(json.dumps({"smoke": "failed", "report": str(smoke_path)}, indent=2))
+                raise SystemExit(2)
+        if not smoke.get("ok"):
+            print(json.dumps({"smoke": "failed", "report": str(smoke_path)}, indent=2))
+            raise SystemExit(2)
     else:
         smoke = smoke_test(args)
-    if not smoke.get("ok"):
-        print(json.dumps({"smoke": "failed", "report": str(smoke_path)}, indent=2))
-        raise SystemExit(2)
-
-    if not args.train:
+        if not smoke.get("ok"):
+            print(json.dumps({"smoke": "failed", "report": str(smoke_path)}, indent=2))
+            raise SystemExit(2)
         print(json.dumps({"smoke": "passed", "report": str(smoke_path)}, indent=2))
         return
 

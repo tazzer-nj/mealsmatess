@@ -81,7 +81,7 @@ def main() -> None:
     )
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    model_kwargs: dict = {"torch_dtype": dtype, "revision": args.model_revision or None}
+    model_kwargs: dict = {"dtype": dtype, "revision": args.model_revision or None}
     if args.load_in_4bit:
         from transformers import BitsAndBytesConfig
 

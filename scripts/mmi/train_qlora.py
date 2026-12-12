@@ -216,7 +216,7 @@ def main() -> None:
         args.model,
         quantization_config=quantization,
         device_map="auto" if args.device_map == "auto" else None,
-        torch_dtype=dtype,
+        dtype=dtype,
         revision=args.model_revision or None,
     )
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
