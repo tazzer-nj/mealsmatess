@@ -228,6 +228,7 @@ def hardware_report() -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="Qwen/Qwen2.5-7B-Instruct")
+    parser.add_argument("--model-revision", default="")
     parser.add_argument("--adapter", default="")
     parser.add_argument("--cases", default="data/mmi/tool-calling/cases.jsonl")
     parser.add_argument("--output", default="artifacts/mmi/tool-calling/eval.json")
@@ -274,11 +275,13 @@ def main() -> None:
         raise SystemExit("4-bit loading requires a CUDA GPU.")
 
     dtype = resolve_dtype(args.dtype)
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    tokenizer = AutoTokenizer.from_pretrained(
+        args.model, revision=args.model_revision or None
+    )
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "left"
-    model_kwargs: dict = {"torch_dtype": dtype}
+    model_kwargs: dict = {"torch_dtype": dtype, "revision": args.model_revision or None}
     if args.load_in_4bit:
         from transformers import BitsAndBytesConfig
 
@@ -383,6 +386,7 @@ def main() -> None:
     summary = {
         "model": Path(args.model).name,
         "modelId": args.model,
+        "modelRevision": args.model_revision or None,
         "adapter": args.adapter or None,
         "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "totalCases": total,

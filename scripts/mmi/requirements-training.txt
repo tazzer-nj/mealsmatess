@@ -1,14 +1,21 @@
-# GPU QLoRA training and evaluation for free Kaggle/Colab runtimes.
-# Kaggle images already include a CUDA-enabled torch build. Do not reinstall
-# torch unless the image lacks CUDA.
-torch>=2.5
-transformers>=4.45,<6
-peft>=0.13
-bitsandbytes>=0.45
-accelerate>=1.0
-datasets>=3.0
-trl>=0.12
-sentencepiece>=0.2
+# Pinned GPU QLoRA training and evaluation dependencies.
+# Kaggle provides the CUDA-enabled PyTorch build (2.11.0+cu130 on the T4 image).
+# Do not reinstall torch here: a PyPI torch wheel can replace the CUDA build.
+#
+# These versions were selected for Python 3.13, torch 2.11 and the Qwen2.5
+# chat template. Transformers 4.57.x is the last 4.x line and keeps the
+# Trainer/BitsAndBytes APIs used by scripts/mmi/train_qlora.py.
+transformers==4.57.6
+tokenizers==0.22.1
+huggingface_hub==0.34.4
+safetensors==0.6.2
+peft==0.18.1
+bitsandbytes==0.51.0
+accelerate==1.10.1
+datasets==4.8.5
+trl==0.24.0
+sentencepiece==0.2.1
+pyarrow>=15.0.0
 
 # Optional local CPU inference only:
 # llama-cpp-python>=0.3

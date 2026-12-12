@@ -101,6 +101,7 @@ def tokenize_rows(rows: list[dict], tokenizer, max_length: int) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="Qwen/Qwen2.5-7B-Instruct")
+    parser.add_argument("--model-revision", default="")
     parser.add_argument("--data", default="data/mmi/training/sft.jsonl")
     parser.add_argument("--eval-data", default="")
     parser.add_argument("--output", default="artifacts/mmi/qlora/qwen2.5-7b-pilot")
@@ -153,6 +154,7 @@ def main() -> None:
             json.dumps(
                 {
                     "model": args.model,
+                    "modelRevision": args.model_revision or None,
                     "data": str(data_path),
                     "dataSha256": file_sha256(data_path),
                     "trainRows": len(train_rows),
@@ -194,7 +196,9 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     started = time.time()
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    tokenizer = AutoTokenizer.from_pretrained(
+        args.model, revision=args.model_revision or None
+    )
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -213,6 +217,7 @@ def main() -> None:
         quantization_config=quantization,
         device_map="auto" if args.device_map == "auto" else None,
         torch_dtype=dtype,
+        revision=args.model_revision or None,
     )
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
     lora = LoraConfig(
@@ -292,6 +297,7 @@ def main() -> None:
     eval_metrics = trainer.evaluate() if eval_dataset is not None else {}
     summary = {
         "model": args.model,
+        "modelRevision": args.model_revision or None,
         "adapter": str(adapter_dir),
         "data": str(data_path),
         "dataSha256": file_sha256(data_path),
